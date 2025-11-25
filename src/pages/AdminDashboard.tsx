@@ -3,6 +3,7 @@
 import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/context/AuthContext";
+import { Users } from "lucide-react"; // Import Users icon
 
 const AdminDashboard = () => {
   const { users } = useAuth();
