@@ -4,21 +4,15 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Dice5, WalletCards, Bomb, Gem, Play } from "lucide-react"; // Corrected import: Cards -> WalletCards
+import { WalletCards, Bomb, Gem, Play } from "lucide-react"; // Removed Dice5 icon
 
 const games = [
-  {
-    name: "Dice Roll",
-    description: "Bet on whether the dice roll will be over or under your target number.",
-    path: "/dice",
-    icon: Dice5,
-    gradient: "from-blue-400 to-cyan-600",
-  },
+  // Removed Dice Roll game
   {
     name: "Blackjack",
     description: "Try to get as close to 21 as possible without going over. Beat the dealer!",
     path: "/blackjack",
-    icon: WalletCards, // Corrected icon usage
+    icon: WalletCards,
     gradient: "from-green-400 to-emerald-600",
   },
   {

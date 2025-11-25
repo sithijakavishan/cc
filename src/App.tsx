@@ -13,7 +13,6 @@ import NotFound from "./pages/NotFound";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminUsers from "./pages/AdminUsers";
 import AdminSettings from "./pages/AdminSettings";
-import DiceGame from "./pages/DiceGame";
 import BlackjackGame from "./pages/BlackjackGame";
 import MinesGame from "./pages/MinesGame";
 import BaccaratGame from "./pages/BaccaratGame";
@@ -36,7 +35,7 @@ const App = () => (
               {/* Protected Routes for authenticated users */}
               <Route element={<ProtectedRoute />}>
                 <Route path="games" element={<GamesPage />} /> {/* New Games Page Route */}
-                <Route path="dice" element={<DiceGame />} />
+                {/* Removed DiceGame route */}
                 <Route path="blackjack" element={<BlackjackGame />} />
                 <Route path="mines" element={<MinesGame />} />
                 <Route path="baccarat" element={<BaccaratGame />} />
