@@ -225,13 +225,15 @@ const MinesGame = () => {
       toast.error("Start a game first to pick a random tile.");
       return;
     }
-    const unrevealedSafeCells = grid.filter(cell => !cell.isRevealed && !cell.hasMine);
-    if (unrevealedSafeCells.length === 0) {
-      toast.info("No more unrevealed safe tiles left!");
+    // Filter for any unrevealed cells, regardless of whether they are safe or mines
+    const unrevealedCells = grid.filter(cell => !cell.isRevealed);
+    if (unrevealedCells.length === 0) {
+      toast.info("No more unrevealed tiles left!");
       return;
     }
-    const randomIndex = Math.floor(Math.random() * unrevealedSafeCells.length);
-    const randomCellId = unrevealedSafeCells[randomIndex].id;
+    const randomIndex = Math.floor(Math.random() * unrevealedCells.length);
+    const randomCellId = unrevealedCells[randomIndex].id;
+    toast.info("Picking a random unrevealed tile...");
     handleCellClick(randomCellId);
   };
 
