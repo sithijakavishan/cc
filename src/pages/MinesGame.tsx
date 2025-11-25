@@ -291,7 +291,7 @@ const MinesGame = () => {
                 />
                 <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("half")} disabled={gameState !== "betting"}>1/2</Button>
                 <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("double")} disabled={gameState !== "betting"}>2x</Button>
-                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("max")} disabled={gameState !== "betting" || !user}>Max</Button>
+                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => user && setBetAmount(user.balance)} disabled={gameState !== "betting" || !user}>Max</Button>
               </div>
             </div>
 
@@ -369,11 +369,15 @@ const MinesGame = () => {
                 <Button
                   key={cell.id}
                   className={cn(
-                    "w-20 h-20 md:w-24 md:h-24 lg:w-28 lg:h-28 flex items-center justify-center text-2xl font-bold rounded-md transition-all duration-100",
-                    "bg-gray-700 hover:bg-gray-600 text-white",
-                    cell.isClicked && !cell.hasMine && "bg-green-500 hover:bg-green-500 text-white",
-                    cell.isClicked && cell.hasMine && "bg-red-500 hover:bg-red-500 text-white",
-                    gameState === "gameOver" && cell.hasMine && !cell.isClicked && "bg-red-800 text-white opacity-70",
+                    "relative w-20 h-20 md:w-24 md:h-24 lg:w-28 lg:h-28 flex items-center justify-center text-2xl font-bold rounded-md transition-all duration-150 overflow-hidden",
+                    // Default unrevealed state
+                    !cell.isRevealed && "bg-gradient-to-br from-gray-700 to-gray-800 border-2 border-gray-600 hover:from-gray-600 hover:to-gray-700 hover:border-gray-500",
+                    // Revealed safe cell (gem)
+                    cell.isRevealed && !cell.hasMine && "bg-gradient-to-br from-green-500 to-emerald-700 border-2 border-green-400 text-white animate-scale-in",
+                    // Revealed mine cell (clicked)
+                    cell.isRevealed && cell.hasMine && cell.isClicked && "bg-gradient-to-br from-red-600 to-red-800 border-2 border-red-400 text-white animate-scale-in",
+                    // Revealed mine cell (game over, unclicked)
+                    gameState === "gameOver" && cell.hasMine && !cell.isClicked && "bg-gradient-to-br from-red-900 to-red-950 border-2 border-red-700 text-white opacity-80 animate-scale-in",
                     gameState === "playing" && cell.isClicked && "cursor-not-allowed",
                     gameState === "playing" && !cell.isClicked && "cursor-pointer"
                   )}
@@ -382,9 +386,9 @@ const MinesGame = () => {
                 >
                   {cell.isRevealed ? (
                     cell.hasMine ? (
-                      <Bomb className="h-10 w-10" />
+                      <Bomb className="h-12 w-12 text-red-300 drop-shadow-lg" />
                     ) : (
-                      <Gem className="h-10 w-10" />
+                      <Gem className="h-12 w-12 text-yellow-300 drop-shadow-lg" />
                     )
                   ) : (
                     <span className="text-gray-400"></span> // Empty for unrevealed
