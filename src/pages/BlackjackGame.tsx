@@ -101,12 +101,19 @@ const BlackjackGame = () => {
   const [gameResults, setGameResults] = useState<GameResult[]>([]);
   const [message, setMessage] = useState<string>("Place your bet!");
 
+  // New state for animating individual cards
+  const [animatePlayerCardIndex, setAnimatePlayerCardIndex] = useState<number | null>(null);
+  const [animateDealerCardIndex, setAnimateDealerCardIndex] = useState<number | null>(null);
+
+
   const initializeGame = useCallback(() => {
     setDeck(createDeck());
     setPlayerHand([]);
     setDealerHand([]);
     setGameState("betting");
     setMessage("Place your bet!");
+    setAnimatePlayerCardIndex(null); // Reset animation indices
+    setAnimateDealerCardIndex(null); // Reset animation indices
     playSound("shuffle");
   }, []);
 
@@ -185,9 +192,12 @@ const BlackjackGame = () => {
         setMessage("Dealer hits...");
         playSound("hit");
         setTimeout(() => {
-          currentDealerHand.push(currentDeck.pop()!);
+          const newCard = currentDeck.pop()!;
+          currentDealerHand.push(newCard);
           setDealerHand([...currentDealerHand]);
           setDeck([...currentDeck]);
+          setAnimateDealerCardIndex(currentDealerHand.length - 1); // Animate the new card
+          setTimeout(() => setAnimateDealerCardIndex(null), 500); // Reset after animation
           playDealer();
         }, 1500);
       } else {
@@ -195,7 +205,7 @@ const BlackjackGame = () => {
       }
     };
     playDealer();
-  }, [dealerHand, deck, resolveGame]); // resolveGame is now in scope
+  }, [dealerHand, deck, resolveGame]);
 
   const dealInitialCards = () => {
     if (!user) {
@@ -228,53 +238,69 @@ const BlackjackGame = () => {
     setGameState("dealing");
     setMessage("Dealing cards...");
 
+    // Player Card 1
     setTimeout(() => {
         newPlayerHand.push(newDeck.pop()!);
         setPlayerHand([...newPlayerHand]);
+        setAnimatePlayerCardIndex(0); // Animate first player card
         playSound("deal");
-        setTimeout(() => {
-            newDealerHand.push(newDeck.pop()!);
-            setDealerHand([...newDealerHand]);
-            playSound("deal");
-            setTimeout(() => {
-                newPlayerHand.push(newDeck.pop()!);
-                setPlayerHand([...newPlayerHand]);
-                playSound("deal");
-                setTimeout(() => {
-                    newDealerHand.push(newDeck.pop()!);
-                    setDealerHand([...newDealerHand]);
-                    setDeck(newDeck); // Update deck after all initial cards are dealt
-                    playSound("deal");
-                    
-                    setGameState("playerTurn");
-                    setMessage("Your turn!");
+    }, 500);
 
-                    // Check for immediate blackjack
-                    const playerValue = calculateHandValue(newPlayerHand);
-                    const dealerValue = calculateHandValue([newDealerHand[0]]);
-                    
-                    if (playerValue === 21) {
-                        if (dealerValue === 11) {
-                            setMessage("Checking for dealer blackjack...");
-                            setTimeout(() => {
-                                const fullDealerValue = calculateHandValue(newDealerHand);
-                                if (fullDealerValue === 21) {
-                                    endGame("push", betAmount);
-                                    setMessage("Both have Blackjack! It's a push.");
-                                } else {
-                                    endGame("win", betAmount * 2.5);
-                                    setMessage("Blackjack! You win!");
-                                }
-                            }, 1500);
-                        } else {
-                            endGame("win", betAmount * 2.5);
-                            setMessage("Blackjack! You win!");
-                        }
-                    }
-                }, 500); // Delay for dealer's second card
-            }, 500); // Delay for player's second card
-        }, 500); // Delay for dealer's first card
-    }, 500); // Delay for player's first card
+    // Dealer Card 1
+    setTimeout(() => {
+        newDealerHand.push(newDeck.pop()!);
+        setDealerHand([...newDealerHand]);
+        setAnimateDealerCardIndex(0); // Animate first dealer card
+        playSound("deal");
+    }, 1000);
+
+    // Player Card 2
+    setTimeout(() => {
+        newPlayerHand.push(newDeck.pop()!);
+        setPlayerHand([...newPlayerHand]);
+        setAnimatePlayerCardIndex(1); // Animate second player card
+        playSound("deal");
+    }, 1500);
+
+    // Dealer Card 2
+    setTimeout(() => {
+        newDealerHand.push(newDeck.pop()!);
+        setDealerHand([...newDealerHand]);
+        setAnimateDealerCardIndex(1); // Animate second dealer card
+        setDeck(newDeck); // Update deck after all initial cards are dealt
+        playSound("deal");
+        
+        // Reset animation indices after initial deal
+        setTimeout(() => {
+          setAnimatePlayerCardIndex(null);
+          setAnimateDealerCardIndex(null);
+          setGameState("playerTurn");
+          setMessage("Your turn!");
+
+          // Check for immediate blackjack
+          const playerValue = calculateHandValue(newPlayerHand);
+          const dealerValue = calculateHandValue([newDealerHand[0]]);
+          
+          if (playerValue === 21) {
+              if (dealerValue === 11) {
+                  setMessage("Checking for dealer blackjack...");
+                  setTimeout(() => {
+                      const fullDealerValue = calculateHandValue(newDealerHand);
+                      if (fullDealerValue === 21) {
+                          endGame("push", betAmount);
+                          setMessage("Both have Blackjack! It's a push.");
+                      } else {
+                          endGame("win", betAmount * 2.5);
+                          setMessage("Blackjack! You win!");
+                      }
+                  }, 1500);
+              } else {
+                  endGame("win", betAmount * 2.5);
+                  setMessage("Blackjack! You win!");
+              }
+          }
+        }, 500); // Allow animation to finish
+    }, 2000); // Delay for dealer's second card
   };
 
   const hit = () => {
@@ -282,9 +308,13 @@ const BlackjackGame = () => {
     playSound("hit");
 
     const newDeck = [...deck];
-    const newPlayerHand = [...playerHand, newDeck.pop()!];
+    const newCard = newDeck.pop()!;
+    const newPlayerHand = [...playerHand, newCard];
     setPlayerHand(newPlayerHand);
     setDeck(newDeck);
+    setAnimatePlayerCardIndex(newPlayerHand.length - 1); // Animate the new card
+
+    setTimeout(() => setAnimatePlayerCardIndex(null), 500); // Reset after animation
 
     const playerValue = calculateHandValue(newPlayerHand);
     if (playerValue > 21) {
@@ -339,8 +369,8 @@ const BlackjackGame = () => {
                     key={index}
                     card={card}
                     hidden={gameState !== "gameOver" && index === 1}
-                    className={cn(gameState === "dealing" && "animate-deal-dealer-card")}
-                    style={{ animationDelay: `${0.5 + index * 0.2}s` }}
+                    className={cn(animateDealerCardIndex === index && "animate-deal-dealer-card")}
+                    style={{ animationDelay: animateDealerCardIndex === index ? "0s" : undefined }}
                   />
                 ))}
               </div>
@@ -358,8 +388,8 @@ const BlackjackGame = () => {
                   <CardDisplay
                     key={index}
                     card={card}
-                    className={cn(gameState === "dealing" && "animate-deal-player-card")}
-                    style={{ animationDelay: `${0.2 + index * 0.2}s` }}
+                    className={cn(animatePlayerCardIndex === index && "animate-deal-player-card")}
+                    style={{ animationDelay: animatePlayerCardIndex === index ? "0s" : undefined }}
                   />
                 ))}
               </div>
