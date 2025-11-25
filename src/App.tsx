@@ -17,7 +17,8 @@ import DiceGame from "./pages/DiceGame";
 import BlackjackGame from "./pages/BlackjackGame";
 import MinesGame from "./pages/MinesGame";
 import BaccaratGame from "./pages/BaccaratGame";
-import PlinkoGame from "./pages/PlinkoGame"; // Import the new PlinkoGame component
+import PlinkoGame from "./pages/PlinkoGame";
+import GamesPage from "./pages/GamesPage"; // Import the new GamesPage component
 
 const queryClient = new QueryClient();
 
@@ -34,11 +35,12 @@ const App = () => (
               <Route path="login" element={<Login />} />
               {/* Protected Routes for authenticated users */}
               <Route element={<ProtectedRoute />}>
+                <Route path="games" element={<GamesPage />} /> {/* New Games Page Route */}
                 <Route path="dice" element={<DiceGame />} />
                 <Route path="blackjack" element={<BlackjackGame />} />
                 <Route path="mines" element={<MinesGame />} />
                 <Route path="baccarat" element={<BaccaratGame />} />
-                <Route path="plinko" element={<PlinkoGame />} /> {/* New Plinko Game Route */}
+                <Route path="plinko" element={<PlinkoGame />} />
                 {/* Add other player games here */}
               </Route>
               {/* Admin Protected Routes */}
