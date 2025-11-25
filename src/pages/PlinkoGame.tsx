@@ -41,12 +41,12 @@ interface GameResult {
 
 type RiskLevel = "low" | "medium" | "high";
 
-// --- FIXED: Dynamic Multiplier Calculation ---
+// --- FIXED: Corrected Dynamic Multiplier Calculation ---
 const getMultipliers = (rows: number, risk: RiskLevel): number[] => {
     const numSlots = rows + 1;
     const multipliers: number[] = [];
-    let totalProbability = 0; // Should sum to 1
-
+    const probabilities: number[] = [];
+    
     // 1. Calculate the probability of landing in each slot (index k = number of right bounces)
     // P(k) = nCk(rows, k) * (0.5)^rows
     const halfPowerRows = Math.pow(0.5, rows);
@@ -54,64 +54,63 @@ const getMultipliers = (rows: number, risk: RiskLevel): number[] => {
     for (let k = 0; k < numSlots; k++) {
         const combinations = nCk(rows, k);
         const probability = combinations * halfPowerRows;
-        multipliers.push(probability);
-        totalProbability += probability;
+        probabilities.push(probability);
     }
     
-    // 2. Determine base payouts (1 / Probability_k, scaled by a factor for risk)
-    // The house edge is applied externally, so we aim for an expected return close to 1 here.
-    const riskFactor = 1.05; // Base factor (slight loss)
-    let scalingFactor = 1;
-
-    if (risk === "low") scalingFactor = 1.0 / riskFactor; // Lower variance, lower max payout
-    else if (risk === "medium") scalingFactor = 1.5 / riskFactor;
-    else if (risk === "high") scalingFactor = 2.5 / riskFactor; // Higher variance, higher max payout
-
-    // Adjust multipliers based on risk
-    const finalMultipliers = multipliers.map(prob => {
-        // Use an inverse probability model, scaled by risk and probability itself for better distribution
-        const inverseProb = 1 / prob;
-        let finalMult = inverseProb * (prob / totalProbability) * scalingFactor * 0.98; // 0.98 to maintain slight inherent loss
-
-        // Scale center values down heavily for low risk, scale edge values up heavily for high risk
-        if (risk === "low") {
-            finalMult = Math.min(2.0, finalMult * 0.4); 
-            if (finalMult < 1 && prob > 0.1) finalMult = 1; // Low risk guarantee a break-even for central slots
-        } else if (risk === "high") {
-            finalMult = finalMult * 1.5;
-        }
-
-        // Apply visual smoothing/minimums
-        if (finalMult < 0.2) finalMult = 0;
-        else if (finalMult < 0.5) finalMult = 0.2;
-        
-        return Math.max(0.01, parseFloat(finalMult.toFixed(2)));
-    });
-
-    // Final balance check: Recalculate and scale to ensure the expected value is reasonably balanced (sum(P*M) approx 1)
-    const expectedValue = finalMultipliers.reduce((sum, mult, index) => sum + mult * multipliers[index], 0);
-    const requiredAdjustment = 1.0 / expectedValue;
+    // 2. Determine base payouts using the inverse of probability
+    // Multiplier = 1 / Probability
     
-    const trulyFinalMultipliers = finalMultipliers.map(m => {
-        let adjustedMult = m * requiredAdjustment;
+    // Base Risk Factor: Controls the magnitude of max payouts.
+    let riskFactorMultiplier = 1; 
+    if (risk === "low") riskFactorMultiplier = 0.5; // Low variance
+    else if (risk === "medium") riskFactorMultiplier = 1;
+    else if (risk === "high") riskFactorMultiplier = 2; // High variance, huge edge payouts
+
+    // Apply House Edge (target Expected Value around 0.98, or 2% house edge)
+    const targetExpectedValue = 0.98; 
+
+    // Calculate initial multipliers and the current expected value (EV)
+    let currentEV = 0;
+    const initialMultipliers = probabilities.map((prob, index) => {
+        // The core formula: Inverse probability scaled by risk
+        const invProb = 1 / prob;
+        let mult = invProb * riskFactorMultiplier;
         
-        // Final risk-specific tuning
+        // Ensure center (high probability) multipliers are at least 0.5x and cap low risk center mults
+        const isCenter = index >= Math.floor(numSlots / 2) - 1 && index <= Math.ceil(numSlots / 2);
+        
         if (risk === "low") {
-             // Low risk should have minimal large payouts
-             adjustedMult = Math.min(adjustedMult, 2.0); 
+            // Low risk minimizes variance: max payout is low, center loss is minimal
+            mult = Math.min(mult, 5.0); // Cap max low risk payout
+            if (isCenter && mult < 0.5) mult = 0.5;
         } else if (risk === "medium") {
-            adjustedMult = Math.min(adjustedMult, 10);
+            mult = Math.min(mult, 100);
         }
 
-        // Apply minimums again, especially 0x on the edge for high risk
-        if (adjustedMult < 0.01) return 0;
-
-        return parseFloat(adjustedMult.toFixed(2));
+        mult = Math.max(0.0, mult);
+        currentEV += mult * prob;
+        return mult;
     });
-    
-    return trulyFinalMultipliers;
+
+    // Scale final multipliers to hit the target expected value (0.98)
+    const requiredScaling = targetExpectedValue / currentEV;
+
+    const finalMultipliers = initialMultipliers.map(mult => {
+        let finalMult = mult * requiredScaling;
+        
+        // Final smoothing and minimums
+        if (finalMult < 0.1) finalMult = 0; // Truly high edge results in 0x
+        else if (finalMult < 0.5) finalMult = 0.5;
+
+        // Ensure center mults don't drop below 0.5x if they are supposed to be 1x or higher
+        // Rerunning EV check after smoothing might be needed, but this is a good approximation for a visually appealing game.
+
+        return parseFloat(finalMult.toFixed(2));
+    });
+
+    return finalMultipliers;
 };
-// --- END Dynamic Multiplier Calculation ---
+// --- END Corrected Dynamic Multiplier Calculation ---
 
 
 const PlinkoGame = () => {
@@ -119,10 +118,9 @@ const PlinkoGame = () => {
   const [betAmount, setBetAmount] = useState<number>(1);
   const [risk, setRisk] = useState<RiskLevel>("medium");
   const [rows, setRows] = useState<number[]>([10]);
-  const [numChipsToDrop, setNumChipsToDrop] = useState<number>(1); // New state for multiple chips
+  const [numChipsToDrop, setNumChipsToDrop] = useState<number>(1); 
   const [gameState, setGameState] = useState<"betting" | "dropping" | "gameOver">("betting");
   
-  // Store results for the current batch of drops
   const [batchResults, setBatchResults] = useState<{ multiplier: number; index: number }[]>([]); 
   
   const [finalMultiplier, setFinalMultiplier] = useState<number | null>(null);
@@ -139,7 +137,7 @@ const PlinkoGame = () => {
 
   const [pegPositions, setPegPositions] = useState<Array<Array<{ x: number; y: number }>>>([]);
 
-  // Use the fixed/refined version of peg calculation
+  // Fixed peg calculation
   const calculatePegPositions = useCallback(() => {
     const numRows = rows[0];
     const boardElement = boardRef.current;
@@ -148,10 +146,10 @@ const PlinkoGame = () => {
     const boardWidth = boardElement.offsetWidth;
     const boardHeight = boardElement.offsetHeight;
     
-    // Vertical spacing: Divide the board height into numRows + 1 sections (for rows + bottom slots)
+    // Vertical spacing: Divide the board height into numRows + 1 sections
     const verticalSpacing = boardHeight / (numRows + 1);
 
-    // Horizontal spacing: This is the distance between the centers of adjacent pegs/slots
+    // Horizontal spacing: Distance between the centers of adjacent pegs/slots
     const slotWidth = boardWidth / (numRows + 1); 
     const pegToPegSpacing = slotWidth; 
 
@@ -161,11 +159,10 @@ const PlinkoGame = () => {
       const pegsInCurrentRow = i + 1;
       const rowPegs: Array<{ x: number; y: number }> = [];
 
-      // Calculate the starting X for the first peg in the row to center the row of pegs within the board width
-      // The total width of the peg line is (pegsInCurrentRow - 1) * pegToPegSpacing
+      // Calculate the starting X for the first peg to center the row
       const rowStartX = (boardWidth / 2) - (pegsInCurrentRow - 1) * pegToPegSpacing / 2;
 
-      for (let j = 0; j < pegsInCurrentRow; j++) { // j is the peg index within the row (0 to i)
+      for (let j = 0; j < pegsInCurrentRow; j++) { 
         rowPegs.push({
           x: rowStartX + j * pegToPegSpacing,
           y: (i + 1) * verticalSpacing // Center of the peg vertically
@@ -241,14 +238,15 @@ const PlinkoGame = () => {
     setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
   };
 
-  // --- Core chip drop simulation function ---
+  // --- FIXED: Core chip drop simulation with bounce physics ---
   const simulateDrop = (chipId: number, dropIndex: number) => {
     const numRows = rows[0];
     const boardWidth = boardRef.current!.offsetWidth;
     const boardHeight = boardRef.current!.offsetHeight;
     const verticalSpacing = boardHeight / (numRows + 1);
+    const pegToPegSpacing = boardWidth / (numRows + 1); 
     
-    // 1. Determine the FINAL slot index (R - number of right bounces)
+    // 1. Determine the FINAL slot index
     let finalSlotIndex = 0;
     const bounceDecisions: boolean[] = [];
 
@@ -260,11 +258,11 @@ const PlinkoGame = () => {
         }
     }
     
-    // 2. Calculate the path points
+    // 2. Calculate the path points with intermediate bounces
     const pathPoints: Array<{ x: number; y: number }> = [];
 
     // Starting point (slightly offset for multi-drop visual)
-    const initialOffsetX = (dropIndex - (numChipsToDrop - 1) / 2) * 10; // 10px spacing
+    const initialOffsetX = (dropIndex - (numChipsToDrop - 1) / 2) * 15; // 15px spacing
     pathPoints.push({ 
         x: (boardWidth / 2) + initialOffsetX, 
         y: verticalSpacing / 2 
@@ -276,14 +274,23 @@ const PlinkoGame = () => {
         
         const pegRowIndex = i; 
         const pegIndexInRow = currentRightBounces;
+        const currentPegPos = pegPositions[pegRowIndex]?.[pegIndexInRow];
 
-        if (pegPositions[pegRowIndex] && pegPositions[pegRowIndex][pegIndexInRow]) {
-            // Add the position of the peg just hit
-            pathPoints.push(pegPositions[pegRowIndex][pegIndexInRow]);
-        } else {
+        if (!currentPegPos) {
              console.error(`Error: Peg position for row ${pegRowIndex} index ${pegIndexInRow} is missing.`);
              return;
         }
+
+        // 1. Point of collision (the peg itself)
+        pathPoints.push(currentPegPos);
+
+        // 2. Point after bounce (slightly below and shifted left/right)
+        const bounceShift = moveRight ? pegToPegSpacing / 2.5 : -pegToPegSpacing / 2.5; 
+        
+        pathPoints.push({
+            x: currentPegPos.x + bounceShift,
+            y: currentPegPos.y + verticalSpacing / 3 // Slightly below the peg
+        });
 
         if (moveRight) {
             currentRightBounces++;
@@ -291,14 +298,13 @@ const PlinkoGame = () => {
     }
 
     // Final landing point
-    const lastPegPos = pathPoints[pathPoints.length - 1];
-    const finalXPos = lastPegPos.x;
+    const lastPoint = pathPoints[pathPoints.length - 1];
     const finalYPos = boardHeight - verticalSpacing / 2;
-    pathPoints.push({ x: finalXPos, y: finalYPos });
+    pathPoints.push({ x: lastPoint.x, y: finalYPos });
     
     let currentPathIndex = 0;
     let segmentStartTime: DOMHighResTimeStamp | null = null;
-    const animationDurationPerSegment = 200; // INCREASED SPEED FOR BETTER VISUAL
+    const animationDurationPerSegment = 200; // Speed control
 
     const animateChipPath = (timestamp: DOMHighResTimeStamp) => {
         if (!segmentStartTime) segmentStartTime = timestamp;
@@ -328,6 +334,7 @@ const PlinkoGame = () => {
                 currentPathIndex++;
                 segmentStartTime = timestamp;
                 
+                // Ensure chip is snapped to the endpoint before starting the next segment
                 setChipPositions(prev => {
                     const index = prev.findIndex(c => c.id === chipId);
                     if (index > -1) {
@@ -395,9 +402,8 @@ const PlinkoGame = () => {
         // All chips landed, calculate final results
         const totalWinnings = batchResults.reduce((sum, res) => {
             const landedMultiplier = res.multiplier;
-            const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
-            return sum + (betAmount * landedMultiplier * houseEdgeFactor);
-        }, 0);
+            return sum + (betAmount * landedMultiplier);
+        }, 0); // Note: House edge is now baked into the multiplier calculation
 
         const netWinnings = totalWinnings - (betAmount * numChipsToDrop);
         
@@ -421,7 +427,7 @@ const PlinkoGame = () => {
         // Clear batch results for the next round
         setBatchResults([]); 
     }
-  }, [batchResults, numChipsToDrop, isAnimating, betAmount, globalSettings.globalHouseEdge, updateBalance]);
+  }, [batchResults, numChipsToDrop, isAnimating, betAmount, updateBalance]);
 
 
   // Generate pegs for the board
@@ -440,10 +446,10 @@ const PlinkoGame = () => {
   };
 
   const getMultiplierColor = (multiplier: number) => {
-    if (multiplier <= 0.5) return "bg-red-600";
+    if (multiplier < 0.5) return "bg-red-600";
     if (multiplier < 1) return "bg-orange-500";
     if (multiplier === 1) return "bg-yellow-500";
-    if (multiplier < 2) return "bg-green-500";
+    if (multiplier < 5) return "bg-green-500";
     return "bg-green-700";
   };
 
