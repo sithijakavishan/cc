@@ -13,7 +13,8 @@ import NotFound from "./pages/NotFound";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminUsers from "./pages/AdminUsers";
 import AdminSettings from "./pages/AdminSettings";
-import DiceGame from "./pages/DiceGame"; // Import the new DiceGame component
+import DiceGame from "./pages/DiceGame";
+import BlackjackGame from "./pages/BlackjackGame"; // Import the new BlackjackGame component
 
 const queryClient = new QueryClient();
 
@@ -30,7 +31,8 @@ const App = () => (
               <Route path="login" element={<Login />} />
               {/* Protected Routes for authenticated users */}
               <Route element={<ProtectedRoute />}>
-                <Route path="dice" element={<DiceGame />} /> {/* New Dice Game Route */}
+                <Route path="dice" element={<DiceGame />} />
+                <Route path="blackjack" element={<BlackjackGame />} /> {/* New Blackjack Game Route */}
                 {/* Add other player games here */}
               </Route>
               {/* Admin Protected Routes */}
