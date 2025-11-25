@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,31 +13,41 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/context/AuthContext";
-import { Gem } from "lucide-react";
+import { Gem, Wallet } from "lucide-react";
 
 const Navbar = () => {
   const { user, logout } = useAuth();
+  const location = useLocation();
+
+  // Determine if the current route is an admin route
+  const isAdminRoute = location.pathname.startsWith("/admin");
 
   return (
     <nav className="bg-primary text-primary-foreground p-4 shadow-lg">
       <div className="container mx-auto flex justify-between items-center">
+        {/* Logo/App Name - Always visible */}
         <Link to="/" className="text-2xl font-bold flex items-center gap-2">
           <Gem className="h-6 w-6" />
           FUN Casino
         </Link>
+
+        {/* Right side: Balance and User Dropdown */}
         <div className="flex items-center space-x-4">
           {user ? (
             <>
-              <Link to="/games">
-                <Button variant="ghost" className="text-lg font-semibold">Games</Button>
-              </Link>
-              <span className="text-lg font-semibold flex items-center gap-1">
-                Balance: {user.balance.toLocaleString()} $FUN
-              </span>
+              {/* Balance Display - Only visible if not on an admin route */}
+              {!isAdminRoute && (
+                <div className="flex items-center gap-2 bg-secondary text-secondary-foreground px-3 py-2 rounded-full text-lg font-semibold shadow-md">
+                  <Wallet className="h-5 w-5 text-muted-foreground" />
+                  <span>{user.balance.toLocaleString()} $FUN</span>
+                </div>
+              )}
+              
+              {/* User Dropdown */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                    <Avatar className="h-8 w-8">
+                  <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+                    <Avatar className="h-10 w-10">
                       <AvatarFallback>{user.email.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
                   </Button>
@@ -52,6 +62,11 @@ const Navbar = () => {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  {user.role === "admin" && (
+                    <DropdownMenuItem asChild>
+                      <Link to="/admin">Admin Panel</Link>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem onClick={logout}>
                     Log out
                   </DropdownMenuItem>
