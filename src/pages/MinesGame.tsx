@@ -47,6 +47,7 @@ const MinesGame = () => {
   const [lastGamePayout, setLastGamePayout] = useState<number>(0);
   const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
+  const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false); // New state for outcome display
 
   const initializeGame = useCallback(() => {
     generateGrid(numberOfMines[0]); // Regenerate grid for new game
@@ -55,6 +56,7 @@ const MinesGame = () => {
     setCellsClickedCount(0);
     setLastGameOutcome(null); // Reset outcome display
     setLastGameMessage("");
+    setShowOutcomeDisplay(false); // Reset outcome display visibility
   }, [numberOfMines, generateGrid]);
 
   const generateGrid = useCallback((minesCount: number) => {
@@ -120,6 +122,7 @@ const MinesGame = () => {
     setCellsClickedCount(0);
     setLastGameOutcome(null); // Reset outcome display for new game
     setLastGameMessage("");
+    setShowOutcomeDisplay(false); // Ensure outcome display is hidden
     toast.info(`Game started! Bet: ${betAmount} $FUN, Mines: ${numberOfMines[0]}`);
   };
 
@@ -144,6 +147,9 @@ const MinesGame = () => {
       setLastGamePayout(-betAmount);
       setLastGameBetAmount(betAmount);
       setLastGameMessage(messageText);
+      setTimeout(() => {
+        setShowOutcomeDisplay(true);
+      }, 1500); // Delay for 1.5 seconds
     } else {
       // Safe click
       setCellsClickedCount((prev) => prev + 1);
@@ -167,6 +173,9 @@ const MinesGame = () => {
         setLastGamePayout(winnings - betAmount);
         setLastGameBetAmount(betAmount);
         setLastGameMessage(messageText);
+        setTimeout(() => {
+          setShowOutcomeDisplay(true);
+        }, 1500); // Delay for 1.5 seconds
       }
     }
   };
@@ -188,6 +197,9 @@ const MinesGame = () => {
     setLastGamePayout(winnings - betAmount);
     setLastGameBetAmount(betAmount);
     setLastGameMessage(messageText);
+    setTimeout(() => {
+      setShowOutcomeDisplay(true);
+    }, 1500); // Delay for 1.5 seconds
   };
 
   const revealAllMines = () => {
@@ -342,7 +354,7 @@ const MinesGame = () => {
         </CardContent>
       </Card>
 
-      {gameState === "gameOver" && lastGameOutcome && (
+      {showOutcomeDisplay && lastGameOutcome && (
         <GameOutcomeDisplay
           outcome={lastGameOutcome}
           betAmount={lastGameBetAmount}

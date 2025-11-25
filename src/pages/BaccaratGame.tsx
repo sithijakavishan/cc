@@ -99,6 +99,7 @@ const BaccaratGame = () => {
   const [lastGamePayout, setLastGamePayout] = useState<number>(0);
   const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
+  const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false); // New state for outcome display
 
   const initializeGame = useCallback(() => {
     setDeck(createDeck());
@@ -108,6 +109,7 @@ const BaccaratGame = () => {
     setMessage("Place your bet!");
     setLastGameOutcome(null); // Reset outcome display
     setLastGameMessage("");
+    setShowOutcomeDisplay(false); // Reset outcome display visibility
   }, []);
 
   useEffect(() => {
@@ -261,6 +263,11 @@ const BaccaratGame = () => {
     setLastGamePayout(netPayout);
     setLastGameBetAmount(betAmount);
     setLastGameMessage(messageText);
+
+    // Show outcome display after a delay
+    setTimeout(() => {
+      setShowOutcomeDisplay(true);
+    }, 1500); // 1.5 second delay
   }, [betAmount, betOn, updateBalance]);
 
   const playerValue = calculateBaccaratHandValue(playerHand);
@@ -388,7 +395,7 @@ const BaccaratGame = () => {
         </CardContent>
       </Card>
 
-      {gameState === "gameOver" && lastGameOutcome && (
+      {showOutcomeDisplay && lastGameOutcome && (
         <GameOutcomeDisplay
           outcome={lastGameOutcome}
           betAmount={lastGameBetAmount}

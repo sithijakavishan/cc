@@ -36,6 +36,7 @@ const PlinkoGame = () => {
   const [lastGamePayout, setLastGamePayout] = useState<number>(0);
   const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
+  const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false); // New state for outcome display
 
   const initializeGame = useCallback(() => {
     setGameState("betting");
@@ -43,6 +44,7 @@ const PlinkoGame = () => {
     setMessage("Place your bet and drop the chip!");
     setLastGameOutcome(null); // Reset outcome display
     setLastGameMessage("");
+    setShowOutcomeDisplay(false); // Reset outcome display visibility
   }, []);
 
   const dropChip = useCallback(() => {
@@ -65,6 +67,7 @@ const PlinkoGame = () => {
     setLastMultiplier(null);
     setLastGameOutcome(null); // Reset outcome display for new game
     setLastGameMessage("");
+    setShowOutcomeDisplay(false); // Ensure outcome display is hidden
 
     let currentPos = Math.floor(multipliers.length / 2); // Start in the middle
     setChipPosition(currentPos);
@@ -90,6 +93,11 @@ const PlinkoGame = () => {
         setLastGamePayout(winnings - betAmount);
         setLastGameBetAmount(betAmount);
         setLastGameMessage(messageText);
+
+        // Show outcome display after a delay
+        setTimeout(() => {
+          setShowOutcomeDisplay(true);
+        }, 1000); // 1 second delay
         return;
       }
 
@@ -241,7 +249,7 @@ const PlinkoGame = () => {
         </CardContent>
       </Card>
 
-      {gameState === "gameOver" && lastGameOutcome && (
+      {showOutcomeDisplay && lastGameOutcome && (
         <GameOutcomeDisplay
           outcome={lastGameOutcome}
           betAmount={lastGameBetAmount}

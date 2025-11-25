@@ -37,12 +37,14 @@ const DiceGame = () => {
   const [lastGamePayout, setLastGamePayout] = useState<number>(0);
   const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
+  const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false); // New state for outcome display
 
   const initializeGame = () => {
     setGameState("betting");
     setLastRoll(null);
     setLastGameOutcome(null); // Reset outcome display
     setLastGameMessage("");
+    setShowOutcomeDisplay(false); // Reset outcome display visibility
   };
 
   const calculateWinChance = () => {
@@ -122,6 +124,11 @@ const DiceGame = () => {
     setLastGameBetAmount(betAmount);
     setLastGameMessage(messageText);
     setGameState("gameOver");
+
+    // Show outcome display after a delay
+    setTimeout(() => {
+      setShowOutcomeDisplay(true);
+    }, 1000); // 1 second delay
   };
 
   const winChancePercentage = (calculateWinChance() * 100).toFixed(2);
@@ -245,7 +252,7 @@ const DiceGame = () => {
         </CardContent>
       </Card>
 
-      {gameState === "gameOver" && lastGameOutcome && (
+      {showOutcomeDisplay && lastGameOutcome && (
         <GameOutcomeDisplay
           outcome={lastGameOutcome}
           betAmount={lastGameBetAmount}

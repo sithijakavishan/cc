@@ -110,6 +110,7 @@ const BlackjackGame = () => {
   const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
   const [lastGamePayout, setLastGamePayout] = useState<number>(0);
   const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
+  const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false); // New state for outcome display
 
 
   const initializeGame = useCallback(() => {
@@ -121,6 +122,7 @@ const BlackjackGame = () => {
     setAnimatePlayerCardIndex(null); // Reset animation indices
     setAnimateDealerCardIndex(null); // Reset animation indices
     setLastGameOutcome(null); // Reset outcome display
+    setShowOutcomeDisplay(false); // Reset outcome display visibility
     playSound("shuffle");
   }, []);
 
@@ -162,6 +164,10 @@ const BlackjackGame = () => {
     setLastGamePayout(balanceChange);
     setLastGameBetAmount(betAmount);
 
+    // Show outcome display after a delay
+    setTimeout(() => {
+      setShowOutcomeDisplay(true);
+    }, 1500); // 1.5 second delay
   }, [betAmount, globalSettings.globalHouseEdge, updateBalance]);
 
   // Moved resolveGame before dealerTurn
@@ -501,7 +507,7 @@ const BlackjackGame = () => {
         </CardContent>
       </Card>
 
-      {gameState === "gameOver" && lastGameOutcome && (
+      {showOutcomeDisplay && lastGameOutcome && (
         <GameOutcomeDisplay
           outcome={lastGameOutcome}
           betAmount={lastGameBetAmount}
