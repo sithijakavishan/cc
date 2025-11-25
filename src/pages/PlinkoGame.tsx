@@ -135,7 +135,7 @@ const PlinkoGame = () => {
     const verticalSpacing = boardHeight / (numRows + 1);
     const pegToPegSpacing = boardWidth / (numRows + 1); 
 
-    const newPegPositions: Array<Array<{ x: number; y: number }><ctrl63> = [];
+    const newPegPositions: Array<Array<{ x: number; y: number }>> = [];
  
     for (let i = 0; i < numRows; i++) { 
       const pegsInCurrentRow = i + 1;
