@@ -104,13 +104,16 @@ const PlinkoGame = () => {
     const boardWidth = boardElement.offsetWidth;
     const boardHeight = boardElement.offsetHeight;
     const pegDiameter = 8; // px
+    const paddingX = 8; // Tailwind p-2 is 0.5rem = 8px
+
+    const effectiveBoardWidth = boardWidth - 2 * paddingX;
 
     // Vertical spacing: Divide the board height into numRows + 1 sections (for rows + bottom slots)
     const verticalSpacing = boardHeight / (numRows + 1);
 
     // Horizontal spacing: This is the distance between the centers of adjacent pegs in a row
     // It's also the width of a "slot" at the bottom.
-    const horizontalSpacing = boardWidth / (numRows + 1);
+    const horizontalSpacing = effectiveBoardWidth / (numRows + 1); // Use effective width
 
     const newPegPositions: Array<Array<{ x: number; y: number }>> = [];
 
@@ -118,10 +121,8 @@ const PlinkoGame = () => {
       const pegsInCurrentRow = i + 1;
       const rowPegs: Array<{ x: number; y: number }> = [];
 
-      // Calculate the starting X for the first peg in the row to center the row of pegs
-      // The center of the entire row of pegs should be at boardWidth / 2.
-      // The leftmost peg's center will be at: boardWidth / 2 - (pegsInCurrentRow - 1) / 2 * horizontalSpacing
-      const rowStartX = boardWidth / 2 - (pegsInCurrentRow - 1) * horizontalSpacing / 2;
+      // Calculate the starting X for the first peg in the row to center the row of pegs within the effective width
+      const rowStartX = paddingX + effectiveBoardWidth / 2 - (pegsInCurrentRow - 1) * horizontalSpacing / 2;
 
       for (let j = 0; j < pegsInCurrentRow; j++) { // j is the peg index within the row (0 to i)
         rowPegs.push({
@@ -227,34 +228,30 @@ const PlinkoGame = () => {
     const boardWidth = boardRef.current.offsetWidth;
     const boardHeight = boardRef.current.offsetHeight;
     const chipDiameter = 20; // px
+    const paddingX = 8; // Tailwind p-2 is 0.5rem = 8px
 
-    // Simulate all bounces upfront
-    let rightBouncesCount = 0;
-    const bounceDecisions: boolean[] = []; // true for right, false for left
-    for (let i = 0; i < numRows; i++) {
-      const moveRight = Math.random() < 0.5;
-      bounceDecisions.push(moveRight);
-      if (moveRight) {
-        rightBouncesCount++;
-      }
-    }
-    const finalSlotIndex = rightBouncesCount; // This is R
+    const effectiveBoardWidth = boardWidth - 2 * paddingX;
 
     // Define vertical and horizontal spacing for the grid of pegs/slots
     const verticalSpacing = boardHeight / (numRows + 1); // Vertical space per row/slot
-    const horizontalSlotWidth = boardWidth / (numRows + 1); // Horizontal space per slot
+    const horizontalSlotWidth = effectiveBoardWidth / (numRows + 1); // Use effective width
 
     // Path points: Start at top center, then each peg it hits, then final slot center
     const pathPoints: Array<{ x: number; y: number }> = [];
 
     // 1. Starting point (above first row of pegs)
-    pathPoints.push({ x: boardWidth / 2, y: verticalSpacing / 2 }); // Center of the top "drop zone"
+    pathPoints.push({ x: paddingX + effectiveBoardWidth / 2, y: verticalSpacing / 2 }); // Center of the top "drop zone" within effective width
 
     // 2. Points for each peg hit
+    let rightBouncesCount = 0; // This will be the finalSlotIndex
     let currentRightBouncesForPath = 0; // Tracks R for path visualization
+    const bounceDecisions: boolean[] = []; // true for right, false for left
+
     for (let i = 0; i < numRows; i++) { // For each row of pegs (0 to numRows-1)
-      const moveRight = bounceDecisions[i];
+      const moveRight = Math.random() < 0.5;
+      bounceDecisions.push(moveRight);
       if (moveRight) {
+        rightBouncesCount++;
         currentRightBouncesForPath++;
       }
 
@@ -264,13 +261,15 @@ const PlinkoGame = () => {
       // L_i = (i + 1) - currentRightBouncesForPath
       // R_i - L_i = currentRightBouncesForPath - ((i + 1) - currentRightBouncesForPath)
       //           = 2 * currentRightBouncesForPath - (i + 1)
-      const xPos = boardWidth / 2 + ( (2 * currentRightBouncesForPath) - (i + 1) ) / 2 * horizontalSlotWidth;
+      const xPos = paddingX + effectiveBoardWidth / 2 + ( (2 * currentRightBouncesForPath) - (i + 1) ) / 2 * horizontalSlotWidth;
       const yPos = (i + 1) * verticalSpacing; // Center of the peg row vertically
       pathPoints.push({ x: xPos, y: yPos });
     }
 
+    const finalSlotIndex = rightBouncesCount; // This is R
+
     // 3. Final landing point (center of the final multiplier slot)
-    const finalXPos = boardWidth / 2 + ( (2 * rightBouncesCount) - numRows ) / 2 * horizontalSlotWidth;
+    const finalXPos = paddingX + effectiveBoardWidth / 2 + ( (2 * rightBouncesCount) - numRows ) / 2 * horizontalSlotWidth;
     const finalYPos = boardHeight - verticalSpacing / 2; // Land in the middle of the bottom slot area
     pathPoints.push({ x: finalXPos, y: finalYPos });
 
