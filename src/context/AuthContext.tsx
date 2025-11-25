@@ -15,6 +15,7 @@ interface User {
   email: string;
   role: "player" | "admin";
   balance: number;
+  status: "active" | "banned"; // Added user status
 }
 
 interface AuthContextType {
@@ -24,10 +25,11 @@ interface AuthContextType {
   logout: () => void;
   updateBalance: (amount: number) => void; // For the currently logged-in user
   getUsers: () => User[];
-  addUser: (email: string, role: "player" | "admin", initialBalance: number) => boolean;
-  updateUser: (id: string, email: string, role: "player" | "admin", balance: number) => boolean;
+  addUser: (email: string, role: "player" | "admin", initialBalance: number, status: "active" | "banned") => boolean;
+  updateUser: (id: string, email: string, role: "player" | "admin", balance: number, status: "active" | "banned") => boolean;
   deleteUser: (id: string) => boolean;
   adjustUserBalance: (id: string, amount: number, reason: string) => boolean;
+  updateUserStatus: (id: string, status: "active" | "banned") => boolean; // New function to update status
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -45,8 +47,8 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
     }
     // Initialize with default admin and player if no users exist
     return [
-      { id: generateUniqueId(), email: "admin@example.com", role: "admin", balance: 100000 },
-      { id: generateUniqueId(), email: "player@example.com", role: "player", balance: 1000 },
+      { id: generateUniqueId(), email: "admin@example.com", role: "admin", balance: 100000, status: "active" },
+      { id: generateUniqueId(), email: "player@example.com", role: "player", balance: 1000, status: "active" },
     ];
   });
 
@@ -75,6 +77,10 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
     const foundUser = users.find(u => u.email === email && password === "password"); // Simplified password check
 
     if (foundUser) {
+      if (foundUser.status === "banned") {
+        toast.error("Your account has been banned.");
+        return false;
+      }
       setUser(foundUser);
       toast.success(`Welcome, ${foundUser.email}!`);
       return true;
@@ -111,7 +117,7 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
     return users;
   }, [users]);
 
-  const addUser = useCallback((email: string, role: "player" | "admin", initialBalance: number) => {
+  const addUser = useCallback((email: string, role: "player" | "admin", initialBalance: number, status: "active" | "banned") => {
     if (users.some(u => u.email === email)) {
       toast.error("User with this email already exists.");
       return false;
@@ -121,13 +127,14 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
       email,
       role,
       balance: initialBalance,
+      status,
     };
     setUsers(prevUsers => [...prevUsers, newUser]);
     toast.success(`User ${email} created successfully.`);
     return true;
   }, [users]);
 
-  const updateUser = useCallback((id: string, email: string, role: "player" | "admin", balance: number) => {
+  const updateUser = useCallback((id: string, email: string, role: "player" | "admin", balance: number, status: "active" | "banned") => {
     const userExists = users.some(u => u.email === email && u.id !== id);
     if (userExists) {
       toast.error("Another user with this email already exists.");
@@ -136,11 +143,11 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
 
     setUsers(prevUsers =>
       prevUsers.map(u =>
-        u.id === id ? { ...u, email, role, balance } : u
+        u.id === id ? { ...u, email, role, balance, status } : u
       )
     );
     // If the updated user is the currently logged-in user, update their state too
-    setUser(prevUser => (prevUser && prevUser.id === id) ? { ...prevUser, email, role, balance } : prevUser);
+    setUser(prevUser => (prevUser && prevUser.id === id) ? { ...prevUser, email, role, balance, status } : prevUser);
     toast.success(`User ${email} updated successfully.`);
     return true;
   }, [users]);
@@ -179,6 +186,22 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
     return true;
   }, [user]);
 
+  const updateUserStatus = useCallback((id: string, newStatus: "active" | "banned") => {
+    if (user && user.id === id && newStatus === "banned") {
+      toast.error("Cannot ban the currently logged-in user.");
+      return false;
+    }
+    setUsers(prevUsers =>
+      prevUsers.map(u =>
+        u.id === id ? { ...u, status: newStatus } : u
+      )
+    );
+    // If the updated user is the currently logged-in user, update their state too
+    setUser(prevUser => (prevUser && prevUser.id === id) ? { ...prevUser, status: newStatus } : prevUser);
+    toast.success(`User status for ${users.find(u => u.id === id)?.email} updated to ${newStatus}.`);
+    return true;
+  }, [users, user]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -192,6 +215,7 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
         updateUser,
         deleteUser,
         adjustUserBalance,
+        updateUserStatus,
       }}
     >
       {children}

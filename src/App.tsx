@@ -12,6 +12,7 @@ import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
 import AdminDashboard from "./pages/AdminDashboard"; // Import AdminDashboard
 import AdminUsers from "./pages/AdminUsers"; // Import AdminUsers
+import AdminSettings from "./pages/AdminSettings"; // Import AdminSettings
 
 const queryClient = new QueryClient();
 
@@ -31,6 +32,7 @@ const App = () => (
                 <Route path="admin" element={<AdminLayout />}>
                   <Route index element={<AdminDashboard />} />
                   <Route path="users" element={<AdminUsers />} />
+                  <Route path="settings" element={<AdminSettings />} /> {/* Add AdminSettings route */}
                   {/* Add other admin routes here */}
                 </Route>
               </Route>
