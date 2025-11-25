@@ -15,7 +15,8 @@ import AdminUsers from "./pages/AdminUsers";
 import AdminSettings from "./pages/AdminSettings";
 import DiceGame from "./pages/DiceGame";
 import BlackjackGame from "./pages/BlackjackGame";
-import MinesGame from "./pages/MinesGame"; // Import the new MinesGame component
+import MinesGame from "./pages/MinesGame";
+import BaccaratGame from "./pages/BaccaratGame"; // Import the new BaccaratGame component
 
 const queryClient = new QueryClient();
 
@@ -34,7 +35,8 @@ const App = () => (
               <Route element={<ProtectedRoute />}>
                 <Route path="dice" element={<DiceGame />} />
                 <Route path="blackjack" element={<BlackjackGame />} />
-                <Route path="mines" element={<MinesGame />} /> {/* New Mines Game Route */}
+                <Route path="mines" element={<MinesGame />} />
+                <Route path="baccarat" element={<BaccaratGame />} /> {/* New Baccarat Game Route */}
                 {/* Add other player games here */}
               </Route>
               {/* Admin Protected Routes */}
