@@ -156,7 +156,7 @@ const MinesGame = () => {
     if (clickedCell.hasMine) {
       // Hit a mine
       setGameState("gameOver");
-      revealAllMines();
+      revealAllCells(); // Reveal all cells
       const messageText = `BOOM! You hit a mine and lost ${betAmount.toLocaleString()} $FUN.`;
       toast.error(messageText);
       addGameResult("hit_mine", 0);
@@ -182,7 +182,7 @@ const MinesGame = () => {
         const winnings = betAmount * finalMultiplier * houseEdgeFactor;
         updateBalance(winnings);
         setGameState("gameOver");
-        revealAllMines();
+        revealAllCells(); // Reveal all cells
         const messageText = `All safe cells revealed! Auto-cashed out ${winnings.toLocaleString()} $FUN.`;
         toast.success(messageText);
         addGameResult("cashed_out", winnings);
@@ -207,7 +207,7 @@ const MinesGame = () => {
     const winnings = betAmount * finalMultiplier * houseEdgeFactor;
     updateBalance(winnings);
     setGameState("gameOver");
-    revealAllMines();
+    revealAllCells(); // Reveal all cells
     const messageText = `Cashed out! You won ${winnings.toLocaleString()} $FUN.`;
     toast.success(messageText);
     addGameResult("cashed_out", winnings);
@@ -235,9 +235,9 @@ const MinesGame = () => {
     handleCellClick(randomCellId);
   };
 
-  const revealAllMines = () => {
+  const revealAllCells = () => {
     setGrid((prevGrid) =>
-      prevGrid.map((cell) => (cell.hasMine ? { ...cell, isRevealed: true } : cell))
+      prevGrid.map((cell) => ({ ...cell, isRevealed: true }))
     );
   };
 
