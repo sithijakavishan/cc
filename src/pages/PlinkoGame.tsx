@@ -92,7 +92,6 @@ const PlinkoGame = () => {
   const [message, setMessage] = useState<string>("Place your bet and drop the chip!");
 
   const boardRef = useRef<HTMLDivElement>(null);
-  const animationFrameId = useRef<number | null>(null);
   const currentMultipliers = getMultipliers(rows[0], risk);
 
   const initializeGame = useCallback(() => {
@@ -101,10 +100,6 @@ const PlinkoGame = () => {
     setChipPosition(null);
     setFinalMultiplierIndex(null);
     setMessage("Place your bet and drop the chip!");
-    if (animationFrameId.current) {
-      cancelAnimationFrame(animationFrameId.current);
-      animationFrameId.current = null;
-    }
   }, []);
 
   useEffect(() => {
@@ -135,6 +130,18 @@ const PlinkoGame = () => {
     });
   };
 
+  const addGameResult = (multiplier: number, totalWinnings: number) => {
+    const newResult: GameResult = {
+      betAmount,
+      multiplier,
+      winnings: totalWinnings - betAmount, // Store net winnings
+      timestamp: new Date().toLocaleTimeString(),
+      risk,
+      rows: rows[0],
+    };
+    setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10)); // Keep last 10 results
+  };
+
   const dropChip = useCallback(() => {
     if (!user) {
       toast.error("You must be logged in to play.");
@@ -149,7 +156,7 @@ const PlinkoGame = () => {
       return;
     }
 
-    updateBalance(-betAmount); // Deduct bet immediately
+    updateBalance(-betAmount);
     setGameState("dropping");
     setMessage("Chip is dropping...");
     setFinalMultiplier(null);
@@ -157,99 +164,88 @@ const PlinkoGame = () => {
 
     if (!boardRef.current) return;
 
+    const numRows = rows[0];
     const boardWidth = boardRef.current.offsetWidth;
     const boardHeight = boardRef.current.offsetHeight;
-    const chipSize = 20; // px, approximate chip size
-    const pegSpacingX = boardWidth / (rows[0] + 1); // Horizontal spacing between pegs
-    const pegSpacingY = boardHeight / (rows[0] + 2); // Vertical spacing between rows of pegs
+    const chipSize = 20; // px
 
-    // Start position: top center of the board
-    let currentX = boardWidth / 2 - chipSize / 2;
-    let currentY = pegSpacingY / 2; // Start slightly below the top edge
+    // Calculate dynamic spacing based on board size and number of rows
+    const verticalSpacing = boardHeight / (numRows + 1); // Space for each row + bottom slots
+    const horizontalUnit = boardWidth / (numRows + 1); // Unit for horizontal alignment
 
-    let currentRow = 0;
-    let currentColumn = Math.floor(rows[0] / 2); // Start column index for the first row of pegs
+    // Initial chip position (top center)
+    setChipPosition({ x: boardWidth / 2, y: verticalSpacing / 2 }); // Start slightly down
 
-    const animationSpeed = 10; // How many frames per row
-    let frameCount = 0;
+    let currentRightBounces = 0; // Actual count of right bounces for final slot index
+    let currentVisualXIndex = numRows / 2; // Visual horizontal position, starts center (e.g., 5 for 10 rows)
 
-    const animateChip = () => {
-      if (currentRow >= rows[0]) {
-        // Chip has reached the bottom
-        const finalSlotIndex = Math.max(0, Math.min(currentMultipliers.length - 1, currentColumn));
-        const landedMultiplier = currentMultipliers[finalSlotIndex];
-        const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
-        const winnings = betAmount * landedMultiplier * houseEdgeFactor;
-        
-        updateBalance(winnings);
-        setFinalMultiplier(landedMultiplier);
-        setFinalMultiplierIndex(finalSlotIndex);
-        setGameState("gameOver");
-        const messageText = `Landed on ${landedMultiplier.toFixed(2)}x! You ${winnings >= betAmount ? "won" : "lost"} ${Math.abs(winnings - betAmount).toLocaleString()} $FUN.`;
-        setMessage(messageText);
-        toast.success(`You ${winnings >= betAmount ? "won" : "lost"} ${Math.abs(winnings - betAmount).toLocaleString()} $FUN!`);
-        addGameResult(landedMultiplier, winnings);
-
-        animationFrameId.current = null;
-        return;
-      }
-
-      frameCount++;
-      if (frameCount % animationSpeed === 0) {
-        // Simulate hitting a peg and moving left/right
+    const bounces: boolean[] = []; // true for right, false for left
+    for (let i = 0; i < numRows; i++) {
         const moveRight = Math.random() < 0.5;
-        currentColumn += moveRight ? 1 : -1;
-        currentColumn = Math.max(0, Math.min(currentRow + 1, currentColumn)); // Keep within bounds of current row's pegs
+        bounces.push(moveRight);
+        if (moveRight) {
+            currentRightBounces++;
+        }
+    }
 
-        currentRow++;
-        frameCount = 0;
-      }
+    const finalSlotIndex = currentRightBounces; // This is the R from the user's description
 
-      // Calculate visual position based on current row and column
-      const pegsInCurrentRow = currentRow + 1;
-      const rowWidth = pegsInCurrentRow * chipSize + (pegsInCurrentRow - 1) * pegSpacingX; // Adjusted for chip size
-      const startX = (boardWidth - rowWidth) / 2;
-      const targetX = startX + currentColumn * (chipSize + pegSpacingX) + chipSize / 2; // Center chip on peg
-      const targetY = (currentRow + 1) * verticalSpacing + chipSize / 2; // Adjusted for chip size and vertical spacing
+    let cumulativeDelay = 0;
+    const perRowAnimationDuration = 150; // ms for chip to move one row down
 
-      // Smoothly interpolate towards target position
-      const lerpFactor = 0.2; // Adjust for smoother/faster movement
-      currentX += (targetX - currentX) * lerpFactor;
-      currentY += (targetY - currentY) * lerpFactor;
+    bounces.forEach((moveRight, rowIndex) => {
+        cumulativeDelay += perRowAnimationDuration;
 
-      setChipPosition({ x: currentX, y: currentY });
-      animationFrameId.current = requestAnimationFrame(animateChip);
-    };
+        setTimeout(() => {
+            currentVisualXIndex += moveRight ? 0.5 : -0.5; // Move half a slot left/right per bounce
 
-    animationFrameId.current = requestAnimationFrame(animateChip);
+            // Calculate target X and Y for the chip for this row
+            // X: Map currentVisualXIndex (0 to numRows) to pixel width (0 to boardWidth)
+            // Y: Move down one row
+            const targetX = (currentVisualXIndex + 0.5) * horizontalUnit; // +0.5 to center it in the slot visually
+            const targetY = (rowIndex + 1) * verticalSpacing + verticalSpacing / 2; // Center in the row's vertical space
+
+            setChipPosition({ x: targetX, y: targetY });
+
+            if (rowIndex === numRows - 1) {
+                // Last row, chip has landed
+                setTimeout(() => {
+                    const landedMultiplier = currentMultipliers[finalSlotIndex];
+                    const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
+                    const winnings = betAmount * landedMultiplier * houseEdgeFactor;
+
+                    updateBalance(winnings);
+                    setFinalMultiplier(landedMultiplier);
+                    setFinalMultiplierIndex(finalSlotIndex);
+                    setGameState("gameOver");
+                    const messageText = `Landed on ${landedMultiplier.toFixed(2)}x! You ${winnings >= betAmount ? "won" : "lost"} ${Math.abs(winnings - betAmount).toLocaleString()} $FUN.`;
+                    setMessage(messageText);
+                    toast.success(`You ${winnings >= betAmount ? "won" : "lost"} ${Math.abs(winnings - betAmount).toLocaleString()} $FUN!`);
+                    addGameResult(landedMultiplier, winnings);
+                }, perRowAnimationDuration); // Small delay for final landing animation
+            }
+        }, cumulativeDelay);
+    });
 
   }, [betAmount, user, updateBalance, rows, risk, currentMultipliers, globalSettings.globalHouseEdge]);
 
-  const addGameResult = (multiplier: number, totalWinnings: number) => {
-    const newResult: GameResult = {
-      betAmount,
-      multiplier,
-      winnings: totalWinnings - betAmount, // Store net winnings
-      timestamp: new Date().toLocaleTimeString(),
-      risk,
-      rows: rows[0],
-    };
-    setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10)); // Keep last 10 results
-  };
-
   // Generate pegs for the board
-  const renderPegs = () => {
+  const renderPegs = useCallback(() => {
     const pegs = [];
     const numRows = rows[0];
+    if (!boardRef.current) return [];
+
+    const boardWidth = boardRef.current.offsetWidth;
+    const boardHeight = boardRef.current.offsetHeight;
     const pegSize = 8; // px
-    const verticalSpacing = 40; // px between rows
-    const horizontalSpacing = 40; // px between pegs in a row
+
+    const verticalSpacing = boardHeight / (numRows + 1); // Space for each row + bottom slots
+    const horizontalUnit = boardWidth / (numRows + 1); // Unit for horizontal alignment
 
     for (let i = 0; i < numRows; i++) {
       const numPegsInRow = i + 1;
-      const rowWidth = numPegsInRow * pegSize + (numPegsInRow - 1) * horizontalSpacing;
-      const startX = `calc(50% - ${rowWidth / 2}px)`;
-      const startY = `${i * verticalSpacing + 20}px`; // Offset from top
+      // Calculate the starting X for the first peg in the row to center the row of pegs
+      const rowStartX = (boardWidth - (numPegsInRow * horizontalUnit)) / 2 + horizontalUnit / 2;
 
       for (let j = 0; j < numPegsInRow; j++) {
         pegs.push(
@@ -257,15 +253,15 @@ const PlinkoGame = () => {
             key={`peg-${i}-${j}`}
             className="absolute w-2 h-2 bg-gray-400 rounded-full"
             style={{
-              left: `calc(${startX} + ${j * (pegSize + horizontalSpacing)}px)`,
-              top: startY,
+              left: `${rowStartX + j * horizontalUnit - pegSize / 2}px`, // Center peg
+              top: `${(i + 1) * verticalSpacing - pegSize / 2}px`, // Center peg vertically in its row space
             }}
           />
         );
       }
     }
     return pegs;
-  };
+  }, [rows]);
 
   const getMultiplierColor = (multiplier: number) => {
     if (multiplier <= 0.5) return "bg-red-600";
@@ -315,10 +311,10 @@ const PlinkoGame = () => {
                 </div>
               </div>
               <div className="flex gap-2 mt-2">
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(0.001)} disabled={gameState !== "betting"}>0.001</Button>
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(0.01)} disabled={gameState !== "betting"}>0.01</Button>
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(0.1)} disabled={gameState !== "betting"}>0.1</Button>
                 <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(1)} disabled={gameState !== "betting"}>1</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(10)} disabled={gameState !== "betting"}>10</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(100)} disabled={gameState !== "betting"}>100</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(1000)} disabled={gameState !== "betting"}>1000</Button>
               </div>
             </div>
 
