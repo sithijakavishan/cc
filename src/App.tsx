@@ -3,11 +3,15 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { AuthProvider } from "./context/AuthContext"; // Import AuthProvider
-import Layout from "./components/Layout"; // Import Layout
+import { AuthProvider } from "./context/AuthContext";
+import Layout from "./components/Layout";
+import AdminLayout from "./components/AdminLayout"; // Import AdminLayout
+import ProtectedRoute from "./components/ProtectedRoute"; // Import ProtectedRoute
 import Index from "./pages/Index";
-import Login from "./pages/Login"; // Import Login page
+import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
+import AdminDashboard from "./pages/AdminDashboard"; // Import AdminDashboard
+import AdminUsers from "./pages/AdminUsers"; // Import AdminUsers
 
 const queryClient = new QueryClient();
 
@@ -17,11 +21,19 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <AuthProvider> {/* Wrap with AuthProvider */}
+        <AuthProvider>
           <Routes>
-            <Route path="/" element={<Layout />}> {/* Use Layout for common structure */}
+            <Route path="/" element={<Layout />}>
               <Route index element={<Index />} />
-              <Route path="login" element={<Login />} /> {/* Add Login route */}
+              <Route path="login" element={<Login />} />
+              {/* Admin Protected Routes */}
+              <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+                <Route path="admin" element={<AdminLayout />}>
+                  <Route index element={<AdminDashboard />} />
+                  <Route path="users" element={<AdminUsers />} />
+                  {/* Add other admin routes here */}
+                </Route>
+              </Route>
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Route>
