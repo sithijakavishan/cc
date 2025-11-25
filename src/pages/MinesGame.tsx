@@ -266,8 +266,8 @@ const MinesGame = () => {
   const nextMultiplier = calculatePotentialMultiplier(cellsClickedCount + 1, GRID_SIZE, numberOfMines[0]);
 
   return (
-    <div className="flex flex-col flex-grow items-center justify-center p-4 bg-gray-900 text-white">
-      <Card className="w-full max-w-6xl h-full flex flex-col bg-gray-800 border-gray-700 shadow-2xl">
+    <div className="min-h-[calc(100vh-72px-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
+      <Card className="w-full max-w-6xl bg-gray-800 border-gray-700 shadow-2xl">
         <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4">
           <CardTitle className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-600">
             Mines
@@ -276,7 +276,7 @@ const MinesGame = () => {
             Click cells to reveal multipliers and cash out before hitting a mine!
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6 flex-grow">
+        <CardContent className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6">
           {/* Left Column: Controls */}
           <div className="lg:col-span-1 space-y-6 bg-gray-900 p-4 rounded-lg border border-gray-700">
             <div className="flex justify-center gap-2 mb-4">
@@ -372,8 +372,8 @@ const MinesGame = () => {
           </div>
 
           {/* Right Column: Game Grid */}
-          <div className="lg:col-span-2 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner flex-grow">
-            <div className="grid grid-cols-5 gap-2 p-4 bg-gray-800 rounded-lg shadow-inner flex-grow">
+          <div className="lg:col-span-2 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner">
+            <div className="grid grid-cols-5 gap-2 p-4 bg-gray-800 rounded-lg shadow-inner">
               {grid.map((cell) => (
                 <Button
                   key={cell.id}

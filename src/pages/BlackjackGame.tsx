@@ -358,8 +358,8 @@ const BlackjackGame = () => {
   const dealerFullValue = calculateHandValue(dealerHand);
 
   return (
-    <div className="flex flex-col flex-grow items-center justify-center p-4 bg-gray-900 text-white">
-      <Card className="w-full max-w-5xl h-full flex flex-col bg-gray-800 border-gray-700 shadow-2xl">
+    <div className="min-h-[calc(100vh-72px-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
+      <Card className="w-full max-w-5xl bg-gray-800 border-gray-700 shadow-2xl">
         <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4 flex flex-row justify-between items-center">
           <div className="flex items-center gap-2 text-lg text-muted-foreground">
             <Info className="h-5 w-5" /> Blackjack
@@ -371,8 +371,8 @@ const BlackjackGame = () => {
             <CheckCircle className="h-5 w-5" /> Fair Play
           </div>
         </CardHeader>
-        <CardContent className="flex flex-col gap-6 p-6 flex-grow overflow-y-auto">
-          <div className="relative w-full flex-grow bg-gradient-to-br from-green-800 to-green-950 rounded-lg shadow-inner flex flex-col justify-between items-center p-4 border border-green-700">
+        <CardContent className="grid gap-6 p-6">
+          <div className="relative w-full h-[400px] bg-gradient-to-br from-green-800 to-green-950 rounded-lg shadow-inner flex flex-col justify-between items-center p-4 border border-green-700">
             {/* Table Oval */}
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="w-3/4 h-3/4 border-2 border-green-600 rounded-full opacity-30"></div>
@@ -478,7 +478,7 @@ const BlackjackGame = () => {
           <h3 className="text-xl font-semibold flex items-center gap-2 text-gray-200">
             <History className="h-5 w-5" /> Recent Games
           </h3>
-          <ScrollArea className="max-h-[150px] w-full rounded-md border border-gray-700 p-4 bg-gray-900">
+          <ScrollArea className="h-48 w-full rounded-md border border-gray-700 p-4 bg-gray-900">
             {gameResults.length === 0 ? (
               <p className="text-center text-muted-foreground">No recent games.</p>
             ) : (

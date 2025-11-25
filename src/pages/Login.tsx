@@ -21,7 +21,7 @@ const Login = () => {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-[calc(100vh-72px-64px)]"> {/* Adjusted height for navbar and footer */}
+    <div className="flex items-center justify-center min-h-[calc(100vh-72px-64px)]"> {/* Adjusted height for navbar, sidebar, and footer */}
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl">Login</CardTitle>

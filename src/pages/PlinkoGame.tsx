@@ -135,7 +135,7 @@ const PlinkoGame = () => {
     const verticalSpacing = boardHeight / (numRows + 1);
     const pegToPegSpacing = boardWidth / (numRows + 1); 
 
-    const newPegPositions: Array<Array<{ x: number; y: number }> > = [];
+    const newPegPositions: Array<Array<{ x: number; y: number }>> = [];
  
     for (let i = 0; i < numRows; i++) { 
       const pegsInCurrentRow = i + 1;
@@ -438,8 +438,8 @@ const PlinkoGame = () => {
   };
 
   return (
-    <div className="flex flex-col flex-grow items-center justify-center p-4 bg-gray-900 text-white">
-      <Card className="w-full max-w-6xl h-full flex flex-col bg-gray-800 border-gray-700 shadow-2xl">
+    <div className="min-h-[calc(100vh-72px-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
+      <Card className="w-full max-w-6xl bg-gray-800 border-gray-700 shadow-2xl">
         <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4">
           <CardTitle className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">
             Plinko
@@ -448,9 +448,9 @@ const PlinkoGame = () => {
             {message}
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-6 p-6 flex-grow overflow-y-auto">
+        <CardContent className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6">
           {/* Left Column: Controls and History */}
-          <div className="space-y-6 bg-gray-900 p-4 rounded-lg border border-gray-700">
+          <div className="lg:col-span-1 space-y-6">
             
             {/* Bet Amount */}
             <div className="space-y-2">
@@ -568,36 +568,38 @@ const PlinkoGame = () => {
             <Separator className="bg-gray-600" />
 
             {/* Recent Games History */}
-            <h3 className="text-xl font-semibold flex items-center gap-2 text-gray-200">
-              <History className="h-5 w-5" /> Recent Games
-            </h3>
-            <ScrollArea className="max-h-[150px] w-full rounded-md border border-gray-700 p-4 bg-gray-900">
-              {gameResults.length === 0 ? (
-                <p className="text-center text-muted-foreground">No recent games.</p>
-              ) : (
-                <div className="space-y-2">
-                  {gameResults.map((result, index) => (
-                    <div
-                      key={index}
-                      className={`flex justify-between items-center text-sm ${
-                        result.winnings >= 0 ? "text-green-500" : "text-red-500"
-                      }`}
-                    >
-                      <span>
-                        {result.timestamp} - Bet: {result.betAmount.toLocaleString()} $FUN, {result.risk.toUpperCase()} ({result.rows}R)
-                      </span>
-                      <span className="font-bold">
-                        {result.winnings >= 0 ? `+${result.winnings.toLocaleString()}` : result.winnings.toLocaleString()} $FUN ({result.multiplier.toFixed(2)}x)
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </ScrollArea>
+            <div className="space-y-2">
+              <h3 className="text-xl font-semibold flex items-center gap-2 text-gray-200">
+                <History className="h-5 w-5" /> Recent Games
+              </h3>
+              <ScrollArea className="h-48 w-full rounded-md border border-gray-700 p-4 bg-gray-900">
+                {gameResults.length === 0 ? (
+                  <p className="text-center text-muted-foreground">No recent games.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {gameResults.map((result, index) => (
+                      <div
+                        key={index}
+                        className={`flex justify-between items-center text-sm ${
+                          result.winnings >= 0 ? "text-green-500" : "text-red-500"
+                        }`}
+                      >
+                        <span>
+                          {result.timestamp} - Bet: {result.betAmount.toLocaleString()} $FUN, {result.risk.toUpperCase()} ({result.rows}R)
+                        </span>
+                        <span className="font-bold">
+                          {result.winnings >= 0 ? `+${result.winnings.toLocaleString()}` : result.winnings.toLocaleString()} $FUN ({result.multiplier.toFixed(2)}x)
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </ScrollArea>
+            </div>
           </div>
 
           {/* Right Column: Plinko Board */}
-          <div className="flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner relative overflow-hidden flex-grow">
+          <div className="lg:col-span-2 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner relative overflow-hidden">
             <div ref={boardRef} className="relative w-full max-w-lg aspect-square flex flex-col justify-between items-center p-4">
               {/* Pegs */}
               {renderPegs()}

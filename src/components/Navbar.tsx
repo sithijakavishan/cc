@@ -37,8 +37,8 @@ const Navbar = () => {
             <>
               {/* Balance Display - Only visible if not on an admin route */}
               {!isAdminRoute && (
-                <div className="flex items-center gap-2 bg-green-500 text-white px-4 py-2 rounded-full text-xl font-bold shadow-lg transition-all duration-200 hover:scale-105">
-                  <Wallet className="h-6 w-6" />
+                <div className="flex items-center gap-2 bg-secondary text-secondary-foreground px-3 py-2 rounded-full text-lg font-semibold shadow-md">
+                  <Wallet className="h-5 w-5 text-muted-foreground" />
                   <span>{user.balance.toLocaleString()} $FUN</span>
                 </div>
               )}

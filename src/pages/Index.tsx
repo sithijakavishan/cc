@@ -33,11 +33,6 @@ const Index = () => {
           <p className="text-lg text-muted-foreground">
             Ready to try your luck? Choose a game from the navigation bar!
           </p>
-          <Link to="/games">
-            <Button size="lg" className="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white text-lg px-8 py-4 rounded-full shadow-lg transition-all duration-300 ease-in-out transform hover:scale-105">
-              Play Games
-            </Button>
-          </Link>
           {user.role === "admin" && (
             <Link to="/admin">
               <Button size="lg" variant="outline" className="mt-4 text-lg px-8 py-4 rounded-full shadow-lg transition-all duration-300 ease-in-out transform hover:scale-105 border-purple-500 text-purple-400 hover:bg-purple-900">
