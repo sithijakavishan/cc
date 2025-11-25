@@ -68,9 +68,10 @@ const MainSidebar = () => {
       {/* User Info and Balance at the bottom */}
       {user ? (
         <div className="mt-auto pt-4 border-t border-sidebar-border space-y-3">
+          {/* Balance Display */}
           <div className="flex items-center gap-2 bg-sidebar-accent text-sidebar-accent-foreground px-3 py-2 rounded-md text-lg font-semibold shadow-sm">
-            <Wallet className="h-5 w-5 text-muted-foreground" />
-            <span>{user.balance.toLocaleString()} $FUN</span>
+            <Wallet className="h-5 w-5 text-green-400" /> {/* Changed icon color to green */}
+            <span className="text-green-400 font-bold">{user.balance.toLocaleString()} $FUN</span> {/* Green bold text */}
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
