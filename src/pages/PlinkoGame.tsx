@@ -135,7 +135,7 @@ const PlinkoGame = () => {
     const verticalSpacing = boardHeight / (numRows + 1);
     const pegToPegSpacing = boardWidth / (numRows + 1); 
 
-    const newPegPositions: Array<Array<{ x: number; y: number }>> = [];
+    const newPegPositions: Array<Array<{ x: number; y: number }><ctrl63> = [];
  
     for (let i = 0; i < numRows; i++) { 
       const pegsInCurrentRow = i + 1;
@@ -438,7 +438,7 @@ const PlinkoGame = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-72px-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
+    <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white"> {/* Adjusted height: removed 72px for navbar */}
       <Card className="w-full max-w-6xl bg-gray-800 border-gray-700 shadow-2xl">
         <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4">
           <CardTitle className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">

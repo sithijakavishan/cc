@@ -266,7 +266,7 @@ const MinesGame = () => {
   const nextMultiplier = calculatePotentialMultiplier(cellsClickedCount + 1, GRID_SIZE, numberOfMines[0]);
 
   return (
-    <div className="min-h-[calc(100vh-72px-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
+    <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white"> {/* Adjusted height: removed 72px for navbar */}
       <Card className="w-full max-w-6xl bg-gray-800 border-gray-700 shadow-2xl">
         <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4">
           <CardTitle className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-600">

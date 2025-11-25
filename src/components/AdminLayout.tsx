@@ -6,7 +6,7 @@ import AdminSidebar from "./AdminSidebar";
 
 const AdminLayout = () => {
   return (
-    <div className="flex min-h-[calc(100vh-72px)] bg-background text-foreground"> {/* Adjusted height for main Navbar */}
+    <div className="flex min-h-screen bg-background text-foreground"> {/* Changed to min-h-screen */}
       <AdminSidebar />
       <main className="flex-grow p-6">
         <Outlet />

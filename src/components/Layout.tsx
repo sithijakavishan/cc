@@ -2,7 +2,6 @@
 
 import React from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import Navbar from "./Navbar";
 import MainSidebar from "./MainSidebar"; // Import the new MainSidebar
 import { MadeWithDyad } from "./made-with-dyad";
 import { cn } from "@/lib/utils"; // Import cn for conditional classNames
@@ -13,7 +12,7 @@ const Layout = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <Navbar />
+      {/* No Navbar here */}
       <div className="flex flex-grow"> {/* Flex container for sidebar and main content */}
         {!isAdminRoute && <MainSidebar />} {/* Render MainSidebar only if not on an admin route */}
         <main className={cn(

@@ -3,10 +3,22 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { Users, LayoutDashboard, Settings } from "lucide-react";
+import { Users, LayoutDashboard, Settings, Gem } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 
 const AdminSidebar = () => {
   const location = useLocation();
+  const { user, logout } = useAuth();
 
   const navItems = [
     {
@@ -27,9 +39,15 @@ const AdminSidebar = () => {
   ];
 
   return (
-    <aside className="w-64 bg-sidebar text-sidebar-foreground p-4 border-r border-sidebar-border">
-      <h2 className="text-2xl font-bold mb-6 text-sidebar-primary-foreground">Admin Panel</h2>
-      <nav className="space-y-2">
+    <aside className="w-64 bg-sidebar text-sidebar-foreground p-4 border-r border-sidebar-border flex flex-col h-full">
+      {/* Logo/App Name */}
+      <Link to="/" className="text-2xl font-bold flex items-center gap-2 mb-6 text-sidebar-primary-foreground">
+        <Gem className="h-7 w-7 text-purple-400" />
+        FUN Casino
+      </Link>
+
+      <h2 className="text-xl font-bold mb-4 text-sidebar-primary-foreground">Admin Panel</h2>
+      <nav className="space-y-2 flex-grow">
         {navItems.map((item) => {
           const isActive = location.pathname === item.href;
           return (
@@ -49,6 +67,39 @@ const AdminSidebar = () => {
           );
         })}
       </nav>
+
+      {/* User Dropdown at the bottom for admin */}
+      {user && (
+        <div className="mt-auto pt-4 border-t border-sidebar-border">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="w-full justify-start relative h-10 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+                <Avatar className="h-8 w-8 mr-2">
+                  <AvatarFallback>{user.email.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <span className="flex-grow text-left">{user.email}</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56" align="start" forceMount>
+              <DropdownMenuLabel className="font-normal">
+                <div className="flex flex-col space-y-1">
+                  <p className="text-sm font-medium leading-none">{user.email}</p>
+                  <p className="text-xs leading-none text-muted-foreground">
+                    Role: {user.role}
+                  </p>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link to="/">Back to Main Site</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={logout}>
+                Log out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
     </aside>
   );
 };

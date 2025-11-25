@@ -40,7 +40,7 @@ const games = [
 
 const GamesPage = () => {
   return (
-    <div className="min-h-[calc(100vh-72px-64px)] flex flex-col items-center p-4">
+    <div className="min-h-[calc(100vh-64px)] flex flex-col items-center p-4"> {/* Adjusted height: removed 72px for navbar */}
       <h1 className="text-5xl font-extrabold mb-8 text-center text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-fuchsia-600">
         Our Games
       </h1>

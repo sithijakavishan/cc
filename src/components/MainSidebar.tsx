@@ -3,12 +3,23 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { Home, Gamepad2, Gem } from "lucide-react";
-import { useAuth } from "@/context/AuthContext"; // Import useAuth to check user role
+import { Home, Gamepad2, Gem, Wallet } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+
 
 const MainSidebar = () => {
   const location = useLocation();
-  const { user } = useAuth(); // Get user from AuthContext
+  const { user, logout } = useAuth();
 
   const navItems = [
     {
@@ -24,17 +35,15 @@ const MainSidebar = () => {
     // Add more main navigation items here if needed
   ];
 
-  // Do not render MainSidebar if on an admin route
-  if (location.pathname.startsWith("/admin")) {
-    return null;
-  }
-
+  // This component is only rendered if not on an admin route, as handled by Layout.tsx
   return (
     <aside className="w-64 bg-sidebar text-sidebar-foreground p-4 border-r border-sidebar-border flex flex-col h-full animate-slide-in-left">
-      <div className="flex items-center gap-2 mb-6 text-2xl font-bold text-sidebar-primary-foreground">
+      {/* Logo/App Name */}
+      <Link to="/" className="text-2xl font-bold flex items-center gap-2 mb-6 text-sidebar-primary-foreground">
         <Gem className="h-7 w-7 text-purple-400" />
         FUN Casino
-      </div>
+      </Link>
+
       <nav className="space-y-2 flex-grow">
         {navItems.map((item) => {
           const isActive = location.pathname === item.href;
@@ -55,10 +64,49 @@ const MainSidebar = () => {
           );
         })}
       </nav>
-      {user && (
+
+      {/* User Info and Balance at the bottom */}
+      {user ? (
+        <div className="mt-auto pt-4 border-t border-sidebar-border space-y-3">
+          <div className="flex items-center gap-2 bg-sidebar-accent text-sidebar-accent-foreground px-3 py-2 rounded-md text-lg font-semibold shadow-sm">
+            <Wallet className="h-5 w-5 text-muted-foreground" />
+            <span>{user.balance.toLocaleString()} $FUN</span>
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="w-full justify-start relative h-10 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+                <Avatar className="h-8 w-8 mr-2">
+                  <AvatarFallback>{user.email.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <span className="flex-grow text-left">{user.email}</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56" align="start" forceMount>
+              <DropdownMenuLabel className="font-normal">
+                <div className="flex flex-col space-y-1">
+                  <p className="text-sm font-medium leading-none">{user.email}</p>
+                  <p className="text-xs leading-none text-muted-foreground">
+                    Role: {user.role}
+                  </p>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {user.role === "admin" && (
+                <DropdownMenuItem asChild>
+                  <Link to="/admin">Admin Panel</Link>
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={logout}>
+                Log out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      ) : (
         <div className="mt-auto pt-4 border-t border-sidebar-border">
-          <p className="text-sm text-muted-foreground">Logged in as:</p>
-          <p className="font-semibold text-sidebar-primary-foreground">{user.email}</p>
+          <Link to="/login">
+            <Button className="w-full bg-sidebar-primary hover:bg-sidebar-primary/90 text-sidebar-primary-foreground">Login</Button>
+          </Link>
         </div>
       )}
     </aside>

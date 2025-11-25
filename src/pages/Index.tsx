@@ -7,7 +7,7 @@ const Index = () => {
   const { user } = useAuth();
 
   return (
-    <div className="min-h-[calc(100vh-72px-64px)] flex flex-col items-center justify-center text-center p-4">
+    <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center text-center p-4"> {/* Adjusted height: removed 72px for navbar */}
       <h1 className="text-5xl font-extrabold mb-6 text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">
         Welcome to FUN Casino!
       </h1>
