@@ -53,6 +53,11 @@ const DiceGame = () => {
       cancelAnimationFrame(animationFrameId.current);
       animationFrameId.current = null;
     }
+    // Reset indicator position if it was stuck
+    if (rollIndicatorRef.current) {
+      rollIndicatorRef.current.style.left = `0%`;
+      rollIndicatorRef.current.style.transform = `translateX(-50%)`;
+    }
   }, []);
 
   useEffect(() => {
@@ -161,7 +166,7 @@ const DiceGame = () => {
         const indicatorPosition = (currentAnimatedValue / 100) * 100; // Percentage for CSS left
 
         rollIndicatorRef.current.style.left = `${indicatorPosition}%`;
-        rollIndicatorRef.current.style.transform = `translateX(-${indicatorPosition}%)`; // Adjust for indicator width
+        rollIndicatorRef.current.style.transform = `translateX(-50%)`; // Corrected: always center the indicator
       }
 
       if (progress < 1) {
@@ -173,6 +178,10 @@ const DiceGame = () => {
         setLastGamePayout(newResult.payout);
         setLastGameBetAmount(betAmount);
         setLastGameMessage(messageText);
+        if (animationFrameId.current) { // Explicitly cancel the animation frame
+          cancelAnimationFrame(animationFrameId.current);
+          animationFrameId.current = null;
+        }
         setTimeout(() => {
           setShowOutcomeDisplay(true);
         }, 1000); // Show outcome display after 1 second
