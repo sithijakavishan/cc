@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useAuth } from "@/context/Auth/AuthContext"; // Corrected import path
+import { useAuth } from "@/context/AuthContext"; // Corrected import path
 import { toast } from "sonner";
 
 interface UserManagementFormProps {
