@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
-import { History, ChevronUp, ChevronDown, RefreshCw } from "lucide-react";
+import { History, ChevronUp, ChevronDown, ArrowRight, ArrowLeft } from "lucide-react"; // Added ArrowRight, ArrowLeft
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -40,8 +40,8 @@ const DiceGame = () => {
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
 
-  const rollIndicatorRef = useRef<HTMLDivElement>(null);
-  const animationFrameId = useRef<number | null>(null);
+  // Removed rollIndicatorRef as it's no longer needed for animation
+  // Removed animationFrameId as it's no longer needed for animation
 
   const initializeGame = useCallback(() => {
     setGameState("betting");
@@ -49,15 +49,7 @@ const DiceGame = () => {
     setLastGameOutcome(null);
     setLastGameMessage("");
     setShowOutcomeDisplay(false);
-    if (animationFrameId.current) {
-      cancelAnimationFrame(animationFrameId.current);
-      animationFrameId.current = null;
-    }
-    // Reset indicator position if it was stuck
-    if (rollIndicatorRef.current) {
-      rollIndicatorRef.current.style.left = `0%`;
-      rollIndicatorRef.current.style.transform = `translateX(-50%)`;
-    }
+    // No animationFrameId to cancel
   }, []);
 
   useEffect(() => {
@@ -112,7 +104,7 @@ const DiceGame = () => {
       return;
     }
 
-    setGameState("rolling");
+    setGameState("rolling"); // Set to rolling briefly for visual feedback
     updateBalance(-betAmount); // Deduct bet immediately
 
     const target = targetNumber[0];
@@ -153,49 +145,20 @@ const DiceGame = () => {
     };
     setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
 
-    // Animate the roll
-    const animateRoll = (startTime: DOMHighResTimeStamp) => {
-      const duration = 1500; // 1.5 seconds for animation
-      const elapsed = performance.now() - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-
-      if (rollIndicatorRef.current) {
-        // Simulate a random "bouncing" effect during the roll
-        const randomValue = Math.floor(Math.random() * 100) + 1;
-        const currentAnimatedValue = progress < 1 ? randomValue : diceRoll;
-        const indicatorPosition = (currentAnimatedValue / 100) * 100; // Percentage for CSS left
-
-        rollIndicatorRef.current.style.left = `${indicatorPosition}%`;
-        rollIndicatorRef.current.style.transform = `translateX(-50%)`; // Corrected: always center the indicator
-      }
-
-      if (progress < 1) {
-        animationFrameId.current = requestAnimationFrame(animateRoll);
-      } else {
-        setLastRoll(diceRoll);
-        setGameState("gameOver");
-        setLastGameOutcome(outcome);
-        setLastGamePayout(newResult.payout);
-        setLastGameBetAmount(betAmount);
-        setLastGameMessage(messageText);
-        if (animationFrameId.current) { // Explicitly cancel the animation frame
-          cancelAnimationFrame(animationFrameId.current);
-          animationFrameId.current = null;
-        }
-        setTimeout(() => {
-          setShowOutcomeDisplay(true);
-        }, 1000); // Show outcome display after 1 second
-      }
-    };
-
-    animationFrameId.current = requestAnimationFrame(animateRoll);
+    // Simulate a brief "rolling" delay before showing the result
+    setTimeout(() => {
+      setLastRoll(diceRoll);
+      setGameState("gameOver");
+      setLastGameOutcome(outcome);
+      setLastGamePayout(newResult.payout);
+      setLastGameBetAmount(betAmount);
+      setLastGameMessage(messageText);
+      setShowOutcomeDisplay(true);
+    }, 1500); // 1.5 second delay to show the roll and outcome
   };
 
   const winChancePercentage = (calculateWinChance() * 100).toFixed(2);
   const payoutMultiplier = calculatePayoutMultiplier().toFixed(2);
-
-  const sliderFillColor = rollType === "over" ? "bg-green-500" : "bg-red-500";
-  const sliderEmptyColor = rollType === "over" ? "bg-red-500" : "bg-green-500";
 
   return (
     <div className="min-h-[calc(100vh-160px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
@@ -364,13 +327,21 @@ const DiceGame = () => {
                 {targetNumber[0]}
               </div>
 
-              {/* Roll indicator (animated dot) */}
-              {gameState === "rolling" && (
+              {/* Winning Zone Arrow */}
+              {gameState === "betting" && (
                 <div
-                  ref={rollIndicatorRef}
-                  className="absolute w-4 h-4 bg-white rounded-full shadow-xl transition-all duration-100 ease-linear"
-                  style={{ left: `0%`, transform: 'translateX(-50%)' }}
-                ></div>
+                  className={cn(
+                    "absolute flex items-center justify-center text-blue-300 text-2xl",
+                    rollType === "over" ? "left-full -translate-x-full" : "right-full translate-x-full" // Position arrow at the edge of the winning zone
+                  )}
+                  style={{
+                    left: rollType === "over" ? `${targetNumber[0]}%` : undefined,
+                    right: rollType === "under" ? `${100 - targetNumber[0]}%` : undefined,
+                    transform: rollType === "over" ? 'translateX(0%)' : 'translateX(0%)', // Adjust to place arrow correctly
+                  }}
+                >
+                  {rollType === "over" ? <ArrowRight className="h-6 w-6" /> : <ArrowLeft className="h-6 w-6" />}
+                </div>
               )}
             </div>
 
