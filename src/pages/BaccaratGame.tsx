@@ -11,6 +11,7 @@ import { History, Crown, XCircle, Hand } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
+import GameOutcomeDisplay from "@/components/GameOutcomeDisplay"; // Import the new component
 
 interface GameCard {
   suit: string;
@@ -93,12 +94,20 @@ const BaccaratGame = () => {
   const [message, setMessage] = useState<string>("");
   const [gameResults, setGameResults] = useState<GameResult[]>([]);
 
+  // State for GameOutcomeDisplay
+  const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
+  const [lastGamePayout, setLastGamePayout] = useState<number>(0);
+  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
+  const [lastGameMessage, setLastGameMessage] = useState<string>("");
+
   const initializeGame = useCallback(() => {
     setDeck(createDeck());
     setPlayerHand([]);
     setBankerHand([]);
     setGameState("betting");
     setMessage("Place your bet!");
+    setLastGameOutcome(null); // Reset outcome display
+    setLastGameMessage("");
   }, []);
 
   useEffect(() => {
@@ -195,16 +204,19 @@ const BaccaratGame = () => {
     let outcome: "win" | "lose" | "push" = "lose";
     let payout = 0;
     let messageText = "";
+    let netPayout = 0;
 
     if (playerFinalValue === bankerFinalValue) {
       messageText = "It's a Tie!";
       if (betOn === "tie") {
         outcome = "win";
         payout = betAmount * 9; // Tie bet typically pays 8:1 or 9:1
+        netPayout = payout - betAmount;
         toast.success(`You bet on Tie and WON ${payout.toLocaleString()} $FUN!`);
       } else {
         outcome = "push"; // Main bet is returned
         payout = betAmount;
+        netPayout = 0;
         toast.info(`It's a Tie! Your bet is returned.`);
       }
     } else if (playerFinalValue > bankerFinalValue) {
@@ -212,8 +224,10 @@ const BaccaratGame = () => {
       if (betOn === "player") {
         outcome = "win";
         payout = betAmount * 2; // Player bet pays 1:1
+        netPayout = payout - betAmount;
         toast.success(`You bet on Player and WON ${payout.toLocaleString()} $FUN!`);
       } else {
+        netPayout = -betAmount;
         toast.error(`You bet on ${betOn.charAt(0).toUpperCase() + betOn.slice(1)} and LOST ${betAmount.toLocaleString()} $FUN.`);
       }
     } else { // bankerFinalValue > playerFinalValue
@@ -221,13 +235,15 @@ const BaccaratGame = () => {
       if (betOn === "banker") {
         outcome = "win";
         payout = betAmount * 1.95; // Banker bet pays 1:1 minus 5% commission (simulated)
+        netPayout = payout - betAmount;
         toast.success(`You bet on Banker and WON ${payout.toLocaleString()} $FUN!`);
       } else {
+        netPayout = -betAmount;
         toast.error(`You bet on ${betOn.charAt(0).toUpperCase() + betOn.slice(1)} and LOST ${betAmount.toLocaleString()} $FUN.`);
       }
     }
 
-    updateBalance(payout - betAmount); // Adjust balance based on outcome
+    updateBalance(netPayout); // Adjust balance based on outcome
     setMessage(messageText);
     setGameState("gameOver");
 
@@ -235,10 +251,16 @@ const BaccaratGame = () => {
       betAmount,
       betOn,
       outcome,
-      payout: payout - betAmount,
+      payout: netPayout,
       timestamp: new Date().toLocaleTimeString(),
     };
     setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10)); // Keep last 10 results
+
+    // Set states for GameOutcomeDisplay
+    setLastGameOutcome(outcome);
+    setLastGamePayout(netPayout);
+    setLastGameBetAmount(betAmount);
+    setLastGameMessage(messageText);
   }, [betAmount, betOn, updateBalance]);
 
   const playerValue = calculateBaccaratHandValue(playerHand);
@@ -326,11 +348,6 @@ const BaccaratGame = () => {
                   Deal
                 </Button>
               )}
-              {gameState === "gameOver" && (
-                <Button onClick={initializeGame} className="flex-1 text-lg py-6">
-                  Play Again
-                </Button>
-              )}
             </div>
           </div>
           {!user && <p className="text-center text-sm text-red-500">Login to play</p>}
@@ -370,6 +387,16 @@ const BaccaratGame = () => {
           </ScrollArea>
         </CardContent>
       </Card>
+
+      {gameState === "gameOver" && lastGameOutcome && (
+        <GameOutcomeDisplay
+          outcome={lastGameOutcome}
+          betAmount={lastGameBetAmount}
+          payout={lastGamePayout}
+          message={lastGameMessage}
+          onPlayAgain={initializeGame}
+        />
+      )}
     </div>
   );
 };

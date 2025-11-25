@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import GameOutcomeDisplay from "@/components/GameOutcomeDisplay"; // Import the new component
 
 interface Cell {
   id: number;
@@ -40,6 +41,21 @@ const MinesGame = () => {
   const [currentMultiplier, setCurrentMultiplier] = useState<number>(1);
   const [cellsClickedCount, setCellsClickedCount] = useState<number>(0);
   const [gameResults, setGameResults] = useState<GameResult[]>([]);
+
+  // State for GameOutcomeDisplay
+  const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
+  const [lastGamePayout, setLastGamePayout] = useState<number>(0);
+  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
+  const [lastGameMessage, setLastGameMessage] = useState<string>("");
+
+  const initializeGame = useCallback(() => {
+    generateGrid(numberOfMines[0]); // Regenerate grid for new game
+    setGameState("betting");
+    setCurrentMultiplier(1);
+    setCellsClickedCount(0);
+    setLastGameOutcome(null); // Reset outcome display
+    setLastGameMessage("");
+  }, [numberOfMines, generateGrid]);
 
   const generateGrid = useCallback((minesCount: number) => {
     const newGrid: Cell[] = Array.from({ length: GRID_SIZE }, (_, i) => ({
@@ -102,6 +118,8 @@ const MinesGame = () => {
     setGameState("playing");
     setCurrentMultiplier(1);
     setCellsClickedCount(0);
+    setLastGameOutcome(null); // Reset outcome display for new game
+    setLastGameMessage("");
     toast.info(`Game started! Bet: ${betAmount} $FUN, Mines: ${numberOfMines[0]}`);
   };
 
@@ -119,8 +137,13 @@ const MinesGame = () => {
       // Hit a mine
       setGameState("gameOver");
       revealAllMines();
-      toast.error(`BOOM! You hit a mine and lost ${betAmount.toLocaleString()} $FUN.`);
+      const messageText = `BOOM! You hit a mine and lost ${betAmount.toLocaleString()} $FUN.`;
+      toast.error(messageText);
       addGameResult("hit_mine", 0);
+      setLastGameOutcome("lose"); // Treat hitting a mine as a loss
+      setLastGamePayout(-betAmount);
+      setLastGameBetAmount(betAmount);
+      setLastGameMessage(messageText);
     } else {
       // Safe click
       setCellsClickedCount((prev) => prev + 1);
@@ -137,8 +160,13 @@ const MinesGame = () => {
         updateBalance(winnings);
         setGameState("gameOver");
         revealAllMines();
-        toast.success(`All safe cells revealed! Auto-cashed out ${winnings.toLocaleString()} $FUN.`);
+        const messageText = `All safe cells revealed! Auto-cashed out ${winnings.toLocaleString()} $FUN.`;
+        toast.success(messageText);
         addGameResult("cashed_out", winnings);
+        setLastGameOutcome("cashed_out");
+        setLastGamePayout(winnings - betAmount);
+        setLastGameBetAmount(betAmount);
+        setLastGameMessage(messageText);
       }
     }
   };
@@ -153,8 +181,13 @@ const MinesGame = () => {
     updateBalance(winnings);
     setGameState("gameOver");
     revealAllMines();
-    toast.success(`Cashed out! You won ${winnings.toLocaleString()} $FUN.`);
+    const messageText = `Cashed out! You won ${winnings.toLocaleString()} $FUN.`;
+    toast.success(messageText);
     addGameResult("cashed_out", winnings);
+    setLastGameOutcome("cashed_out");
+    setLastGamePayout(winnings - betAmount);
+    setLastGameBetAmount(betAmount);
+    setLastGameMessage(messageText);
   };
 
   const revealAllMines = () => {
@@ -201,7 +234,7 @@ const MinesGame = () => {
                 min="1"
                 step="1"
                 className="text-lg"
-                disabled={gameState === "playing"}
+                disabled={gameState === "playing" || gameState === "gameOver"}
               />
             </div>
 
@@ -214,7 +247,7 @@ const MinesGame = () => {
                 value={numberOfMines}
                 onValueChange={setNumberOfMines}
                 className="w-full"
-                disabled={gameState === "playing"}
+                disabled={gameState === "playing" || gameState === "gameOver"}
               />
             </div>
 
@@ -226,11 +259,6 @@ const MinesGame = () => {
             {gameState === "playing" && (
               <Button onClick={handleCashOut} className="w-full text-lg py-6 bg-green-600 hover:bg-green-700" disabled={cellsClickedCount === 0}>
                 <DollarSign className="mr-2 h-5 w-5" /> Cash Out ({currentWinnings.toLocaleString()} $FUN)
-              </Button>
-            )}
-            {gameState === "gameOver" && (
-              <Button onClick={handleStartGame} className="w-full text-lg py-6">
-                <Play className="mr-2 h-5 w-5" /> Play Again
               </Button>
             )}
             {!user && <p className="text-center text-sm text-red-500">Login to play</p>}
@@ -313,6 +341,16 @@ const MinesGame = () => {
           </div>
         </CardContent>
       </Card>
+
+      {gameState === "gameOver" && lastGameOutcome && (
+        <GameOutcomeDisplay
+          outcome={lastGameOutcome}
+          betAmount={lastGameBetAmount}
+          payout={lastGamePayout}
+          message={lastGameMessage}
+          onPlayAgain={initializeGame}
+        />
+      )}
     </div>
   );
 };

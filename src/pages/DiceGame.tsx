@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { History } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import GameOutcomeDisplay from "@/components/GameOutcomeDisplay"; // Import the new component
 
 interface GameResult {
   betAmount: number;
@@ -29,6 +30,20 @@ const DiceGame = () => {
   const [rollType, setRollType] = useState<"over" | "under">("over");
   const [lastRoll, setLastRoll] = useState<number | null>(null);
   const [gameResults, setGameResults] = useState<GameResult[]>([]);
+  const [gameState, setGameState] = useState<"betting" | "gameOver">("betting"); // Added gameState
+
+  // State for GameOutcomeDisplay
+  const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
+  const [lastGamePayout, setLastGamePayout] = useState<number>(0);
+  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
+  const [lastGameMessage, setLastGameMessage] = useState<string>("");
+
+  const initializeGame = () => {
+    setGameState("betting");
+    setLastRoll(null);
+    setLastGameOutcome(null); // Reset outcome display
+    setLastGameMessage("");
+  };
 
   const calculateWinChance = () => {
     const target = targetNumber[0];
@@ -61,27 +76,33 @@ const DiceGame = () => {
       return;
     }
 
+    setGameState("betting"); // Ensure betting state before roll
     const target = targetNumber[0];
     const diceRoll = Math.floor(Math.random() * 100) + 1; // Roll between 1 and 100
     setLastRoll(diceRoll);
 
     let outcome: "win" | "lose" = "lose";
     let payout = 0;
+    let messageText = "";
 
     if (rollType === "over" && diceRoll > target) {
       outcome = "win";
-    } else if (rollType === "under" && diceRoll < target) {
-      outcome = "win";
-    }
-
-    if (outcome === "win") {
       const multiplier = calculatePayoutMultiplier();
       payout = betAmount * multiplier;
       updateBalance(payout - betAmount); // Add profit (payout - original bet)
-      toast.success(`You rolled ${diceRoll} and WON ${payout.toLocaleString()} $FUN!`);
+      messageText = `You rolled ${diceRoll} and WON ${payout.toLocaleString()} $FUN!`;
+      toast.success(messageText);
+    } else if (rollType === "under" && diceRoll < target) {
+      outcome = "win";
+      const multiplier = calculatePayoutMultiplier();
+      payout = betAmount * multiplier;
+      updateBalance(payout - betAmount); // Add profit (payout - original bet)
+      messageText = `You rolled ${diceRoll} and WON ${payout.toLocaleString()} $FUN!`;
+      toast.success(messageText);
     } else {
       updateBalance(-betAmount); // Deduct bet amount
-      toast.error(`You rolled ${diceRoll} and LOST ${betAmount.toLocaleString()} $FUN.`);
+      messageText = `You rolled ${diceRoll} and LOST ${betAmount.toLocaleString()} $FUN.`;
+      toast.error(messageText);
     }
 
     const newResult: GameResult = {
@@ -94,6 +115,13 @@ const DiceGame = () => {
       timestamp: new Date().toLocaleTimeString(),
     };
     setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10)); // Keep last 10 results
+
+    // Set states for GameOutcomeDisplay
+    setLastGameOutcome(outcome);
+    setLastGamePayout(outcome === "win" ? payout - betAmount : -betAmount); // Net payout
+    setLastGameBetAmount(betAmount);
+    setLastGameMessage(messageText);
+    setGameState("gameOver");
   };
 
   const winChancePercentage = (calculateWinChance() * 100).toFixed(2);
@@ -124,6 +152,7 @@ const DiceGame = () => {
                   min="1"
                   step="1"
                   className="text-lg"
+                  disabled={gameState === "gameOver"}
                 />
               </div>
 
@@ -136,6 +165,7 @@ const DiceGame = () => {
                   value={targetNumber}
                   onValueChange={setTargetNumber}
                   className="w-full"
+                  disabled={gameState === "gameOver"}
                 />
               </div>
 
@@ -146,6 +176,7 @@ const DiceGame = () => {
                     variant={rollType === "under" ? "default" : "outline"}
                     onClick={() => setRollType("under")}
                     className="flex-1"
+                    disabled={gameState === "gameOver"}
                   >
                     Roll Under {targetNumber[0]}
                   </Button>
@@ -153,6 +184,7 @@ const DiceGame = () => {
                     variant={rollType === "over" ? "default" : "outline"}
                     onClick={() => setRollType("over")}
                     className="flex-1"
+                    disabled={gameState === "gameOver"}
                   >
                     Roll Over {targetNumber[0]}
                   </Button>
@@ -164,7 +196,7 @@ const DiceGame = () => {
                 <span>Payout: <span className="font-semibold text-primary">{payoutMultiplier}x</span></span>
               </div>
 
-              <Button onClick={handlePlay} className="w-full text-lg py-6" disabled={!user}>
+              <Button onClick={handlePlay} className="w-full text-lg py-6" disabled={!user || gameState === "gameOver"}>
                 Roll Dice!
               </Button>
               {!user && <p className="text-center text-sm text-red-500">Login to play</p>}
@@ -212,6 +244,16 @@ const DiceGame = () => {
           </div>
         </CardContent>
       </Card>
+
+      {gameState === "gameOver" && lastGameOutcome && (
+        <GameOutcomeDisplay
+          outcome={lastGameOutcome}
+          betAmount={lastGameBetAmount}
+          payout={lastGamePayout}
+          message={lastGameMessage}
+          onPlayAgain={initializeGame}
+        />
+      )}
     </div>
   );
 };

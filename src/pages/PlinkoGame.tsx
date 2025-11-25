@@ -11,6 +11,7 @@ import { History, Play, DollarSign } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
+import GameOutcomeDisplay from "@/components/GameOutcomeDisplay"; // Import the new component
 
 interface GameResult {
   betAmount: number;
@@ -30,6 +31,20 @@ const PlinkoGame = () => {
   const [chipPosition, setChipPosition] = useState<number>(0); // 0 to multipliers.length - 1
   const [message, setMessage] = useState<string>("Place your bet and drop the chip!");
 
+  // State for GameOutcomeDisplay
+  const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
+  const [lastGamePayout, setLastGamePayout] = useState<number>(0);
+  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
+  const [lastGameMessage, setLastGameMessage] = useState<string>("");
+
+  const initializeGame = useCallback(() => {
+    setGameState("betting");
+    setLastMultiplier(null);
+    setMessage("Place your bet and drop the chip!");
+    setLastGameOutcome(null); // Reset outcome display
+    setLastGameMessage("");
+  }, []);
+
   const dropChip = useCallback(() => {
     if (!user) {
       toast.error("You must be logged in to play.");
@@ -48,6 +63,8 @@ const PlinkoGame = () => {
     setGameState("dropping");
     setMessage("Chip is dropping...");
     setLastMultiplier(null);
+    setLastGameOutcome(null); // Reset outcome display for new game
+    setLastGameMessage("");
 
     let currentPos = Math.floor(multipliers.length / 2); // Start in the middle
     setChipPosition(currentPos);
@@ -63,9 +80,16 @@ const PlinkoGame = () => {
         updateBalance(winnings);
         setLastMultiplier(finalMultiplier);
         setGameState("gameOver");
-        setMessage(`Landed on ${finalMultiplier}x! You won ${winnings.toLocaleString()} $FUN.`);
+        const messageText = `Landed on ${finalMultiplier}x! You won ${winnings.toLocaleString()} $FUN.`;
+        setMessage(messageText);
         toast.success(`You won ${winnings.toLocaleString()} $FUN!`);
         addGameResult(finalMultiplier, winnings);
+
+        // Set states for GameOutcomeDisplay
+        setLastGameOutcome("win"); // Plinko is always a win or lose based on multiplier
+        setLastGamePayout(winnings - betAmount);
+        setLastGameBetAmount(betAmount);
+        setLastGameMessage(messageText);
         return;
       }
 
@@ -112,15 +136,16 @@ const PlinkoGame = () => {
                 min="1"
                 step="1"
                 className="text-lg"
-                disabled={gameState === "dropping"}
+                disabled={gameState === "dropping" || gameState === "gameOver"}
               />
             </div>
 
-            {gameState === "betting" || gameState === "gameOver" ? (
+            {gameState === "betting" && (
               <Button onClick={dropChip} className="w-full text-lg py-6" disabled={!user}>
                 <Play className="mr-2 h-5 w-5" /> Drop Chip
               </Button>
-            ) : (
+            )}
+            {gameState === "dropping" && (
               <Button className="w-full text-lg py-6" disabled>
                 <DollarSign className="mr-2 h-5 w-5" /> Dropping...
               </Button>
@@ -215,6 +240,16 @@ const PlinkoGame = () => {
           </div>
         </CardContent>
       </Card>
+
+      {gameState === "gameOver" && lastGameOutcome && (
+        <GameOutcomeDisplay
+          outcome={lastGameOutcome}
+          betAmount={lastGameBetAmount}
+          payout={lastGamePayout}
+          message={lastGameMessage}
+          onPlayAgain={initializeGame}
+        />
+      )}
     </div>
   );
 };

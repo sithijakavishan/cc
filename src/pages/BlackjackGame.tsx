@@ -12,6 +12,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { playSound } from "@/utils/audio"; // Import the audio utility
+import GameOutcomeDisplay from "@/components/GameOutcomeDisplay"; // Import the new component
 
 interface GameCard {
   suit: string;
@@ -105,6 +106,11 @@ const BlackjackGame = () => {
   const [animatePlayerCardIndex, setAnimatePlayerCardIndex] = useState<number | null>(null);
   const [animateDealerCardIndex, setAnimateDealerCardIndex] = useState<number | null>(null);
 
+  // State for GameOutcomeDisplay
+  const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
+  const [lastGamePayout, setLastGamePayout] = useState<number>(0);
+  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
+
 
   const initializeGame = useCallback(() => {
     setDeck(createDeck());
@@ -114,6 +120,7 @@ const BlackjackGame = () => {
     setMessage("Place your bet!");
     setAnimatePlayerCardIndex(null); // Reset animation indices
     setAnimateDealerCardIndex(null); // Reset animation indices
+    setLastGameOutcome(null); // Reset outcome display
     playSound("shuffle");
   }, []);
 
@@ -149,6 +156,12 @@ const BlackjackGame = () => {
       timestamp: new Date().toLocaleTimeString(),
     };
     setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
+
+    // Set states for GameOutcomeDisplay
+    setLastGameOutcome(outcome);
+    setLastGamePayout(balanceChange);
+    setLastGameBetAmount(betAmount);
+
   }, [betAmount, globalSettings.globalHouseEdge, updateBalance]);
 
   // Moved resolveGame before dealerTurn
@@ -448,11 +461,6 @@ const BlackjackGame = () => {
                   </Button>
                 </>
               )}
-              {gameState === "gameOver" && (
-                <Button onClick={initializeGame} className="flex-1 text-lg py-6 bg-indigo-600 hover:bg-indigo-700 text-white">
-                  Play Again
-                </Button>
-              )}
             </div>
           </div>
           {!user && <p className="text-center text-sm text-red-500">Login to play</p>}
@@ -492,6 +500,16 @@ const BlackjackGame = () => {
           </ScrollArea>
         </CardContent>
       </Card>
+
+      {gameState === "gameOver" && lastGameOutcome && (
+        <GameOutcomeDisplay
+          outcome={lastGameOutcome}
+          betAmount={lastGameBetAmount}
+          payout={lastGamePayout}
+          message={message}
+          onPlayAgain={initializeGame}
+        />
+      )}
     </div>
   );
 };
