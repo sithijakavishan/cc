@@ -1,9 +1,78 @@
 "use client";
 
-import React from "react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import React, { useState } from "react";
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
+import { Slider } from "@/components/ui/slider";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useAuth } from "@/context/AuthContext";
+import { toast } from "sonner";
 
 const AdminSettings = () => {
+  const { users } = useAuth();
+  const [globalHouseEdge, setGlobalHouseEdge] = useState<number[]>([2]); // Default 2%
+  const [selectedUserForLuck, setSelectedUserForLuck] = useState<string>("");
+  const [userLuckModifier, setUserLuckModifier] = useState<number>(0); // -100 to 100
+  const [rngOverrideEnabled, setRngOverrideEnabled] = useState<boolean>(false);
+  const [rngOverrideGame, setRngOverrideGame] = useState<string>("");
+  const [rngOverrideResult, setRngOverrideResult] = useState<string>(""); // e.g., "win", "lose", "blackjack"
+  const [payoutMultiplierGame, setPayoutMultiplierGame] = useState<string>("");
+  const [payoutMultiplierValue, setPayoutMultiplierValue] = useState<number>(1); // Default 1x
+
+  const gameOptions = [
+    { value: "blackjack", label: "Blackjack" },
+    { value: "mines", label: "Mines" },
+    { value: "baccarat", label: "Baccarat" },
+    { value: "dice", label: "Dice" },
+    { value: "plinko", label: "Plinko" },
+  ];
+
+  const handleApplyGlobalHouseEdge = () => {
+    toast.success(`Simulated Global House Edge set to ${globalHouseEdge[0]}%.`);
+    console.log("Applying Global House Edge:", globalHouseEdge[0]);
+  };
+
+  const handleApplyUserLuckModifier = () => {
+    if (!selectedUserForLuck) {
+      toast.error("Please select a user to apply luck modifier.");
+      return;
+    }
+    const userEmail = users.find(u => u.id === selectedUserForLuck)?.email;
+    toast.success(`Simulated Luck Modifier of ${userLuckModifier}% applied to ${userEmail}.`);
+    console.log(`Applying Luck Modifier ${userLuckModifier}% to user ${selectedUserForLuck}`);
+  };
+
+  const handleApplyRngOverride = () => {
+    if (!rngOverrideEnabled) {
+      toast.error("RNG Override Mode is not enabled.");
+      return;
+    }
+    if (!rngOverrideGame || !rngOverrideResult) {
+      toast.error("Please select a game and result for RNG override.");
+      return;
+    }
+    toast.success(`Simulated RNG Override for ${rngOverrideGame} set to "${rngOverrideResult}".`);
+    console.log(`RNG Override for ${rngOverrideGame}: ${rngOverrideResult}`);
+  };
+
+  const handleApplyPayoutMultiplier = () => {
+    if (!payoutMultiplierGame || payoutMultiplierValue <= 0) {
+      toast.error("Please select a game and a valid multiplier value.");
+      return;
+    }
+    toast.success(`Simulated Payout Multiplier for ${payoutMultiplierGame} set to ${payoutMultiplierValue}x.`);
+    console.log(`Payout Multiplier for ${payoutMultiplierGame}: ${payoutMultiplierValue}x`);
+  };
+
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Platform Settings</h1>
@@ -14,56 +83,139 @@ const AdminSettings = () => {
       <Card>
         <CardHeader>
           <CardTitle>Randomness & Profit Control (Simulation Only)</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-red-500 font-semibold mb-4">
+          <CardDescription className="text-red-500 font-semibold">
             ⚠️ This system is for SIMULATION ONLY and does NOT use real RNG or affect real money.
-          </p>
-          <div className="space-y-4">
-            {/* Placeholder for Global House Edge Slider */}
-            <div className="border p-4 rounded-md">
-              <h3 className="font-semibold mb-2">Global House Edge</h3>
-              <p className="text-muted-foreground text-sm">Adjust the simulated house edge for all games.</p>
-              {/* Slider component will go here */}
-              <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded-md flex items-center justify-center mt-2">
-                <span className="text-sm text-muted-foreground">Slider Placeholder</span>
-              </div>
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Global House Edge Slider */}
+          <div className="border p-4 rounded-md space-y-4">
+            <h3 className="font-semibold text-lg">Global House Edge</h3>
+            <p className="text-muted-foreground text-sm">Adjust the simulated house edge for all games.</p>
+            <div className="flex items-center gap-4">
+              <Slider
+                min={0}
+                max={10}
+                step={0.1}
+                value={globalHouseEdge}
+                onValueChange={setGlobalHouseEdge}
+                className="w-[60%]"
+              />
+              <Input
+                type="number"
+                value={globalHouseEdge[0]}
+                onChange={(e) => setGlobalHouseEdge([parseFloat(e.target.value) || 0])}
+                className="w-20 text-center"
+                min="0"
+                max="10"
+                step="0.1"
+              />
+              <span className="font-medium">%</span>
+              <Button onClick={handleApplyGlobalHouseEdge}>Apply</Button>
             </div>
+          </div>
 
-            {/* Placeholder for Per-User Luck Modifier */}
-            <div className="border p-4 rounded-md">
-              <h3 className="font-semibold mb-2">Per-User Luck Modifier</h3>
-              <p className="text-muted-foreground text-sm">Apply a simulated luck modifier to specific users (e.g., for VIPs or testing).</p>
-              {/* User search and modifier input will go here */}
-              <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded-md flex items-center justify-center mt-2">
-                <span className="text-sm text-muted-foreground">User Search & Modifier Placeholder</span>
-              </div>
+          {/* Per-User Luck Modifier */}
+          <div className="border p-4 rounded-md space-y-4">
+            <h3 className="font-semibold text-lg">Per-User Luck Modifier</h3>
+            <p className="text-muted-foreground text-sm">Apply a simulated luck modifier to specific users (e.g., for VIPs or testing).</p>
+            <div className="flex items-center gap-4">
+              <Select value={selectedUserForLuck} onValueChange={setSelectedUserForLuck}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Select User" />
+                </SelectTrigger>
+                <SelectContent>
+                  {users.map((user) => (
+                    <SelectItem key={user.id} value={user.id}>
+                      {user.email} ({user.role})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Input
+                type="number"
+                placeholder="Modifier (-100 to 100)"
+                value={userLuckModifier}
+                onChange={(e) => setUserLuckModifier(parseFloat(e.target.value) || 0)}
+                className="w-40"
+                min="-100"
+                max="100"
+              />
+              <span className="font-medium">%</span>
+              <Button onClick={handleApplyUserLuckModifier} disabled={!selectedUserForLuck}>Apply</Button>
             </div>
+          </div>
 
-            {/* Placeholder for RNG Seed Override Mode */}
-            <div className="border p-4 rounded-md">
-              <h3 className="font-semibold mb-2">RNG Seed Override Mode</h3>
-              <p className="text-muted-foreground text-sm">For testing purposes: force win/loss on the next round for a specific game. (Audit-logged!)</p>
-              {/* Toggle and input for seed/result will go here */}
-              <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded-md flex items-center justify-center mt-2">
-                <span className="text-sm text-muted-foreground">RNG Override Placeholder</span>
-              </div>
+          {/* RNG Seed Override Mode */}
+          <div className="border p-4 rounded-md space-y-4">
+            <h3 className="font-semibold text-lg">RNG Seed Override Mode</h3>
+            <p className="text-muted-foreground text-sm">For testing purposes: force win/loss on the next round for a specific game. (Audit-logged!)</p>
+            <div className="flex items-center gap-4">
+              <Label htmlFor="rng-override-mode">Enable Override</Label>
+              <Switch
+                id="rng-override-mode"
+                checked={rngOverrideEnabled}
+                onCheckedChange={setRngOverrideEnabled}
+              />
             </div>
-
-            {/* Placeholder for Payout Multiplier Cap/Boost */}
-            <div className="border p-4 rounded-md">
-              <h3 className="font-semibold mb-2">Payout Multiplier Cap/Boost</h3>
-              <p className="text-muted-foreground text-sm">Adjust maximum payouts for promotional events or specific games.</p>
-              {/* Game selection and multiplier input will go here */}
-              <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded-md flex items-center justify-center mt-2">
-                <span className="text-sm text-muted-foreground">Payout Modifier Placeholder</span>
+            {rngOverrideEnabled && (
+              <div className="flex items-center gap-4 mt-2">
+                <Select value={rngOverrideGame} onValueChange={setRngOverrideGame}>
+                  <SelectTrigger className="w-[180px]">
+                    <SelectValue placeholder="Select Game" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {gameOptions.map((game) => (
+                      <SelectItem key={game.value} value={game.value}>
+                        {game.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Input
+                  type="text"
+                  placeholder="Force Result (e.g., 'win', 'lose')"
+                  value={rngOverrideResult}
+                  onChange={(e) => setRngOverrideResult(e.target.value)}
+                  className="w-60"
+                />
+                <Button onClick={handleApplyRngOverride} disabled={!rngOverrideGame || !rngOverrideResult}>Apply</Button>
               </div>
+            )}
+          </div>
+
+          {/* Payout Multiplier Cap/Boost */}
+          <div className="border p-4 rounded-md space-y-4">
+            <h3 className="font-semibold text-lg">Payout Multiplier Cap/Boost</h3>
+            <p className="text-muted-foreground text-sm">Adjust maximum payouts for promotional events or specific games.</p>
+            <div className="flex items-center gap-4">
+              <Select value={payoutMultiplierGame} onValueChange={setPayoutMultiplierGame}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Select Game" />
+                </SelectTrigger>
+                <SelectContent>
+                  {gameOptions.map((game) => (
+                    <SelectItem key={game.value} value={game.value}>
+                      {game.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Input
+                type="number"
+                placeholder="Multiplier (e.g., 1.5)"
+                value={payoutMultiplierValue}
+                onChange={(e) => setPayoutMultiplierValue(parseFloat(e.target.value) || 1)}
+                className="w-40"
+                min="0.1"
+                step="0.1"
+              />
+              <span className="font-medium">x</span>
+              <Button onClick={handleApplyPayoutMultiplier} disabled={!payoutMultiplierGame || payoutMultiplierValue <= 0}>Apply</Button>
             </div>
           </div>
         </CardContent>
       </Card>
-
-      {/* More settings can be added here */}
     </div>
   );
 };
