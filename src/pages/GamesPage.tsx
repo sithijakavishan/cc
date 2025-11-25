@@ -4,7 +4,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Dice5, Cards, Bomb, Gem, Play } from "lucide-react"; // Corrected import: HandCards -> Cards
+import { Dice5, WalletCards, Bomb, Gem, Play } from "lucide-react"; // Corrected import: Cards -> WalletCards
 
 const games = [
   {
@@ -18,7 +18,7 @@ const games = [
     name: "Blackjack",
     description: "Try to get as close to 21 as possible without going over. Beat the dealer!",
     path: "/blackjack",
-    icon: Cards, // Corrected icon usage
+    icon: WalletCards, // Corrected icon usage
     gradient: "from-green-400 to-emerald-600",
   },
   {
