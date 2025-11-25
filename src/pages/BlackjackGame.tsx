@@ -339,7 +339,7 @@ const BlackjackGame = () => {
                     key={index}
                     card={card}
                     hidden={gameState !== "gameOver" && index === 1}
-                    className={cn(gameState === "dealing" && "animate-deal-card")}
+                    className={cn(gameState === "dealing" && "animate-deal-dealer-card")}
                     style={{ animationDelay: `${0.5 + index * 0.2}s` }}
                   />
                 ))}
@@ -358,7 +358,7 @@ const BlackjackGame = () => {
                   <CardDisplay
                     key={index}
                     card={card}
-                    className={cn(gameState === "dealing" && "animate-deal-card")}
+                    className={cn(gameState === "dealing" && "animate-deal-player-card")}
                     style={{ animationDelay: `${0.2 + index * 0.2}s` }}
                   />
                 ))}
