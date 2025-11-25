@@ -12,7 +12,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
-// Removed GameOutcomeDisplay import
 
 interface GameResult {
   betAmount: number;
@@ -92,7 +91,58 @@ const PlinkoGame = () => {
   const [message, setMessage] = useState<string>("Place your bet and drop the chip!");
 
   const boardRef = useRef<HTMLDivElement>(null);
+  const animationFrameId = useRef<number | null>(null);
   const currentMultipliers = getMultipliers(rows[0], risk);
+
+  const [pegPositions, setPegPositions] = useState<Array<Array<{ x: number; y: number }>>>([]);
+
+  const calculatePegPositions = useCallback(() => {
+    const numRows = rows[0];
+    const boardElement = boardRef.current;
+    if (!boardElement) return;
+
+    const boardWidth = boardElement.offsetWidth;
+    const boardHeight = boardElement.offsetHeight;
+    const pegDiameter = 8; // px
+
+    // Vertical spacing: Divide the board height into numRows + 1 sections (for rows + bottom slots)
+    const verticalSpacing = boardHeight / (numRows + 1);
+
+    // Horizontal spacing: This is the distance between the centers of adjacent pegs in a row
+    // It's also the width of a "slot" at the bottom.
+    const horizontalSpacing = boardWidth / (numRows + 1);
+
+    const newPegPositions: Array<Array<{ x: number; y: number }>> = [];
+
+    for (let i = 0; i < numRows; i++) { // i is the row index (0 to numRows-1)
+      const pegsInCurrentRow = i + 1;
+      const rowPegs: Array<{ x: number; y: number }> = [];
+
+      // Calculate the starting X for the first peg in the row to center the row of pegs
+      // The center of the entire row of pegs should be at boardWidth / 2.
+      // The leftmost peg's center will be at: boardWidth / 2 - (pegsInCurrentRow - 1) / 2 * horizontalSpacing
+      const rowStartX = boardWidth / 2 - (pegsInCurrentRow - 1) * horizontalSpacing / 2;
+
+      for (let j = 0; j < pegsInCurrentRow; j++) { // j is the peg index within the row (0 to i)
+        rowPegs.push({
+          x: rowStartX + j * horizontalSpacing,
+          y: (i + 1) * verticalSpacing // Center of the peg vertically, starting from 1st vertical section
+        });
+      }
+      newPegPositions.push(rowPegs);
+    }
+    setPegPositions(newPegPositions);
+  }, [rows]);
+
+  useEffect(() => {
+    if (boardRef.current) {
+      calculatePegPositions();
+      const handleResize = () => calculatePegPositions();
+      window.addEventListener('resize', handleResize);
+      return () => window.removeEventListener('resize', handleResize);
+    }
+  }, [calculatePegPositions, boardRef.current]);
+
 
   const initializeGame = useCallback(() => {
     setGameState("betting");
@@ -100,6 +150,10 @@ const PlinkoGame = () => {
     setChipPosition(null);
     setFinalMultiplierIndex(null);
     setMessage("Place your bet and drop the chip!");
+    if (animationFrameId.current) {
+      cancelAnimationFrame(animationFrameId.current);
+      animationFrameId.current = null;
+    }
   }, []);
 
   useEffect(() => {
@@ -162,106 +216,129 @@ const PlinkoGame = () => {
     setFinalMultiplier(null);
     setFinalMultiplierIndex(null);
 
-    if (!boardRef.current) return;
+    if (!boardRef.current || pegPositions.length === 0) return;
 
-    const numRows = rows[0];
-    const boardWidth = boardRef.current.offsetWidth;
-    const boardHeight = boardRef.current.offsetHeight;
-    const chipSize = 20; // px
-
-    // Calculate dynamic spacing based on board size and number of rows
-    const verticalSpacing = boardHeight / (numRows + 1); // Space for each row + bottom slots
-    const horizontalUnit = boardWidth / (numRows + 1); // Unit for horizontal alignment
-
-    // Initial chip position (top center)
-    setChipPosition({ x: boardWidth / 2, y: verticalSpacing / 2 }); // Start slightly down
-
-    let currentRightBounces = 0; // Actual count of right bounces for final slot index
-    let currentVisualXIndex = numRows / 2; // Visual horizontal position, starts center (e.g., 5 for 10 rows)
-
-    const bounces: boolean[] = []; // true for right, false for left
-    for (let i = 0; i < numRows; i++) {
-        const moveRight = Math.random() < 0.5;
-        bounces.push(moveRight);
-        if (moveRight) {
-            currentRightBounces++;
-        }
+    // Clear any existing animation frame
+    if (animationFrameId.current) {
+      cancelAnimationFrame(animationFrameId.current);
     }
 
-    const finalSlotIndex = currentRightBounces; // This is the R from the user's description
-
-    let cumulativeDelay = 0;
-    const perRowAnimationDuration = 150; // ms for chip to move one row down
-
-    bounces.forEach((moveRight, rowIndex) => {
-        cumulativeDelay += perRowAnimationDuration;
-
-        setTimeout(() => {
-            currentVisualXIndex += moveRight ? 0.5 : -0.5; // Move half a slot left/right per bounce
-
-            // Calculate target X and Y for the chip for this row
-            // X: Map currentVisualXIndex (0 to numRows) to pixel width (0 to boardWidth)
-            // Y: Move down one row
-            const targetX = (currentVisualXIndex + 0.5) * horizontalUnit; // +0.5 to center it in the slot visually
-            const targetY = (rowIndex + 1) * verticalSpacing + verticalSpacing / 2; // Center in the row's vertical space
-
-            setChipPosition({ x: targetX, y: targetY });
-
-            if (rowIndex === numRows - 1) {
-                // Last row, chip has landed
-                setTimeout(() => {
-                    const landedMultiplier = currentMultipliers[finalSlotIndex];
-                    const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
-                    const winnings = betAmount * landedMultiplier * houseEdgeFactor;
-
-                    updateBalance(winnings);
-                    setFinalMultiplier(landedMultiplier);
-                    setFinalMultiplierIndex(finalSlotIndex);
-                    setGameState("gameOver");
-                    const messageText = `Landed on ${landedMultiplier.toFixed(2)}x! You ${winnings >= betAmount ? "won" : "lost"} ${Math.abs(winnings - betAmount).toLocaleString()} $FUN.`;
-                    setMessage(messageText);
-                    toast.success(`You ${winnings >= betAmount ? "won" : "lost"} ${Math.abs(winnings - betAmount).toLocaleString()} $FUN!`);
-                    addGameResult(landedMultiplier, winnings);
-                }, perRowAnimationDuration); // Small delay for final landing animation
-            }
-        }, cumulativeDelay);
-    });
-
-  }, [betAmount, user, updateBalance, rows, risk, currentMultipliers, globalSettings.globalHouseEdge]);
-
-  // Generate pegs for the board
-  const renderPegs = useCallback(() => {
-    const pegs = [];
     const numRows = rows[0];
-    if (!boardRef.current) return [];
-
     const boardWidth = boardRef.current.offsetWidth;
     const boardHeight = boardRef.current.offsetHeight;
-    const pegSize = 8; // px
+    const chipDiameter = 20; // px
 
-    const verticalSpacing = boardHeight / (numRows + 1); // Space for each row + bottom slots
-    const horizontalUnit = boardWidth / (numRows + 1); // Unit for horizontal alignment
-
+    // Simulate all bounces upfront
+    let rightBouncesCount = 0;
+    const bounceDecisions: boolean[] = []; // true for right, false for left
     for (let i = 0; i < numRows; i++) {
-      const numPegsInRow = i + 1;
-      // Calculate the starting X for the first peg in the row to center the row of pegs
-      const rowStartX = (boardWidth - (numPegsInRow * horizontalUnit)) / 2 + horizontalUnit / 2;
-
-      for (let j = 0; j < numPegsInRow; j++) {
-        pegs.push(
-          <div
-            key={`peg-${i}-${j}`}
-            className="absolute w-2 h-2 bg-gray-400 rounded-full"
-            style={{
-              left: `${rowStartX + j * horizontalUnit - pegSize / 2}px`, // Center peg
-              top: `${(i + 1) * verticalSpacing - pegSize / 2}px`, // Center peg vertically in its row space
-            }}
-          />
-        );
+      const moveRight = Math.random() < 0.5;
+      bounceDecisions.push(moveRight);
+      if (moveRight) {
+        rightBouncesCount++;
       }
     }
-    return pegs;
-  }, [rows]);
+    const finalSlotIndex = rightBouncesCount; // This is R
+
+    // Define vertical and horizontal spacing for the grid of pegs/slots
+    const verticalSpacing = boardHeight / (numRows + 1); // Vertical space per row/slot
+    const horizontalSlotWidth = boardWidth / (numRows + 1); // Horizontal space per slot
+
+    // Path points: Start at top center, then each peg it hits, then final slot center
+    const pathPoints: Array<{ x: number; y: number }> = [];
+
+    // 1. Starting point (above first row of pegs)
+    pathPoints.push({ x: boardWidth / 2, y: verticalSpacing / 2 }); // Center of the top "drop zone"
+
+    // 2. Points for each peg hit
+    let currentRightBouncesForPath = 0; // Tracks R for path visualization
+    for (let i = 0; i < numRows; i++) { // For each row of pegs (0 to numRows-1)
+      const moveRight = bounceDecisions[i];
+      if (moveRight) {
+        currentRightBouncesForPath++;
+      }
+
+      // Calculate the x position for the center of the "slot" at this row
+      // The offset from center is (R_i - L_i) / 2 * horizontalSlotWidth
+      // R_i = currentRightBouncesForPath
+      // L_i = (i + 1) - currentRightBouncesForPath
+      // R_i - L_i = currentRightBouncesForPath - ((i + 1) - currentRightBouncesForPath)
+      //           = 2 * currentRightBouncesForPath - (i + 1)
+      const xPos = boardWidth / 2 + ( (2 * currentRightBouncesForPath) - (i + 1) ) / 2 * horizontalSlotWidth;
+      const yPos = (i + 1) * verticalSpacing; // Center of the peg row vertically
+      pathPoints.push({ x: xPos, y: yPos });
+    }
+
+    // 3. Final landing point (center of the final multiplier slot)
+    const finalXPos = boardWidth / 2 + ( (2 * rightBouncesCount) - numRows ) / 2 * horizontalSlotWidth;
+    const finalYPos = boardHeight - verticalSpacing / 2; // Land in the middle of the bottom slot area
+    pathPoints.push({ x: finalXPos, y: finalYPos });
+
+
+    let currentPathIndex = 0;
+    let segmentStartTime: DOMHighResTimeStamp | null = null;
+    const animationDurationPerSegment = 150; // ms for chip to move between path points
+
+    const animateChipPath = (timestamp: DOMHighResTimeStamp) => {
+      if (!segmentStartTime) segmentStartTime = timestamp;
+      const elapsed = timestamp - segmentStartTime;
+
+      const targetIndex = Math.min(pathPoints.length - 1, Math.floor(elapsed / animationDurationPerSegment));
+
+      if (targetIndex > currentPathIndex) {
+        currentPathIndex = targetIndex;
+        segmentStartTime = timestamp; // Reset start time for next segment
+      }
+
+      if (currentPathIndex < pathPoints.length - 1) {
+        // Interpolate between current point and next point
+        const startPoint = pathPoints[currentPathIndex];
+        const endPoint = pathPoints[currentPathIndex + 1];
+        const segmentProgress = (elapsed - (currentPathIndex * animationDurationPerSegment)) / animationDurationPerSegment;
+
+        const interpolatedX = startPoint.x + (endPoint.x - startPoint.x) * segmentProgress;
+        const interpolatedY = startPoint.y + (endPoint.y - startPoint.y) * segmentProgress;
+
+        setChipPosition({ x: interpolatedX, y: interpolatedY });
+        animationFrameId.current = requestAnimationFrame(animateChipPath);
+      } else {
+        // Animation finished, chip landed
+        setChipPosition(pathPoints[pathPoints.length - 1]); // Ensure final position is exact
+
+        const landedMultiplier = currentMultipliers[finalSlotIndex];
+        const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
+        const winnings = betAmount * landedMultiplier * houseEdgeFactor;
+
+        updateBalance(winnings);
+        setFinalMultiplier(landedMultiplier);
+        setFinalMultiplierIndex(finalSlotIndex);
+        setGameState("gameOver");
+        const messageText = `Landed on ${landedMultiplier.toFixed(2)}x! You ${winnings >= betAmount ? "won" : "lost"} ${Math.abs(winnings - betAmount).toLocaleString()} $FUN.`;
+        setMessage(messageText);
+        toast.success(`You ${winnings >= betAmount ? "won" : "lost"} ${Math.abs(winnings - betAmount).toLocaleString()} $FUN!`);
+        addGameResult(landedMultiplier, winnings);
+        animationFrameId.current = null;
+      }
+    };
+
+    animationFrameId.current = requestAnimationFrame(animateChipPath);
+
+  }, [betAmount, user, updateBalance, rows, risk, currentMultipliers, globalSettings.globalHouseEdge, pegPositions]);
+
+  // Generate pegs for the board
+  const renderPegs = () => {
+    const pegDiameter = 8;
+    return pegPositions.flat().map((pos, index) => (
+      <div
+        key={`peg-${index}`}
+        className="absolute w-2 h-2 bg-gray-400 rounded-full"
+        style={{
+          left: `${pos.x - pegDiameter / 2}px`,
+          top: `${pos.y - pegDiameter / 2}px`,
+        }}
+      />
+    ));
+  };
 
   const getMultiplierColor = (multiplier: number) => {
     if (multiplier <= 0.5) return "bg-red-600";
