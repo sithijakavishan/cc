@@ -34,6 +34,9 @@ const Navbar = () => {
               <Link to="/blackjack">
                 <Button variant="ghost" className="text-lg font-semibold">Blackjack</Button>
               </Link>
+              <Link to="/mines">
+                <Button variant="ghost" className="text-lg font-semibold">Mines</Button>
+              </Link>
               <span className="text-lg font-semibold flex items-center gap-1">
                 Balance: {user.balance.toLocaleString()} $FUN
               </span>
