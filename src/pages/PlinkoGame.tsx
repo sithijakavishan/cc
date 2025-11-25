@@ -12,7 +12,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
-import GameOutcomeDisplay from "@/components/GameOutcomeDisplay";
+// Removed GameOutcomeDisplay import
 
 interface GameResult {
   betAmount: number;
@@ -27,11 +27,7 @@ type RiskLevel = "low" | "medium" | "high";
 
 // Multiplier configurations based on rows and risk
 const getMultipliers = (rows: number, risk: RiskLevel): number[] => {
-  // These are approximations based on typical Plinko games and the image provided.
-  // The number of slots at the bottom is always `rows + 1`.
   const numSlots = rows + 1;
-  const middleIndex = Math.floor(numSlots / 2);
-
   let baseMultipliers: number[] = [];
 
   if (risk === "low") {
@@ -75,17 +71,10 @@ const getMultipliers = (rows: number, risk: RiskLevel): number[] => {
     }
   }
 
-  // Ensure the array has the correct number of slots
+  // If the array length doesn't match numSlots, use a default array of 1x multipliers
   if (baseMultipliers.length !== numSlots) {
-    console.warn(`Multiplier array for ${rows} rows and ${risk} risk has incorrect length. Expected ${numSlots}, got ${baseMultipliers.length}. Adjusting.`);
-    // Simple adjustment: pad with 1s or truncate
-    if (baseMultipliers.length < numSlots) {
-      const diff = numSlots - baseMultipliers.length;
-      const pad = Array(diff).fill(1);
-      baseMultipliers = [...baseMultipliers.slice(0, middleIndex), ...pad, ...baseMultipliers.slice(middleIndex)];
-    } else if (baseMultipliers.length > numSlots) {
-      baseMultipliers = baseMultipliers.slice(0, numSlots);
-    }
+    console.warn(`Multiplier array for ${rows} rows and ${risk} risk has incorrect length. Expected ${numSlots}, got ${baseMultipliers.length}. Using default 1x multipliers.`);
+    return Array(numSlots).fill(1);
   }
   return baseMultipliers;
 };
@@ -102,13 +91,6 @@ const PlinkoGame = () => {
   const [finalMultiplierIndex, setFinalMultiplierIndex] = useState<number | null>(null);
   const [message, setMessage] = useState<string>("Place your bet and drop the chip!");
 
-  // State for GameOutcomeDisplay
-  const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
-  const [lastGamePayout, setLastGamePayout] = useState<number>(0);
-  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
-  const [lastGameMessage, setLastGameMessage] = useState<string>("");
-  const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
-
   const boardRef = useRef<HTMLDivElement>(null);
   const animationFrameId = useRef<number | null>(null);
   const currentMultipliers = getMultipliers(rows[0], risk);
@@ -119,9 +101,6 @@ const PlinkoGame = () => {
     setChipPosition(null);
     setFinalMultiplierIndex(null);
     setMessage("Place your bet and drop the chip!");
-    setLastGameOutcome(null);
-    setLastGameMessage("");
-    setShowOutcomeDisplay(false);
     if (animationFrameId.current) {
       cancelAnimationFrame(animationFrameId.current);
       animationFrameId.current = null;
@@ -175,9 +154,6 @@ const PlinkoGame = () => {
     setMessage("Chip is dropping...");
     setFinalMultiplier(null);
     setFinalMultiplierIndex(null);
-    setLastGameOutcome(null);
-    setLastGameMessage("");
-    setShowOutcomeDisplay(false);
 
     if (!boardRef.current) return;
 
@@ -209,19 +185,10 @@ const PlinkoGame = () => {
         setFinalMultiplier(landedMultiplier);
         setFinalMultiplierIndex(finalSlotIndex);
         setGameState("gameOver");
-        const messageText = `Landed on ${landedMultiplier.toFixed(2)}x! You won ${winnings.toLocaleString()} $FUN.`;
+        const messageText = `Landed on ${landedMultiplier.toFixed(2)}x! You ${winnings >= betAmount ? "won" : "lost"} ${Math.abs(winnings - betAmount).toLocaleString()} $FUN.`;
         setMessage(messageText);
-        toast.success(`You won ${winnings.toLocaleString()} $FUN!`);
+        toast.success(`You ${winnings >= betAmount ? "won" : "lost"} ${Math.abs(winnings - betAmount).toLocaleString()} $FUN!`);
         addGameResult(landedMultiplier, winnings);
-
-        setLastGameOutcome(landedMultiplier >= 1 ? "win" : "lose");
-        setLastGamePayout(winnings - betAmount);
-        setLastGameBetAmount(betAmount);
-        setLastGameMessage(messageText);
-
-        setTimeout(() => {
-          setShowOutcomeDisplay(true);
-        }, 1000); // 1 second delay for outcome display
 
         animationFrameId.current = null;
         return;
@@ -240,9 +207,10 @@ const PlinkoGame = () => {
 
       // Calculate visual position based on current row and column
       const pegsInCurrentRow = currentRow + 1;
-      const rowStartX = (boardWidth - (pegsInCurrentRow * pegSpacingX)) / 2;
-      const targetX = rowStartX + currentColumn * pegSpacingX;
-      const targetY = (currentRow + 1) * pegSpacingY;
+      const rowWidth = pegsInCurrentRow * chipSize + (pegsInCurrentRow - 1) * pegSpacingX; // Adjusted for chip size
+      const startX = (boardWidth - rowWidth) / 2;
+      const targetX = startX + currentColumn * (chipSize + pegSpacingX) + chipSize / 2; // Center chip on peg
+      const targetY = (currentRow + 1) * verticalSpacing + chipSize / 2; // Adjusted for chip size and vertical spacing
 
       // Smoothly interpolate towards target position
       const lerpFactor = 0.2; // Adjust for smoother/faster movement
@@ -257,11 +225,11 @@ const PlinkoGame = () => {
 
   }, [betAmount, user, updateBalance, rows, risk, currentMultipliers, globalSettings.globalHouseEdge]);
 
-  const addGameResult = (multiplier: number, winnings: number) => {
+  const addGameResult = (multiplier: number, totalWinnings: number) => {
     const newResult: GameResult = {
       betAmount,
       multiplier,
-      winnings: winnings - betAmount, // Store net winnings
+      winnings: totalWinnings - betAmount, // Store net winnings
       timestamp: new Date().toLocaleTimeString(),
       risk,
       rows: rows[0],
@@ -479,23 +447,13 @@ const PlinkoGame = () => {
                   You landed on {finalMultiplier.toFixed(2)}x!
                 </p>
                 <p className="text-xl font-semibold text-yellow-400">
-                  Total Winnings: {(betAmount * finalMultiplier).toLocaleString()} $FUN
+                  Total Winnings: {(betAmount * finalMultiplier * (1 - (globalSettings.globalHouseEdge / 100))).toLocaleString()} $FUN
                 </p>
               </div>
             )}
           </div>
         </CardContent>
       </Card>
-
-      {showOutcomeDisplay && lastGameOutcome && (
-        <GameOutcomeDisplay
-          outcome={lastGameOutcome}
-          betAmount={lastGameBetAmount}
-          payout={lastGamePayout}
-          message={lastGameMessage}
-          onPlayAgain={initializeGame}
-        />
-      )}
     </div>
   );
 };
