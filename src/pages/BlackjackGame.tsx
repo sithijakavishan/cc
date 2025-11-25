@@ -7,12 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
-import { History, Crown, XCircle, Hand } from "lucide-react";
+import { History, Crown, XCircle, Hand, CheckCircle, Info } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
+import { playSound } from "@/utils/audio"; // Import the audio utility
 
-interface Card {
+interface GameCard {
   suit: string;
   rank: string;
   value: number;
@@ -28,8 +29,8 @@ interface GameResult {
 const ranks = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
 const suits = ["♠", "♥", "♦", "♣"];
 
-const createDeck = (): Card[] => {
-  const deck: Card[] = [];
+const createDeck = (): GameCard[] => {
+  const deck: GameCard[] = [];
   for (const suit of suits) {
     for (const rank of ranks) {
       let value: number;
@@ -46,7 +47,7 @@ const createDeck = (): Card[] => {
   return shuffleDeck(deck);
 };
 
-const shuffleDeck = (deck: Card[]): Card[] => {
+const shuffleDeck = (deck: GameCard[]): GameCard[] => {
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -54,7 +55,7 @@ const shuffleDeck = (deck: Card[]): Card[] => {
   return deck;
 };
 
-const calculateHandValue = (hand: Card[]): number => {
+const calculateHandValue = (hand: GameCard[]): number => {
   let value = hand.reduce((sum, card) => sum + card.value, 0);
   let aces = hand.filter(card => card.rank === "A").length;
 
@@ -65,11 +66,12 @@ const calculateHandValue = (hand: Card[]): number => {
   return value;
 };
 
-const CardDisplay = ({ card, hidden = false }: { card: Card; hidden?: boolean }) => (
+const CardDisplay = ({ card, hidden = false, className }: { card: GameCard; hidden?: boolean; className?: string }) => (
   <div
     className={cn(
-      "relative w-16 h-24 md:w-20 md:h-28 lg:w-24 lg:h-32 bg-white rounded-lg shadow-md flex flex-col items-center justify-center text-lg md:text-xl lg:text-2xl font-bold",
-      hidden && "bg-gray-700 text-gray-700"
+      "relative w-16 h-24 md:w-20 md:h-28 lg:w-24 lg:h-32 bg-white rounded-lg shadow-md flex flex-col items-center justify-center text-lg md:text-xl lg:text-2xl font-bold border border-gray-300",
+      hidden && "bg-blue-800 text-blue-800 border-blue-900", // Card back style
+      className
     )}
     style={{
       color: card.suit === "♥" || card.suit === "♦" ? "red" : "black",
@@ -82,22 +84,22 @@ const CardDisplay = ({ card, hidden = false }: { card: Card; hidden?: boolean })
         <span className="text-3xl md:text-4xl lg:text-5xl">{card.suit}</span>
       </>
     ) : (
-      <span className="text-white text-4xl">?</span>
+      <span className="text-white text-4xl font-serif italic">FUN</span> // Simple card back text
     )}
   </div>
 );
 
 const BlackjackGame = () => {
-  const { user, updateBalance, globalSettings } = useAuth(); // Destructure globalSettings
-  const [deck, setDeck] = useState<Card[]>([]);
-  const [playerHand, setPlayerHand] = useState<Card[]>([]);
-  const [dealerHand, setDealerHand] = useState<Card[]>([]);
+  const { user, updateBalance, globalSettings } = useAuth();
+  const [deck, setDeck] = useState<GameCard[]>([]);
+  const [playerHand, setPlayerHand] = useState<GameCard[]>([]);
+  const [dealerHand, setDealerHand] = useState<GameCard[]>([]);
   const [betAmount, setBetAmount] = useState<number>(10);
   const [gameState, setGameState] = useState<"betting" | "playerTurn" | "dealerTurn" | "gameOver">(
     "betting"
   );
   const [gameResults, setGameResults] = useState<GameResult[]>([]);
-  const [message, setMessage] = useState<string>("");
+  const [message, setMessage] = useState<string>("Place your bet!");
 
   const initializeGame = useCallback(() => {
     setDeck(createDeck());
@@ -105,6 +107,7 @@ const BlackjackGame = () => {
     setDealerHand([]);
     setGameState("betting");
     setMessage("Place your bet!");
+    playSound("shuffle");
   }, []);
 
   useEffect(() => {
@@ -114,18 +117,21 @@ const BlackjackGame = () => {
   const endGame = useCallback((outcome: "win" | "lose" | "push", basePayout: number) => {
     setGameState("gameOver");
     let balanceChange = 0;
-    const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100); // Convert percentage to factor
+    const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
 
     if (outcome === "win") {
       const actualPayout = basePayout * houseEdgeFactor;
       balanceChange = actualPayout - betAmount;
       toast.success(`You ${outcome}! Gained ${balanceChange.toLocaleString()} $FUN.`);
+      playSound("win");
     } else if (outcome === "lose") {
       balanceChange = -betAmount;
       toast.error(`You ${outcome}! Lost ${betAmount.toLocaleString()} $FUN.`);
+      playSound("lose");
     } else { // push
       balanceChange = 0;
       toast.info(`It's a ${outcome}! Your bet is returned.`);
+      playSound("stand"); // Neutral sound for push
     }
     updateBalance(balanceChange);
 
@@ -135,7 +141,7 @@ const BlackjackGame = () => {
       payout: balanceChange,
       timestamp: new Date().toLocaleTimeString(),
     };
-    setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10)); // Keep last 10 results
+    setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
   }, [betAmount, globalSettings.globalHouseEdge, updateBalance]);
 
   const dealInitialCards = () => {
@@ -150,54 +156,77 @@ const BlackjackGame = () => {
     if (user.balance < betAmount) {
       toast.error("Insufficient funds.");
       return;
-      }
+    }
       
-    if (deck.length < 10) { // Reshuffle if deck is low
+    if (deck.length < 10) {
         setDeck(createDeck());
         toast.info("Shuffling the deck!");
+        playSound("shuffle");
     }
+
+    updateBalance(-betAmount); // Deduct bet immediately
+    playSound("chip"); // Sound for placing bet
 
     const newDeck = [...deck];
-    const newPlayerHand: Card[] = [];
-    const newDealerHand: Card[] = [];
+    const newPlayerHand: GameCard[] = [];
+    const newDealerHand: GameCard[] = [];
 
-    newPlayerHand.push(newDeck.pop()!);
-    newDealerHand.push(newDeck.pop()!);
-    newPlayerHand.push(newDeck.pop()!);
-    newDealerHand.push(newDeck.pop()!);
+    // Deal cards with a slight delay for animation effect
+    setGameState("dealing");
+    setMessage("Dealing cards...");
 
-    setPlayerHand(newPlayerHand);
-    setDealerHand(newDealerHand);
-    setDeck(newDeck);
-    setGameState("playerTurn");
-    setMessage("Your turn!");
-
-    // Check for immediate blackjack
-    const playerValue = calculateHandValue(newPlayerHand);
-    const dealerValue = calculateHandValue([newDealerHand[0]]); // Only visible card
-    
-    if (playerValue === 21) {
-        if (dealerValue === 11) { // Dealer has Ace, potential for dealer blackjack
-            setMessage("Checking for dealer blackjack...");
+    setTimeout(() => {
+        newPlayerHand.push(newDeck.pop()!);
+        setPlayerHand([...newPlayerHand]);
+        playSound("deal");
+        setTimeout(() => {
+            newDealerHand.push(newDeck.pop()!);
+            setDealerHand([...newDealerHand]);
+            playSound("deal");
             setTimeout(() => {
-                const fullDealerValue = calculateHandValue(newDealerHand);
-                if (fullDealerValue === 21) {
-                    endGame("push", betAmount);
-                    setMessage("Both have Blackjack! It's a push.");
-                } else {
-                    endGame("win", betAmount * 2.5); // Blackjack pays 1.5x bet (total 2.5x original bet)
-                    setMessage("Blackjack! You win!");
-                }
-            }, 1500);
-        } else {
-            endGame("win", betAmount * 2.5); // Blackjack pays 1.5x bet (total 2.5x original bet)
-            setMessage("Blackjack! You win!");
-        }
-    }
+                newPlayerHand.push(newDeck.pop()!);
+                setPlayerHand([...newPlayerHand]);
+                playSound("deal");
+                setTimeout(() => {
+                    newDealerHand.push(newDeck.pop()!);
+                    setDealerHand([...newDealerHand]);
+                    setDeck(newDeck); // Update deck after all initial cards are dealt
+                    playSound("deal");
+                    
+                    setGameState("playerTurn");
+                    setMessage("Your turn!");
+
+                    // Check for immediate blackjack
+                    const playerValue = calculateHandValue(newPlayerHand);
+                    const dealerValue = calculateHandValue([newDealerHand[0]]);
+                    
+                    if (playerValue === 21) {
+                        if (dealerValue === 11) {
+                            setMessage("Checking for dealer blackjack...");
+                            setTimeout(() => {
+                                const fullDealerValue = calculateHandValue(newDealerHand);
+                                if (fullDealerValue === 21) {
+                                    endGame("push", betAmount);
+                                    setMessage("Both have Blackjack! It's a push.");
+                                } else {
+                                    endGame("win", betAmount * 2.5);
+                                    setMessage("Blackjack! You win!");
+                                }
+                            }, 1500);
+                        } else {
+                            endGame("win", betAmount * 2.5);
+                            setMessage("Blackjack! You win!");
+                        }
+                    }
+                }, 500); // Delay for dealer's second card
+            }, 500); // Delay for player's second card
+        }, 500); // Delay for dealer's first card
+    }, 500); // Delay for player's first card
   };
 
   const hit = () => {
     if (gameState !== "playerTurn" || deck.length === 0) return;
+    playSound("hit");
 
     const newDeck = [...deck];
     const newPlayerHand = [...playerHand, newDeck.pop()!];
@@ -216,6 +245,7 @@ const BlackjackGame = () => {
 
   const stand = () => {
     if (gameState !== "playerTurn") return;
+    playSound("stand");
     setMessage("You stand. Dealer's turn.");
     setTimeout(dealerTurn, 1000);
   };
@@ -229,21 +259,21 @@ const BlackjackGame = () => {
       let dealerValue = calculateHandValue(currentDealerHand);
       if (dealerValue < 17) {
         setMessage("Dealer hits...");
+        playSound("hit");
         setTimeout(() => {
           currentDealerHand.push(currentDeck.pop()!);
           setDealerHand([...currentDealerHand]);
           setDeck([...currentDeck]);
-          playDealer(); // Recurse to continue dealer's turn
+          playDealer();
         }, 1500);
       } else {
-        // Dealer stands or busts
         resolveGame(currentDealerHand);
       }
     };
     playDealer();
   }, [dealerHand, deck, resolveGame]);
 
-  const resolveGame = useCallback((finalDealerHand: Card[]) => {
+  const resolveGame = useCallback((finalDealerHand: GameCard[]) => {
     const playerValue = calculateHandValue(playerHand);
     const dealerValue = calculateHandValue(finalDealerHand);
 
@@ -277,49 +307,77 @@ const BlackjackGame = () => {
   const dealerFullValue = calculateHandValue(dealerHand);
 
   return (
-    <div className="min-h-[calc(100vh-160px)] flex flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-4xl">
-        <CardHeader className="text-center">
+    <div className="min-h-[calc(100vh-160px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
+      <Card className="w-full max-w-5xl bg-gray-800 border-gray-700 shadow-2xl">
+        <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4 flex flex-row justify-between items-center">
+          <div className="flex items-center gap-2 text-lg text-muted-foreground">
+            <Info className="h-5 w-5" /> Blackjack
+          </div>
           <CardTitle className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-emerald-600">
             Blackjack
           </CardTitle>
-          <CardDescription className="text-lg text-muted-foreground">
-            Try to get as close to 21 as possible without going over.
-          </CardDescription>
+          <div className="flex items-center gap-2 text-green-400 text-lg">
+            <CheckCircle className="h-5 w-5" /> Fair Play
+          </div>
         </CardHeader>
-        <CardContent className="grid gap-6">
-          <div className="text-center text-xl font-semibold text-primary-foreground mb-4">
-            {message}
-          </div>
-
-          {/* Dealer's Hand */}
-          <div className="space-y-2">
-            <h3 className="text-xl font-semibold">
-              Dealer's Hand ({gameState === "gameOver" ? dealerFullValue : dealerVisibleValue})
-            </h3>
-            <div className="flex gap-2 justify-center">
-              {dealerHand.map((card, index) => (
-                <CardDisplay key={index} card={card} hidden={gameState !== "gameOver" && index === 1} />
-              ))}
+        <CardContent className="grid gap-6 p-6">
+          <div className="relative w-full h-[400px] bg-gradient-to-br from-green-800 to-green-950 rounded-lg shadow-inner flex flex-col justify-between items-center p-4 border border-green-700">
+            {/* Table Oval */}
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="w-3/4 h-3/4 border-2 border-green-600 rounded-full opacity-30"></div>
             </div>
-          </div>
 
-          <Separator />
+            {/* Dealer's Hand */}
+            <div className="flex flex-col items-center space-y-2 z-10">
+              <h3 className="text-xl font-semibold text-gray-200">
+                Dealer ({gameState === "gameOver" ? dealerFullValue : dealerVisibleValue})
+              </h3>
+              <div className="flex gap-2 justify-center">
+                {dealerHand.map((card, index) => (
+                  <CardDisplay
+                    key={index}
+                    card={card}
+                    hidden={gameState !== "gameOver" && index === 1}
+                    className={cn(gameState === "dealing" && "animate-deal-card")}
+                    style={{ animationDelay: `${0.5 + index * 0.2}s` }}
+                  />
+                ))}
+              </div>
+            </div>
 
-          {/* Player's Hand */}
-          <div className="space-y-2">
-            <h3 className="text-xl font-semibold">Your Hand ({playerValue})</h3>
-            <div className="flex gap-2 justify-center">
-              {playerHand.map((card, index) => (
-                <CardDisplay key={index} card={card} />
-              ))}
+            {/* Game Message */}
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-2xl font-bold text-yellow-400 animate-fade-in z-20">
+              {message}
+            </div>
+
+            {/* Player's Hand */}
+            <div className="flex flex-col items-center space-y-2 z-10">
+              <div className="flex gap-2 justify-center">
+                {playerHand.map((card, index) => (
+                  <CardDisplay
+                    key={index}
+                    card={card}
+                    className={cn(gameState === "dealing" && "animate-deal-card")}
+                    style={{ animationDelay: `${0.2 + index * 0.2}s` }}
+                  />
+                ))}
+              </div>
+              <h3 className="text-xl font-semibold text-gray-200">Your Hand ({playerValue})</h3>
+            </div>
+
+            {/* Deck (simulated) */}
+            <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col items-center space-y-1">
+                <div className="w-16 h-24 md:w-20 md:h-28 lg:w-24 lg:h-32 bg-blue-800 rounded-lg shadow-md border border-blue-900 flex items-center justify-center text-white text-xl font-serif italic">
+                    FUN
+                </div>
+                <span className="text-sm text-gray-400">Deck ({deck.length})</span>
             </div>
           </div>
 
           {/* Game Controls */}
-          <div className="flex flex-col md:flex-row gap-4 justify-center items-center mt-4">
+          <div className="flex flex-col md:flex-row gap-4 justify-center items-center mt-4 bg-gray-700 p-4 rounded-lg">
             <div className="grid gap-2 w-full md:w-auto">
-              <Label htmlFor="bet-amount">Bet Amount ($FUN)</Label>
+              <Label htmlFor="bet-amount" className="text-gray-300">Bet Amount ($FUN)</Label>
               <Input
                 id="bet-amount"
                 type="number"
@@ -327,28 +385,40 @@ const BlackjackGame = () => {
                 onChange={(e) => setBetAmount(parseFloat(e.target.value) || 0)}
                 min="1"
                 step="1"
-                className="text-lg text-center"
+                className="text-lg text-center bg-gray-900 border-gray-600 text-white"
                 disabled={gameState !== "betting"}
               />
+              <div className="flex gap-2 mt-2">
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => setBetAmount(Math.max(1, Math.floor(betAmount / 2)))} disabled={gameState !== "betting"}>1/2</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => setBetAmount(betAmount * 2)} disabled={gameState !== "betting"}>2x</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => user && setBetAmount(user.balance)} disabled={gameState !== "betting" || !user}>Max</Button>
+              </div>
             </div>
-            <div className="flex gap-2 w-full md:w-auto">
+            <div className="flex gap-2 w-full md:w-auto mt-4 md:mt-0">
               {gameState === "betting" && (
-                <Button onClick={dealInitialCards} className="flex-1 text-lg py-6" disabled={!user}>
+                <Button onClick={dealInitialCards} className="flex-1 text-lg py-6 bg-green-600 hover:bg-green-700 text-white" disabled={!user}>
                   Deal
                 </Button>
               )}
               {gameState === "playerTurn" && (
                 <>
-                  <Button onClick={hit} className="flex-1 text-lg py-6">
+                  <Button onClick={hit} className="flex-1 text-lg py-6 bg-blue-600 hover:bg-blue-700 text-white">
                     <Hand className="mr-2 h-5 w-5" /> Hit
                   </Button>
-                  <Button onClick={stand} className="flex-1 text-lg py-6" variant="secondary">
+                  <Button onClick={stand} className="flex-1 text-lg py-6 bg-purple-600 hover:bg-purple-700 text-white">
                     <XCircle className="mr-2 h-5 w-5" /> Stand
+                  </Button>
+                  {/* Placeholder for Double and Split */}
+                  <Button variant="outline" className="flex-1 text-lg py-6 bg-yellow-600 hover:bg-yellow-700 text-white" disabled>
+                    Double
+                  </Button>
+                  <Button variant="outline" className="flex-1 text-lg py-6 bg-orange-600 hover:bg-orange-700 text-white" disabled>
+                    Split
                   </Button>
                 </>
               )}
               {gameState === "gameOver" && (
-                <Button onClick={initializeGame} className="flex-1 text-lg py-6">
+                <Button onClick={initializeGame} className="flex-1 text-lg py-6 bg-indigo-600 hover:bg-indigo-700 text-white">
                   Play Again
                 </Button>
               )}
@@ -356,13 +426,13 @@ const BlackjackGame = () => {
           </div>
           {!user && <p className="text-center text-sm text-red-500">Login to play</p>}
 
-          <Separator />
+          <Separator className="bg-gray-600" />
 
           {/* Recent Games History */}
-          <h3 className="text-xl font-semibold flex items-center gap-2">
+          <h3 className="text-xl font-semibold flex items-center gap-2 text-gray-200">
             <History className="h-5 w-5" /> Recent Games
           </h3>
-          <ScrollArea className="h-48 w-full rounded-md border p-4">
+          <ScrollArea className="h-48 w-full rounded-md border border-gray-700 p-4 bg-gray-900">
             {gameResults.length === 0 ? (
               <p className="text-center text-muted-foreground">No recent games.</p>
             ) : (
@@ -375,7 +445,7 @@ const BlackjackGame = () => {
                         ? "text-green-500"
                         : result.outcome === "lose"
                         ? "text-red-500"
-                        : "text-blue-500"
+                        : "text-blue-400"
                     }`}
                   >
                     <span>
