@@ -12,6 +12,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
+import { playSound } from "@/utils/audio"; // Import playSound
 
 // Pre-calculate factorials for Binomial coefficient (nCk)
 const factorialCache: number[] = [1];
@@ -172,6 +173,7 @@ const PlinkoGame = () => {
     animationFrameIds.current.forEach(id => cancelAnimationFrame(id));
     animationFrameIds.current.clear();
     setChipsInPlay(0); 
+    playSound("shuffle"); // Play sound for initializing/resetting game
   }, []);
 
   useEffect(() => {
@@ -320,6 +322,7 @@ const PlinkoGame = () => {
             animationFrameIds.current.delete(chipId);
 
             const landedMultiplier = currentMultipliers[finalSlotIndex];
+            playSound("slotLand"); // Play sound when chip lands in a slot
             
             setCurrentRunResults(prev => [...prev, { multiplier: landedMultiplier, index: finalSlotIndex, bet: betAmount }]);
             
@@ -351,6 +354,7 @@ const PlinkoGame = () => {
     updateBalance(-totalBet);
     setGameState("dropping");
     setMessage(`Dropped ${chipsToDrop} chips. Total bet: ${totalBet.toLocaleString()} $FUN.`);
+    playSound("chip"); // Play sound for placing bet
 
     for (let i = 0; i < chipsToDrop; i++) {
         const chipId = chipIdCounter.current++;
@@ -358,6 +362,7 @@ const PlinkoGame = () => {
         setChipPositions(prev => [...prev, { id: chipId, x: boardRef.current!.offsetWidth / 2, y: 0 }]);
         
         simulateDrop(chipId, i);
+        playSound("chipDrop"); // Play sound for each chip drop
         await new Promise(resolve => setTimeout(resolve, 100)); 
     }
   };
@@ -384,6 +389,14 @@ const PlinkoGame = () => {
         setMessage(messageText);
         toast.success(messageText);
         
+        if (netWinnings > 0) {
+            playSound("win"); // Play win sound for positive net winnings
+        } else if (netWinnings < 0) {
+            playSound("lose"); // Play lose sound for negative net winnings
+        } else {
+            playSound("stand"); // Neutral sound for break-even
+        }
+
         const avgMultiplier = totalWinnings / totalBetMade;
         addGameResult(avgMultiplier, totalWinnings, totalBetMade);
 
@@ -392,7 +405,7 @@ const PlinkoGame = () => {
     
     if (chipsInPlay > 0) {
         setGameState("dropping");
-        setMessage(`**${chipsInPlay} chips** currently in play. Next drop: ${chipsToDropNextClick} chip(s).`);
+        setMessage(`**${chipsInPlay} chips** currently in play. Next drop: ${chipsToDropNextClick} chip{chipsToDropNextClick > 1 ? 's' : ''}.`);
     } else if (currentRunResults.length === 0) {
         setGameState("betting");
         setMessage("Place your bet and drop the chip!");

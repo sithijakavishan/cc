@@ -10,6 +10,12 @@ const SOUND_PATHS = {
   lose: "/sounds/lose.mp3",
   chip: "/sounds/chip.mp3", // For betting
   shuffle: "/sounds/shuffle.mp3",
+  gemReveal: "/sounds/gem_reveal.mp3", // New for Mines
+  mineExplode: "/sounds/mine_explode.mp3", // New for Mines
+  cashOut: "/sounds/cash_out.mp3", // New for Mines
+  chipDrop: "/sounds/chip_drop.mp3", // New for Plinko
+  slotLand: "/sounds/slot_land.mp3", // New for Plinko
+  click: "/sounds/click.mp3", // New for general clicks
 };
 
 const playSound = (soundName: keyof typeof SOUND_PATHS) => {

@@ -13,6 +13,7 @@ import { Slider } from "@/components/ui/slider";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import GameOutcomeDisplay from "@/components/GameOutcomeDisplay";
+import { playSound } from "@/utils/audio"; // Import playSound
 
 interface Cell {
   id: number;
@@ -141,6 +142,7 @@ const MinesGame = () => {
     setLastGameMessage("");
     setShowOutcomeDisplay(false);
     toast.info(`Game started! Bet: ${betAmount} $FUN, Mines: ${numberOfMines[0]}`);
+    playSound("chip"); // Play sound for starting game/placing bet
   };
 
   const handleCellClick = (id: number) => {
@@ -164,6 +166,7 @@ const MinesGame = () => {
       setLastGamePayout(-betAmount);
       setLastGameBetAmount(betAmount);
       setLastGameMessage(messageText);
+      playSound("mineExplode"); // Play sound for mine hit
       setTimeout(() => {
         setShowOutcomeDisplay(true);
       }, 1500);
@@ -172,6 +175,7 @@ const MinesGame = () => {
       setCellsClickedCount((prev) => prev + 1);
       // Multiplier will be updated by useEffect
       toast.success(`Safe! Potential winnings: ${(betAmount * calculatePotentialMultiplier(cellsClickedCount + 1, GRID_SIZE, numberOfMines[0])).toLocaleString()} $FUN`);
+      playSound("gemReveal"); // Play sound for safe tile reveal
 
       // Check if all safe cells are revealed
       const revealedSafeCells = newGrid.filter(cell => cell.isClicked && !cell.hasMine).length;
@@ -190,6 +194,7 @@ const MinesGame = () => {
         setLastGamePayout(winnings - betAmount);
         setLastGameBetAmount(betAmount);
         setLastGameMessage(messageText);
+        playSound("cashOut"); // Play sound for cash out
         setTimeout(() => {
           setShowOutcomeDisplay(true);
         }, 1500);
@@ -215,6 +220,7 @@ const MinesGame = () => {
     setLastGamePayout(winnings - betAmount);
     setLastGameBetAmount(betAmount);
     setLastGameMessage(messageText);
+    playSound("cashOut"); // Play sound for cash out
     setTimeout(() => {
       setShowOutcomeDisplay(true);
     }, 1500);
@@ -225,7 +231,6 @@ const MinesGame = () => {
       toast.error("Start a game first to pick a random tile.");
       return;
     }
-    // Filter for any unrevealed cells, regardless of whether they are safe or mines
     const unrevealedCells = grid.filter(cell => !cell.isRevealed);
     if (unrevealedCells.length === 0) {
       toast.info("No more unrevealed tiles left!");
@@ -234,6 +239,7 @@ const MinesGame = () => {
     const randomIndex = Math.floor(Math.random() * unrevealedCells.length);
     const randomCellId = unrevealedCells[randomIndex].id;
     toast.info("Picking a random unrevealed tile...");
+    playSound("click"); // Play sound for picking random tile
     handleCellClick(randomCellId);
   };
 
