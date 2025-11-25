@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
-import { History, Play, DollarSign, ChevronUp, ChevronDown, Repeat2 } from "lucide-react";
+import { History, Play, ChevronUp, ChevronDown, Repeat2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -41,14 +41,11 @@ interface GameResult {
 
 type RiskLevel = "low" | "medium" | "high";
 
-// --- FIXED: Corrected Dynamic Multiplier Calculation ---
+// Multiplier Calculation (Kept the refined version)
 const getMultipliers = (rows: number, risk: RiskLevel): number[] => {
     const numSlots = rows + 1;
-    const multipliers: number[] = [];
     const probabilities: number[] = [];
     
-    // 1. Calculate the probability of landing in each slot (index k = number of right bounces)
-    // P(k) = nCk(rows, k) * (0.5)^rows
     const halfPowerRows = Math.pow(0.5, rows);
 
     for (let k = 0; k < numSlots; k++) {
@@ -57,31 +54,23 @@ const getMultipliers = (rows: number, risk: RiskLevel): number[] => {
         probabilities.push(probability);
     }
     
-    // 2. Determine base payouts using the inverse of probability
-    // Multiplier = 1 / Probability
-    
-    // Base Risk Factor: Controls the magnitude of max payouts.
     let riskFactorMultiplier = 1; 
-    if (risk === "low") riskFactorMultiplier = 0.5; // Low variance
+    if (risk === "low") riskFactorMultiplier = 0.5; 
     else if (risk === "medium") riskFactorMultiplier = 1;
-    else if (risk === "high") riskFactorMultiplier = 2; // High variance, huge edge payouts
+    else if (risk === "high") riskFactorMultiplier = 2; 
 
-    // Apply House Edge (target Expected Value around 0.98, or 2% house edge)
     const targetExpectedValue = 0.98; 
 
-    // Calculate initial multipliers and the current expected value (EV)
     let currentEV = 0;
     const initialMultipliers = probabilities.map((prob, index) => {
-        // The core formula: Inverse probability scaled by risk
         const invProb = 1 / prob;
         let mult = invProb * riskFactorMultiplier;
         
-        // Ensure center (high probability) multipliers are at least 0.5x and cap low risk center mults
+        const numSlots = rows + 1;
         const isCenter = index >= Math.floor(numSlots / 2) - 1 && index <= Math.ceil(numSlots / 2);
         
         if (risk === "low") {
-            // Low risk minimizes variance: max payout is low, center loss is minimal
-            mult = Math.min(mult, 5.0); // Cap max low risk payout
+            mult = Math.min(mult, 5.0); 
             if (isCenter && mult < 0.5) mult = 0.5;
         } else if (risk === "medium") {
             mult = Math.min(mult, 100);
@@ -92,25 +81,19 @@ const getMultipliers = (rows: number, risk: RiskLevel): number[] => {
         return mult;
     });
 
-    // Scale final multipliers to hit the target expected value (0.98)
     const requiredScaling = targetExpectedValue / currentEV;
 
     const finalMultipliers = initialMultipliers.map(mult => {
         let finalMult = mult * requiredScaling;
         
-        // Final smoothing and minimums
-        if (finalMult < 0.1) finalMult = 0; // Truly high edge results in 0x
+        if (finalMult < 0.1) finalMult = 0; 
         else if (finalMult < 0.5) finalMult = 0.5;
-
-        // Ensure center mults don't drop below 0.5x if they are supposed to be 1x or higher
-        // Rerunning EV check after smoothing might be needed, but this is a good approximation for a visually appealing game.
 
         return parseFloat(finalMult.toFixed(2));
     });
 
     return finalMultipliers;
 };
-// --- END Corrected Dynamic Multiplier Calculation ---
 
 
 const PlinkoGame = () => {
@@ -118,17 +101,23 @@ const PlinkoGame = () => {
   const [betAmount, setBetAmount] = useState<number>(1);
   const [risk, setRisk] = useState<RiskLevel>("medium");
   const [rows, setRows] = useState<number[]>([10]);
-  const [numChipsToDrop, setNumChipsToDrop] = useState<number>(1); 
+  
+  // MAX chips state is now the COUNTER of how many chips to drop on the next click
+  const [chipsToDropNextClick, setChipsToDropNextClick] = useState<number>(1); 
+
   const [gameState, setGameState] = useState<"betting" | "dropping" | "gameOver">("betting");
   
-  const [batchResults, setBatchResults] = useState<{ multiplier: number; index: number }[]>([]); 
+  // Tracking all results in the current run
+  const [currentRunResults, setCurrentRunResults] = useState<{ multiplier: number; index: number; bet: number }[]>([]); 
   
   const [finalMultiplier, setFinalMultiplier] = useState<number | null>(null);
   const [gameResults, setGameResults] = useState<GameResult[]>([]);
   const [chipPositions, setChipPositions] = useState<Array<{ id: number, x: number; y: number }>>([]);
   const [finalMultiplierIndex, setFinalMultiplierIndex] = useState<number | null>(null);
   const [message, setMessage] = useState<string>("Place your bet and drop the chip!");
-  const [isAnimating, setIsAnimating] = useState(false);
+  
+  // New: Tracks the total number of chips currently animating on the board
+  const [chipsInPlay, setChipsInPlay] = useState<number>(0); 
 
   const boardRef = useRef<HTMLDivElement>(null);
   const animationFrameIds = useRef<Map<number, number>>(new Map());
@@ -137,7 +126,7 @@ const PlinkoGame = () => {
 
   const [pegPositions, setPegPositions] = useState<Array<Array<{ x: number; y: number }>>>([]);
 
-  // Fixed peg calculation
+  // Peg calculation (omitted for brevity, assume it is correct)
   const calculatePegPositions = useCallback(() => {
     const numRows = rows[0];
     const boardElement = boardRef.current;
@@ -146,26 +135,20 @@ const PlinkoGame = () => {
     const boardWidth = boardElement.offsetWidth;
     const boardHeight = boardElement.offsetHeight;
     
-    // Vertical spacing: Divide the board height into numRows + 1 sections
     const verticalSpacing = boardHeight / (numRows + 1);
-
-    // Horizontal spacing: Distance between the centers of adjacent pegs/slots
-    const slotWidth = boardWidth / (numRows + 1); 
-    const pegToPegSpacing = slotWidth; 
+    const pegToPegSpacing = boardWidth / (numRows + 1); 
 
     const newPegPositions: Array<Array<{ x: number; y: number }>> = [];
 
-    for (let i = 0; i < numRows; i++) { // i is the row index (0 to numRows-1)
+    for (let i = 0; i < numRows; i++) { 
       const pegsInCurrentRow = i + 1;
       const rowPegs: Array<{ x: number; y: number }> = [];
-
-      // Calculate the starting X for the first peg to center the row
       const rowStartX = (boardWidth / 2) - (pegsInCurrentRow - 1) * pegToPegSpacing / 2;
 
       for (let j = 0; j < pegsInCurrentRow; j++) { 
         rowPegs.push({
           x: rowStartX + j * pegToPegSpacing,
-          y: (i + 1) * verticalSpacing // Center of the peg vertically
+          y: (i + 1) * verticalSpacing 
         });
       }
       newPegPositions.push(rowPegs);
@@ -187,12 +170,12 @@ const PlinkoGame = () => {
     setGameState("betting");
     setFinalMultiplier(null);
     setChipPositions([]);
-    setBatchResults([]);
+    setCurrentRunResults([]);
     setFinalMultiplierIndex(null);
     setMessage("Place your bet and drop the chip!");
     animationFrameIds.current.forEach(id => cancelAnimationFrame(id));
     animationFrameIds.current.clear();
-    setIsAnimating(false);
+    setChipsInPlay(0); // Reset chips in play
   }, []);
 
   useEffect(() => {
@@ -203,19 +186,14 @@ const PlinkoGame = () => {
   }, [initializeGame, rows[0], risk, calculatePegPositions]);
 
   const handleBetAmountChange = (value: number) => {
-    if (gameState === "betting" && !isAnimating) {
       setBetAmount(Math.max(1, Math.floor(value)));
-    }
   };
 
   const handleQuickBet = (value: number) => {
-    if (gameState === "betting" && !isAnimating) {
       setBetAmount(value);
-    }
   };
 
   const handleBetAmountModifier = (modifier: "half" | "double" | "up" | "down") => {
-    if (gameState !== "betting" && !isAnimating) return;
     setBetAmount(prev => {
       let newAmount = prev;
       if (modifier === "half") newAmount = Math.max(1, Math.floor(prev / 2));
@@ -226,11 +204,11 @@ const PlinkoGame = () => {
     });
   };
 
-  const addGameResult = (multiplier: number, totalWinnings: number) => {
+  const addGameResult = (multiplier: number, totalWinnings: number, totalBet: number) => {
     const newResult: GameResult = {
-      betAmount,
+      betAmount: totalBet, // Store the total bet for the entry
       multiplier,
-      winnings: totalWinnings - betAmount, // Store net winnings
+      winnings: totalWinnings - totalBet, // Store net winnings
       timestamp: new Date().toLocaleTimeString(),
       risk,
       rows: rows[0],
@@ -238,8 +216,11 @@ const PlinkoGame = () => {
     setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
   };
 
-  // --- FIXED: Core chip drop simulation with bounce physics ---
+
+  // --- Core chip drop simulation function (called for a SINGLE chip) ---
   const simulateDrop = (chipId: number, dropIndex: number) => {
+    setChipsInPlay(prev => prev + 1); // Increment counter of chips currently animating
+
     const numRows = rows[0];
     const boardWidth = boardRef.current!.offsetWidth;
     const boardHeight = boardRef.current!.offsetHeight;
@@ -262,7 +243,9 @@ const PlinkoGame = () => {
     const pathPoints: Array<{ x: number; y: number }> = [];
 
     // Starting point (slightly offset for multi-drop visual)
-    const initialOffsetX = (dropIndex - (numChipsToDrop - 1) / 2) * 15; // 15px spacing
+    const chipsDroppedSinceStart = chipIdCounter.current; // Use total dropped count to spread chips
+    const initialOffsetX = (chipsDroppedSinceStart % 10 - 5) * 5; // Small, continuous spread 
+    
     pathPoints.push({ 
         x: (boardWidth / 2) + initialOffsetX, 
         y: verticalSpacing / 2 
@@ -277,7 +260,7 @@ const PlinkoGame = () => {
         const currentPegPos = pegPositions[pegRowIndex]?.[pegIndexInRow];
 
         if (!currentPegPos) {
-             console.error(`Error: Peg position for row ${pegRowIndex} index ${pegIndexInRow} is missing.`);
+             // Fallback/Error handling if peg is missing
              return;
         }
 
@@ -289,7 +272,7 @@ const PlinkoGame = () => {
         
         pathPoints.push({
             x: currentPegPos.x + bounceShift,
-            y: currentPegPos.y + verticalSpacing / 3 // Slightly below the peg
+            y: currentPegPos.y + verticalSpacing / 3 
         });
 
         if (moveRight) {
@@ -304,7 +287,7 @@ const PlinkoGame = () => {
     
     let currentPathIndex = 0;
     let segmentStartTime: DOMHighResTimeStamp | null = null;
-    const animationDurationPerSegment = 200; // Speed control
+    const animationDurationPerSegment = 200; 
 
     const animateChipPath = (timestamp: DOMHighResTimeStamp) => {
         if (!segmentStartTime) segmentStartTime = timestamp;
@@ -334,7 +317,6 @@ const PlinkoGame = () => {
                 currentPathIndex++;
                 segmentStartTime = timestamp;
                 
-                // Ensure chip is snapped to the endpoint before starting the next segment
                 setChipPositions(prev => {
                     const index = prev.findIndex(c => c.id === chipId);
                     if (index > -1) {
@@ -349,11 +331,16 @@ const PlinkoGame = () => {
             animationFrameIds.current.set(chipId, requestAnimationFrame(animateChipPath));
         } else {
             // Animation finished, chip landed
-            setChipPositions(prev => prev.filter(c => c.id !== chipId)); // Remove chip
+            setChipPositions(prev => prev.filter(c => c.id !== chipId)); 
             animationFrameIds.current.delete(chipId);
 
             const landedMultiplier = currentMultipliers[finalSlotIndex];
-            setBatchResults(prev => [...prev, { multiplier: landedMultiplier, index: finalSlotIndex }]);
+            
+            // Record result for this specific chip
+            setCurrentRunResults(prev => [...prev, { multiplier: landedMultiplier, index: finalSlotIndex, bet: betAmount }]);
+            
+            // Decrement the chips in play counter
+            setChipsInPlay(prev => prev - 1);
         }
     };
     
@@ -361,12 +348,15 @@ const PlinkoGame = () => {
   };
 
 
+  // --- FIXED: Simplified Handle Drop (1 Click = 1 Chip) ---
   const handleDrop = async () => {
     if (!user) {
         toast.error("You must be logged in to play.");
         return;
     }
-    const totalBet = betAmount * numChipsToDrop;
+    const chipsToDrop = chipsToDropNextClick;
+    const totalBet = betAmount * chipsToDrop;
+
     if (totalBet <= 0 || isNaN(totalBet)) {
         toast.error("Total bet amount must be positive.");
         return;
@@ -376,58 +366,66 @@ const PlinkoGame = () => {
         return;
     }
 
-    // Reset states for new batch
-    setGameState("dropping");
-    setIsAnimating(true);
-    setMessage(`Dropping ${numChipsToDrop} chips...`);
-    setFinalMultiplier(null);
-    setFinalMultiplierIndex(null);
-    setBatchResults([]);
+    // Deduct total bet
     updateBalance(-totalBet);
+    setGameState("dropping");
+    setMessage(`Dropped ${chipsToDrop} chips. Total bet: ${totalBet.toLocaleString()} $FUN.`);
 
-    for (let i = 0; i < numChipsToDrop; i++) {
+    for (let i = 0; i < chipsToDrop; i++) {
         const chipId = chipIdCounter.current++;
+        
         // Initialize chip position for the animation
         setChipPositions(prev => [...prev, { id: chipId, x: boardRef.current!.offsetWidth / 2, y: 0 }]);
         
         simulateDrop(chipId, i);
-        // Add a small delay between drops
-        await new Promise(resolve => setTimeout(resolve, 300)); 
+        // Add a small delay between chips in the same click batch
+        await new Promise(resolve => setTimeout(resolve, 100)); 
     }
   };
 
-  // Effect to process batch results when all chips have landed
+  // Effect to process results when ALL chips from all drops have landed
   useEffect(() => {
-    if (isAnimating && batchResults.length === numChipsToDrop) {
-        // All chips landed, calculate final results
-        const totalWinnings = batchResults.reduce((sum, res) => {
-            const landedMultiplier = res.multiplier;
-            return sum + (betAmount * landedMultiplier);
-        }, 0); // Note: House edge is now baked into the multiplier calculation
-
-        const netWinnings = totalWinnings - (betAmount * numChipsToDrop);
+    if (chipsInPlay === 0 && currentRunResults.length > 0) {
+        // This runs only when the board is clear, even if chips were dropped in separate clicks.
         
-        // Find the "most significant" result for display (e.g., highest multiplier or the first one)
-        const displayResult = batchResults.reduce((max, current) => current.multiplier > max.multiplier ? current : max, batchResults[0]);
+        const totalWinnings = currentRunResults.reduce((sum, res) => {
+            return sum + (res.bet * res.multiplier);
+        }, 0); 
+        
+        const totalBetMade = currentRunResults.reduce((sum, res) => sum + res.bet, 0);
+
+        const netWinnings = totalWinnings - totalBetMade;
+        
+        // Find the "most significant" result for display (e.g., highest multiplier or the last one)
+        const displayResult = currentRunResults.reduce((max, current) => current.multiplier > max.multiplier ? current : max, currentRunResults[0]);
 
         updateBalance(totalWinnings);
         setFinalMultiplier(displayResult.multiplier);
         setFinalMultiplierIndex(displayResult.index);
         setGameState("gameOver");
-        setIsAnimating(false);
         
-        const messageText = `${numChipsToDrop} chips dropped. Total Winnings: ${totalWinnings.toLocaleString()} $FUN.`;
+        const messageText = `All drops finished! Net Winnings: ${netWinnings >= 0 ? '+' : ''}${netWinnings.toLocaleString()} $FUN.`;
         setMessage(messageText);
-        toast.success(`Batch finished! Net Winnings: ${netWinnings >= 0 ? '+' : ''}${netWinnings.toLocaleString()} $FUN.`);
+        toast.success(messageText);
         
-        // Record the batch result (using average multiplier for simplicity)
-        const avgMultiplier = totalWinnings / (betAmount * numChipsToDrop);
-        addGameResult(avgMultiplier, totalWinnings);
+        // Record the overall session result
+        const avgMultiplier = totalWinnings / totalBetMade;
+        addGameResult(avgMultiplier, totalWinnings, totalBetMade);
 
-        // Clear batch results for the next round
-        setBatchResults([]); 
+        // Clear results for the next run
+        setCurrentRunResults([]); 
     }
-  }, [batchResults, numChipsToDrop, isAnimating, betAmount, updateBalance]);
+    
+    // Update message while chips are dropping
+    if (chipsInPlay > 0) {
+        setGameState("dropping");
+        setMessage(`**${chipsInPlay} chips** currently in play. Next drop: ${chipsToDropNextClick} chip(s).`);
+    } else if (currentRunResults.length === 0) {
+        // Reset to betting state only if no drops are pending
+        setGameState("betting");
+        setMessage("Place your bet and drop the chip!");
+    }
+  }, [chipsInPlay, currentRunResults, betAmount, updateBalance, chipsToDropNextClick]);
 
 
   // Generate pegs for the board
@@ -480,56 +478,51 @@ const PlinkoGame = () => {
                   min="1"
                   step="1"
                   className="text-lg text-center bg-gray-900 border-gray-600 text-white flex-grow"
-                  disabled={isAnimating}
                 />
-                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("half")} disabled={isAnimating}>/2</Button>
-                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("double")} disabled={isAnimating}>x2</Button>
+                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("half")}>/2</Button>
+                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("double")}>x2</Button>
                 <div className="flex flex-col">
-                  <Button variant="outline" size="xs" className="bg-gray-600 hover:bg-gray-500 text-white h-6" onClick={() => handleBetAmountModifier("up")} disabled={isAnimating}>
+                  <Button variant="outline" size="xs" className="bg-gray-600 hover:bg-gray-500 text-white h-6" onClick={() => handleBetAmountModifier("up")}>
                     <ChevronUp className="h-4 w-4" />
                   </Button>
-                  <Button variant="outline" size="xs" className="bg-gray-600 hover:bg-gray-500 text-white h-6" onClick={() => handleBetAmountModifier("down")} disabled={isAnimating}>
+                  <Button variant="outline" size="xs" className="bg-gray-600 hover:bg-gray-500 text-white h-6" onClick={() => handleBetAmountModifier("down")}>
                     <ChevronDown className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
-              <p className="text-sm text-gray-400">Total Bet: **{(betAmount * numChipsToDrop).toLocaleString()} $FUN**</p>
+              <p className="text-sm text-gray-400">Total Bet per Click: **{(betAmount * chipsToDropNextClick).toLocaleString()} $FUN**</p>
               <div className="flex gap-2 mt-2">
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(1)} disabled={isAnimating}>1</Button>
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(10)} disabled={isAnimating}>10</Button>
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(100)} disabled={isAnimating}>100</Button>
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(1000)} disabled={isAnimating}>1000</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(1)}>1</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(10)}>10</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(100)}>100</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(1000)}>1000</Button>
               </div>
             </div>
             
-            {/* Number of Chips to Drop */}
+            {/* Number of Chips to Drop per Click */}
             <div className="space-y-2">
-              <Label className="text-gray-300">Number of Chips</Label>
+              <Label className="text-gray-300">Chips per Click</Label>
               <div className="flex items-center gap-2">
                 <Button 
                     variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" 
-                    onClick={() => setNumChipsToDrop(Math.max(1, numChipsToDrop - 1))} 
-                    disabled={isAnimating}
+                    onClick={() => setChipsToDropNextClick(Math.max(1, chipsToDropNextClick - 1))} 
                 >- 1</Button>
                 <Input
                   type="number"
-                  value={numChipsToDrop}
-                  onChange={(e) => setNumChipsToDrop(Math.max(1, Math.min(5, parseFloat(e.target.value) || 1)))}
+                  value={chipsToDropNextClick}
+                  onChange={(e) => setChipsToDropNextClick(Math.max(1, Math.min(5, parseFloat(e.target.value) || 1)))}
                   min="1"
                   max="5"
                   step="1"
                   className="text-lg text-center bg-gray-900 border-gray-600 text-white w-20"
-                  disabled={isAnimating}
                 />
                 <Button 
                     variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" 
-                    onClick={() => setNumChipsToDrop(Math.min(5, numChipsToDrop + 1))} 
-                    disabled={isAnimating}
+                    onClick={() => setChipsToDropNextClick(Math.min(5, chipsToDropNextClick + 1))} 
                 >+ 1</Button>
                 <Button 
                     variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white flex-1" 
-                    onClick={() => setNumChipsToDrop(5)} 
-                    disabled={isAnimating}
+                    onClick={() => setChipsToDropNextClick(5)} 
                 >Max (5)</Button>
               </div>
             </div>
@@ -542,7 +535,6 @@ const PlinkoGame = () => {
                   variant={risk === "low" ? "default" : "outline"}
                   className={cn("flex-1", risk === "low" ? "bg-green-600 hover:bg-green-700" : "bg-gray-600 hover:bg-gray-500 text-white")}
                   onClick={() => setRisk("low")}
-                  disabled={isAnimating}
                 >
                   Low
                 </Button>
@@ -550,7 +542,6 @@ const PlinkoGame = () => {
                   variant={risk === "medium" ? "default" : "outline"}
                   className={cn("flex-1", risk === "medium" ? "bg-yellow-600 hover:bg-yellow-700" : "bg-gray-600 hover:bg-gray-500 text-white")}
                   onClick={() => setRisk("medium")}
-                  disabled={isAnimating}
                 >
                   Medium
                 </Button>
@@ -558,7 +549,6 @@ const PlinkoGame = () => {
                   variant={risk === "high" ? "default" : "outline"}
                   className={cn("flex-1", risk === "high" ? "bg-red-600 hover:bg-red-700" : "bg-gray-600 hover:bg-gray-500 text-white")}
                   onClick={() => setRisk("high")}
-                  disabled={isAnimating}
                 >
                   High
                 </Button>
@@ -575,14 +565,17 @@ const PlinkoGame = () => {
                 value={rows}
                 onValueChange={setRows}
                 className="w-full"
-                disabled={isAnimating}
               />
             </div>
 
             {/* Bet Button */}
-            <Button onClick={handleDrop} className="w-full text-lg py-6 bg-green-600 hover:bg-green-700 text-white" disabled={!user || isAnimating || gameState === "dropping"}>
-              {numChipsToDrop > 1 ? <Repeat2 className="mr-2 h-5 w-5" /> : <Play className="mr-2 h-5 w-5" />}
-              Drop {numChipsToDrop} Chips
+            <Button 
+                onClick={handleDrop} 
+                className="w-full text-lg py-6 bg-green-600 hover:bg-green-700 text-white" 
+                disabled={!user} // Button is only disabled if user is logged out
+            >
+              {chipsToDropNextClick > 1 ? <Repeat2 className="mr-2 h-5 w-5" /> : <Play className="mr-2 h-5 w-5" />}
+              Drop {chipsToDropNextClick} Chip{chipsToDropNextClick > 1 ? 's' : ''}
             </Button>
             {!user && <p className="text-center text-sm text-red-500">Login to play</p>}
 
@@ -646,7 +639,7 @@ const PlinkoGame = () => {
                     className={cn(
                       "flex-1 text-center text-xs font-bold py-2 rounded-md",
                       getMultiplierColor(mult),
-                      finalMultiplierIndex === index && gameState === "gameOver" && "ring-4 ring-white ring-offset-2 ring-offset-gray-900",
+                      finalMultiplierIndex === index && gameState === "gameOver" && currentRunResults.length === 0 && "ring-4 ring-white ring-offset-2 ring-offset-gray-900",
                       "text-white"
                     )}
                   >
@@ -655,15 +648,22 @@ const PlinkoGame = () => {
                 ))}
               </div>
             </div>
-            {gameState === "gameOver" && finalMultiplier !== null && (
+            {gameState === "gameOver" && currentRunResults.length === 0 && finalMultiplier !== null && (
               <div className="mt-4 text-center">
                 <p className="text-2xl font-bold text-green-500">
-                  {numChipsToDrop > 1 ? `Batch finished! See results in history.` : `You landed on ${finalMultiplier.toFixed(2)}x!`}
+                  Run finished. Average Multiplier: {finalMultiplier.toFixed(2)}x
                 </p>
                 <p className="text-xl font-semibold text-yellow-400">
-                  Total Winnings: {(gameResults[0]?.winnings + (betAmount * numChipsToDrop))?.toLocaleString() || "..."} $FUN
+                  Check recent games for details.
                 </p>
               </div>
+            )}
+            {chipsInPlay > 0 && (
+                <div className="mt-4 text-center">
+                    <p className="text-2xl font-bold text-purple-400">
+                        {chipsInPlay} Chips Falling...
+                    </p>
+                </div>
             )}
           </div>
         </CardContent>
