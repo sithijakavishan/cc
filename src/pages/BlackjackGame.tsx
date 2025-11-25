@@ -88,7 +88,7 @@ const CardDisplay = ({ card, hidden = false }: { card: Card; hidden?: boolean })
 );
 
 const BlackjackGame = () => {
-  const { user, updateBalance } = useAuth();
+  const { user, updateBalance, globalSettings } = useAuth(); // Destructure globalSettings
   const [deck, setDeck] = useState<Card[]>([]);
   const [playerHand, setPlayerHand] = useState<Card[]>([]);
   const [dealerHand, setDealerHand] = useState<Card[]>([]);
@@ -110,6 +110,33 @@ const BlackjackGame = () => {
   useEffect(() => {
     initializeGame();
   }, [initializeGame]);
+
+  const endGame = useCallback((outcome: "win" | "lose" | "push", basePayout: number) => {
+    setGameState("gameOver");
+    let balanceChange = 0;
+    const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100); // Convert percentage to factor
+
+    if (outcome === "win") {
+      const actualPayout = basePayout * houseEdgeFactor;
+      balanceChange = actualPayout - betAmount;
+      toast.success(`You ${outcome}! Gained ${balanceChange.toLocaleString()} $FUN.`);
+    } else if (outcome === "lose") {
+      balanceChange = -betAmount;
+      toast.error(`You ${outcome}! Lost ${betAmount.toLocaleString()} $FUN.`);
+    } else { // push
+      balanceChange = 0;
+      toast.info(`It's a ${outcome}! Your bet is returned.`);
+    }
+    updateBalance(balanceChange);
+
+    const newResult: GameResult = {
+      betAmount,
+      outcome,
+      payout: balanceChange,
+      timestamp: new Date().toLocaleTimeString(),
+    };
+    setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10)); // Keep last 10 results
+  }, [betAmount, globalSettings.globalHouseEdge, updateBalance]);
 
   const dealInitialCards = () => {
     if (!user) {
@@ -214,60 +241,36 @@ const BlackjackGame = () => {
       }
     };
     playDealer();
-  }, [dealerHand, deck]);
+  }, [dealerHand, deck, resolveGame]);
 
   const resolveGame = useCallback((finalDealerHand: Card[]) => {
     const playerValue = calculateHandValue(playerHand);
     const dealerValue = calculateHandValue(finalDealerHand);
 
     let outcome: "win" | "lose" | "push";
-    let payout = 0;
+    let basePayout = 0;
 
     if (playerValue > 21) {
       outcome = "lose";
       setMessage("You busted!");
     } else if (dealerValue > 21) {
       outcome = "win";
-      payout = betAmount * 2;
+      basePayout = betAmount * 2;
       setMessage("Dealer busted! You win!");
     } else if (playerValue > dealerValue) {
       outcome = "win";
-      payout = betAmount * 2;
+      basePayout = betAmount * 2;
       setMessage("You win!");
     } else if (dealerValue > playerValue) {
       outcome = "lose";
       setMessage("Dealer wins!");
     } else {
       outcome = "push";
-      payout = betAmount;
+      basePayout = betAmount;
       setMessage("It's a push!");
     }
-    endGame(outcome, payout);
-  }, [betAmount, playerHand]);
-
-  const endGame = (outcome: "win" | "lose" | "push", payout: number) => {
-    setGameState("gameOver");
-    let balanceChange = 0;
-    if (outcome === "win") {
-      balanceChange = payout - betAmount;
-      toast.success(`You ${outcome}! Gained ${balanceChange.toLocaleString()} $FUN.`);
-    } else if (outcome === "lose") {
-      balanceChange = -betAmount;
-      toast.error(`You ${outcome}! Lost ${betAmount.toLocaleString()} $FUN.`);
-    } else { // push
-      balanceChange = 0;
-      toast.info(`It's a ${outcome}! Your bet is returned.`);
-    }
-    updateBalance(balanceChange);
-
-    const newResult: GameResult = {
-      betAmount,
-      outcome,
-      payout: balanceChange,
-      timestamp: new Date().toLocaleTimeString(),
-    };
-    setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10)); // Keep last 10 results
-  };
+    endGame(outcome, basePayout);
+  }, [betAmount, playerHand, endGame]);
 
   const playerValue = calculateHandValue(playerHand);
   const dealerVisibleValue = dealerHand.length > 0 ? calculateHandValue([dealerHand[0]]) : 0;
@@ -379,9 +382,6 @@ const BlackjackGame = () => {
                       {result.timestamp} - Bet: {result.betAmount.toLocaleString()} $FUN
                     </span>
                     <span className="font-bold flex items-center gap-1">
-                      {result.outcome === "win" && <Crown className="h-4 w-4" />}
-                      {result.outcome === "lose" && <XCircle className="h-4 w-4" />}
-                      {result.outcome === "push" && <Hand className="h-4 w-4" />}
                       {result.outcome === "win" ? `+${result.payout.toLocaleString()}` : result.outcome === "lose" ? `-${result.betAmount.toLocaleString()}` : "Push"} $FUN
                     </span>
                   </div>
