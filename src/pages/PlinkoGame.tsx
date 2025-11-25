@@ -41,7 +41,7 @@ interface GameResult {
 
 type RiskLevel = "low" | "medium" | "high";
 
-// Multiplier Calculation (Kept the refined version)
+// Multiplier Calculation
 const getMultipliers = (rows: number, risk: RiskLevel): number[] => {
     const numSlots = rows + 1;
     const probabilities: number[] = [];
@@ -102,12 +102,10 @@ const PlinkoGame = () => {
   const [risk, setRisk] = useState<RiskLevel>("medium");
   const [rows, setRows] = useState<number[]>([10]);
   
-  // MAX chips state is now the COUNTER of how many chips to drop on the next click
   const [chipsToDropNextClick, setChipsToDropNextClick] = useState<number>(1); 
 
   const [gameState, setGameState] = useState<"betting" | "dropping" | "gameOver">("betting");
   
-  // Tracking all results in the current run
   const [currentRunResults, setCurrentRunResults] = useState<{ multiplier: number; index: number; bet: number }[]>([]); 
   
   const [finalMultiplier, setFinalMultiplier] = useState<number | null>(null);
@@ -116,7 +114,6 @@ const PlinkoGame = () => {
   const [finalMultiplierIndex, setFinalMultiplierIndex] = useState<number | null>(null);
   const [message, setMessage] = useState<string>("Place your bet and drop the chip!");
   
-  // New: Tracks the total number of chips currently animating on the board
   const [chipsInPlay, setChipsInPlay] = useState<number>(0); 
 
   const boardRef = useRef<HTMLDivElement>(null);
@@ -126,7 +123,6 @@ const PlinkoGame = () => {
 
   const [pegPositions, setPegPositions] = useState<Array<Array<{ x: number; y: number }>>>([]);
 
-  // Peg calculation (omitted for brevity, assume it is correct)
   const calculatePegPositions = useCallback(() => {
     const numRows = rows[0];
     const boardElement = boardRef.current;
@@ -175,7 +171,7 @@ const PlinkoGame = () => {
     setMessage("Place your bet and drop the chip!");
     animationFrameIds.current.forEach(id => cancelAnimationFrame(id));
     animationFrameIds.current.clear();
-    setChipsInPlay(0); // Reset chips in play
+    setChipsInPlay(0); 
   }, []);
 
   useEffect(() => {
@@ -206,9 +202,9 @@ const PlinkoGame = () => {
 
   const addGameResult = (multiplier: number, totalWinnings: number, totalBet: number) => {
     const newResult: GameResult = {
-      betAmount: totalBet, // Store the total bet for the entry
+      betAmount: totalBet, 
       multiplier,
-      winnings: totalWinnings - totalBet, // Store net winnings
+      winnings: totalWinnings - totalBet, 
       timestamp: new Date().toLocaleTimeString(),
       risk,
       rows: rows[0],
@@ -217,9 +213,8 @@ const PlinkoGame = () => {
   };
 
 
-  // --- Core chip drop simulation function (called for a SINGLE chip) ---
   const simulateDrop = (chipId: number, dropIndex: number) => {
-    setChipsInPlay(prev => prev + 1); // Increment counter of chips currently animating
+    setChipsInPlay(prev => prev + 1); 
 
     const numRows = rows[0];
     const boardWidth = boardRef.current!.offsetWidth;
@@ -227,7 +222,6 @@ const PlinkoGame = () => {
     const verticalSpacing = boardHeight / (numRows + 1);
     const pegToPegSpacing = boardWidth / (numRows + 1); 
     
-    // 1. Determine the FINAL slot index
     let finalSlotIndex = 0;
     const bounceDecisions: boolean[] = [];
 
@@ -239,12 +233,10 @@ const PlinkoGame = () => {
         }
     }
     
-    // 2. Calculate the path points with intermediate bounces
     const pathPoints: Array<{ x: number; y: number }> = [];
 
-    // Starting point (slightly offset for multi-drop visual)
-    const chipsDroppedSinceStart = chipIdCounter.current; // Use total dropped count to spread chips
-    const initialOffsetX = (chipsDroppedSinceStart % 10 - 5) * 5; // Small, continuous spread 
+    const chipsDroppedSinceStart = chipIdCounter.current; 
+    const initialOffsetX = (chipsDroppedSinceStart % 10 - 5) * 5; 
     
     pathPoints.push({ 
         x: (boardWidth / 2) + initialOffsetX, 
@@ -260,14 +252,11 @@ const PlinkoGame = () => {
         const currentPegPos = pegPositions[pegRowIndex]?.[pegIndexInRow];
 
         if (!currentPegPos) {
-             // Fallback/Error handling if peg is missing
              return;
         }
 
-        // 1. Point of collision (the peg itself)
         pathPoints.push(currentPegPos);
 
-        // 2. Point after bounce (slightly below and shifted left/right)
         const bounceShift = moveRight ? pegToPegSpacing / 2.5 : -pegToPegSpacing / 2.5; 
         
         pathPoints.push({
@@ -280,7 +269,6 @@ const PlinkoGame = () => {
         }
     }
 
-    // Final landing point
     const lastPoint = pathPoints[pathPoints.length - 1];
     const finalYPos = boardHeight - verticalSpacing / 2;
     pathPoints.push({ x: lastPoint.x, y: finalYPos });
@@ -299,7 +287,6 @@ const PlinkoGame = () => {
             const endPoint = pathPoints[currentPathIndex + 1];
 
             if (segmentProgress < 1) {
-                // Interpolate
                 const interpolatedX = startPoint.x + (endPoint.x - startPoint.x) * segmentProgress;
                 const interpolatedY = startPoint.y + (endPoint.y - startPoint.y) * segmentProgress;
                 
@@ -313,7 +300,6 @@ const PlinkoGame = () => {
                     return prev;
                 });
             } else {
-                // Segment finished, move to next point
                 currentPathIndex++;
                 segmentStartTime = timestamp;
                 
@@ -330,16 +316,13 @@ const PlinkoGame = () => {
             
             animationFrameIds.current.set(chipId, requestAnimationFrame(animateChipPath));
         } else {
-            // Animation finished, chip landed
             setChipPositions(prev => prev.filter(c => c.id !== chipId)); 
             animationFrameIds.current.delete(chipId);
 
             const landedMultiplier = currentMultipliers[finalSlotIndex];
             
-            // Record result for this specific chip
             setCurrentRunResults(prev => [...prev, { multiplier: landedMultiplier, index: finalSlotIndex, bet: betAmount }]);
             
-            // Decrement the chips in play counter
             setChipsInPlay(prev => prev - 1);
         }
     };
@@ -348,7 +331,6 @@ const PlinkoGame = () => {
   };
 
 
-  // --- FIXED: Simplified Handle Drop (1 Click = 1 Chip) ---
   const handleDrop = async () => {
     if (!user) {
         toast.error("You must be logged in to play.");
@@ -366,7 +348,6 @@ const PlinkoGame = () => {
         return;
     }
 
-    // Deduct total bet
     updateBalance(-totalBet);
     setGameState("dropping");
     setMessage(`Dropped ${chipsToDrop} chips. Total bet: ${totalBet.toLocaleString()} $FUN.`);
@@ -374,19 +355,15 @@ const PlinkoGame = () => {
     for (let i = 0; i < chipsToDrop; i++) {
         const chipId = chipIdCounter.current++;
         
-        // Initialize chip position for the animation
         setChipPositions(prev => [...prev, { id: chipId, x: boardRef.current!.offsetWidth / 2, y: 0 }]);
         
         simulateDrop(chipId, i);
-        // Add a small delay between chips in the same click batch
         await new Promise(resolve => setTimeout(resolve, 100)); 
     }
   };
 
-  // Effect to process results when ALL chips from all drops have landed
   useEffect(() => {
     if (chipsInPlay === 0 && currentRunResults.length > 0) {
-        // This runs only when the board is clear, even if chips were dropped in separate clicks.
         
         const totalWinnings = currentRunResults.reduce((sum, res) => {
             return sum + (res.bet * res.multiplier);
@@ -396,7 +373,6 @@ const PlinkoGame = () => {
 
         const netWinnings = totalWinnings - totalBetMade;
         
-        // Find the "most significant" result for display (e.g., highest multiplier or the last one)
         const displayResult = currentRunResults.reduce((max, current) => current.multiplier > max.multiplier ? current : max, currentRunResults[0]);
 
         updateBalance(totalWinnings);
@@ -408,27 +384,22 @@ const PlinkoGame = () => {
         setMessage(messageText);
         toast.success(messageText);
         
-        // Record the overall session result
         const avgMultiplier = totalWinnings / totalBetMade;
         addGameResult(avgMultiplier, totalWinnings, totalBetMade);
 
-        // Clear results for the next run
         setCurrentRunResults([]); 
     }
     
-    // Update message while chips are dropping
     if (chipsInPlay > 0) {
         setGameState("dropping");
         setMessage(`**${chipsInPlay} chips** currently in play. Next drop: ${chipsToDropNextClick} chip(s).`);
     } else if (currentRunResults.length === 0) {
-        // Reset to betting state only if no drops are pending
         setGameState("betting");
         setMessage("Place your bet and drop the chip!");
     }
   }, [chipsInPlay, currentRunResults, betAmount, updateBalance, chipsToDropNextClick]);
 
 
-  // Generate pegs for the board
   const renderPegs = () => {
     const pegDiameter = 8;
     return pegPositions.flat().map((pos, index) => (
@@ -560,7 +531,7 @@ const PlinkoGame = () => {
               <Label className="text-gray-300">Rows ({rows[0]})</Label>
               <Slider
                 min={8}
-                max={16}
+                max={12} // CAPPED AT 12 ROWS
                 step={1}
                 value={rows}
                 onValueChange={setRows}
@@ -572,7 +543,7 @@ const PlinkoGame = () => {
             <Button 
                 onClick={handleDrop} 
                 className="w-full text-lg py-6 bg-green-600 hover:bg-green-700 text-white" 
-                disabled={!user} // Button is only disabled if user is logged out
+                disabled={!user} 
             >
               {chipsToDropNextClick > 1 ? <Repeat2 className="mr-2 h-5 w-5" /> : <Play className="mr-2 h-5 w-5" />}
               Drop {chipsToDropNextClick} Chip{chipsToDropNextClick > 1 ? 's' : ''}
