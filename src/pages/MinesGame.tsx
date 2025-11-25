@@ -7,12 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
-import { Bomb, Gem, Play, DollarSign, History } from "lucide-react";
+import { Bomb, Gem, Play, DollarSign, History, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import GameOutcomeDisplay from "@/components/GameOutcomeDisplay"; // Import the new component
+import GameOutcomeDisplay from "@/components/GameOutcomeDisplay";
 
 interface Cell {
   id: number;
@@ -33,7 +33,7 @@ interface GameResult {
 const GRID_SIZE = 25; // 5x5 grid
 
 const MinesGame = () => {
-  const { user, updateBalance, globalSettings } = useAuth(); // Destructure globalSettings
+  const { user, updateBalance, globalSettings } = useAuth();
   const [betAmount, setBetAmount] = useState<number>(10);
   const [numberOfMines, setNumberOfMines] = useState<number[]>([3]);
   const [grid, setGrid] = useState<Cell[]>([]);
@@ -47,17 +47,21 @@ const MinesGame = () => {
   const [lastGamePayout, setLastGamePayout] = useState<number>(0);
   const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
-  const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false); // New state for outcome display
+  const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
 
   const initializeGame = useCallback(() => {
-    generateGrid(numberOfMines[0]); // Regenerate grid for new game
+    generateGrid(numberOfMines[0]);
     setGameState("betting");
     setCurrentMultiplier(1);
     setCellsClickedCount(0);
-    setLastGameOutcome(null); // Reset outcome display
+    setLastGameOutcome(null);
     setLastGameMessage("");
-    setShowOutcomeDisplay(false); // Reset outcome display visibility
-  }, [numberOfMines, generateGrid]);
+    setShowOutcomeDisplay(false);
+  }, [numberOfMines]); // Depend on numberOfMines to regenerate grid correctly
+
+  useEffect(() => {
+    initializeGame();
+  }, [initializeGame]);
 
   const generateGrid = useCallback((minesCount: number) => {
     const newGrid: Cell[] = Array.from({ length: GRID_SIZE }, (_, i) => ({
@@ -78,24 +82,37 @@ const MinesGame = () => {
     setGrid(newGrid);
   }, []);
 
-  const calculateNextMultiplier = useCallback(() => {
-    // This is a simplified multiplier calculation.
-    // In a real game, this would be more complex, often based on probability.
-    // For simulation, we'll just increase it based on cells clicked and mines.
-    const safeCells = GRID_SIZE - numberOfMines[0];
-    if (cellsClickedCount === 0) return 1;
-    
-    // Simple progressive multiplier
-    const baseMultiplier = 1 + (cellsClickedCount * 0.2); // 0.2x per safe click
-    const mineFactor = 1 + (numberOfMines[0] * 0.1); // Higher mines = higher potential multiplier
-    return baseMultiplier * mineFactor;
-  }, [cellsClickedCount, numberOfMines]);
+  const calculatePotentialMultiplier = useCallback((safeClicks: number, totalTiles: number, totalMines: number): number => {
+    if (safeClicks === 0) return 1;
+    let multiplier = 1;
+    for (let i = 0; i < safeClicks; i++) {
+      multiplier *= (totalTiles - i) / (totalTiles - totalMines - i);
+    }
+    return multiplier;
+  }, []);
 
   useEffect(() => {
     if (gameState === "playing") {
-      setCurrentMultiplier(calculateNextMultiplier());
+      setCurrentMultiplier(calculatePotentialMultiplier(cellsClickedCount, GRID_SIZE, numberOfMines[0]));
     }
-  }, [cellsClickedCount, gameState, calculateNextMultiplier]);
+  }, [cellsClickedCount, gameState, numberOfMines, calculatePotentialMultiplier]);
+
+  const handleBetAmountChange = (value: number) => {
+    if (gameState === "betting") {
+      setBetAmount(Math.max(1, parseFloat(value.toFixed(2)))); // Ensure positive and 2 decimal places
+    }
+  };
+
+  const handleBetAmountModifier = (modifier: "half" | "double" | "max") => {
+    if (gameState !== "betting" || !user) return;
+    setBetAmount(prev => {
+      let newAmount = prev;
+      if (modifier === "half") newAmount = Math.max(1, Math.floor(prev / 2));
+      if (modifier === "double") newAmount = prev * 2;
+      if (modifier === "max") newAmount = user.balance;
+      return parseFloat(newAmount.toFixed(2));
+    });
+  };
 
   const handleStartGame = () => {
     if (!user) {
@@ -120,9 +137,9 @@ const MinesGame = () => {
     setGameState("playing");
     setCurrentMultiplier(1);
     setCellsClickedCount(0);
-    setLastGameOutcome(null); // Reset outcome display for new game
+    setLastGameOutcome(null);
     setLastGameMessage("");
-    setShowOutcomeDisplay(false); // Ensure outcome display is hidden
+    setShowOutcomeDisplay(false);
     toast.info(`Game started! Bet: ${betAmount} $FUN, Mines: ${numberOfMines[0]}`);
   };
 
@@ -143,26 +160,26 @@ const MinesGame = () => {
       const messageText = `BOOM! You hit a mine and lost ${betAmount.toLocaleString()} $FUN.`;
       toast.error(messageText);
       addGameResult("hit_mine", 0);
-      setLastGameOutcome("lose"); // Treat hitting a mine as a loss
+      setLastGameOutcome("lose");
       setLastGamePayout(-betAmount);
       setLastGameBetAmount(betAmount);
       setLastGameMessage(messageText);
       setTimeout(() => {
         setShowOutcomeDisplay(true);
-      }, 1500); // Delay for 1.5 seconds
+      }, 1500);
     } else {
       // Safe click
       setCellsClickedCount((prev) => prev + 1);
-      const newMultiplier = calculateNextMultiplier();
-      setCurrentMultiplier(newMultiplier);
-      toast.success(`Safe! Current potential winnings: ${(betAmount * newMultiplier).toLocaleString()} $FUN`);
+      // Multiplier will be updated by useEffect
+      toast.success(`Safe! Potential winnings: ${(betAmount * calculatePotentialMultiplier(cellsClickedCount + 1, GRID_SIZE, numberOfMines[0])).toLocaleString()} $FUN`);
 
       // Check if all safe cells are revealed
       const revealedSafeCells = newGrid.filter(cell => cell.isClicked && !cell.hasMine).length;
       if (revealedSafeCells === (GRID_SIZE - numberOfMines[0])) {
         // All safe cells revealed, auto cash out
+        const finalMultiplier = calculatePotentialMultiplier(revealedSafeCells, GRID_SIZE, numberOfMines[0]);
         const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
-        const winnings = betAmount * newMultiplier * houseEdgeFactor;
+        const winnings = betAmount * finalMultiplier * houseEdgeFactor;
         updateBalance(winnings);
         setGameState("gameOver");
         revealAllMines();
@@ -175,7 +192,7 @@ const MinesGame = () => {
         setLastGameMessage(messageText);
         setTimeout(() => {
           setShowOutcomeDisplay(true);
-        }, 1500); // Delay for 1.5 seconds
+        }, 1500);
       }
     }
   };
@@ -185,8 +202,9 @@ const MinesGame = () => {
       toast.error("You need to click at least one safe cell to cash out.");
       return;
     }
+    const finalMultiplier = calculatePotentialMultiplier(cellsClickedCount, GRID_SIZE, numberOfMines[0]);
     const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
-    const winnings = betAmount * currentMultiplier * houseEdgeFactor;
+    const winnings = betAmount * finalMultiplier * houseEdgeFactor;
     updateBalance(winnings);
     setGameState("gameOver");
     revealAllMines();
@@ -199,7 +217,22 @@ const MinesGame = () => {
     setLastGameMessage(messageText);
     setTimeout(() => {
       setShowOutcomeDisplay(true);
-    }, 1500); // Delay for 1.5 seconds
+    }, 1500);
+  };
+
+  const handlePickRandomTile = () => {
+    if (gameState !== "playing") {
+      toast.error("Start a game first to pick a random tile.");
+      return;
+    }
+    const unrevealedSafeCells = grid.filter(cell => !cell.isRevealed && !cell.hasMine);
+    if (unrevealedSafeCells.length === 0) {
+      toast.info("No more unrevealed safe tiles left!");
+      return;
+    }
+    const randomIndex = Math.floor(Math.random() * unrevealedSafeCells.length);
+    const randomCellId = unrevealedSafeCells[randomIndex].id;
+    handleCellClick(randomCellId);
   };
 
   const revealAllMines = () => {
@@ -217,15 +250,16 @@ const MinesGame = () => {
       winnings,
       timestamp: new Date().toLocaleTimeString(),
     };
-    setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10)); // Keep last 10 results
+    setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
   };
 
-  const currentWinnings = betAmount * currentMultiplier;
+  const potentialWinnings = betAmount * currentMultiplier * (1 - (globalSettings.globalHouseEdge / 100));
+  const nextMultiplier = calculatePotentialMultiplier(cellsClickedCount + 1, GRID_SIZE, numberOfMines[0]);
 
   return (
-    <div className="min-h-[calc(100vh-160px)] flex flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-4xl">
-        <CardHeader className="text-center">
+    <div className="min-h-[calc(100vh-160px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
+      <Card className="w-full max-w-6xl bg-gray-800 border-gray-700 shadow-2xl">
+        <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4">
           <CardTitle className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-600">
             Mines
           </CardTitle>
@@ -233,92 +267,113 @@ const MinesGame = () => {
             Click cells to reveal multipliers and cash out before hitting a mine!
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Game Controls */}
-          <div className="lg:col-span-1 space-y-6">
-            <div className="grid gap-2">
-              <Label htmlFor="bet-amount">Bet Amount ($FUN)</Label>
-              <Input
-                id="bet-amount"
-                type="number"
-                value={betAmount}
-                onChange={(e) => setBetAmount(parseFloat(e.target.value) || 0)}
-                min="1"
-                step="1"
-                className="text-lg"
-                disabled={gameState === "playing" || gameState === "gameOver"}
-              />
+        <CardContent className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6">
+          {/* Left Column: Controls */}
+          <div className="lg:col-span-1 space-y-6 bg-gray-900 p-4 rounded-lg border border-gray-700">
+            <div className="flex justify-center gap-2 mb-4">
+              <Button variant="secondary" className="flex-1" disabled>Manual</Button>
+              <Button variant="outline" className="flex-1" disabled>Auto</Button>
             </div>
 
-            <div className="grid gap-2">
-              <Label>Number of Mines ({numberOfMines[0]})</Label>
-              <Slider
-                min={1}
-                max={GRID_SIZE - 1}
-                step={1}
-                value={numberOfMines}
-                onValueChange={setNumberOfMines}
-                className="w-full"
-                disabled={gameState === "playing" || gameState === "gameOver"}
-              />
+            {/* Bet Amount */}
+            <div className="space-y-2">
+              <Label htmlFor="bet-amount" className="text-gray-300">Bet Amount</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="bet-amount"
+                  type="number"
+                  value={betAmount.toFixed(2)}
+                  onChange={(e) => handleBetAmountChange(parseFloat(e.target.value) || 0)}
+                  min="1"
+                  step="0.01"
+                  className="text-lg text-center bg-gray-700 border-gray-600 text-white flex-grow"
+                  disabled={gameState !== "betting"}
+                />
+                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("half")} disabled={gameState !== "betting"}>1/2</Button>
+                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("double")} disabled={gameState !== "betting"}>2x</Button>
+                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("max")} disabled={gameState !== "betting" || !user}>Max</Button>
+              </div>
+            </div>
+
+            {/* Mines / Gems */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-gray-300">Mines</Label>
+                <div className="flex items-center gap-2 bg-gray-700 p-2 rounded-md">
+                  <Bomb className="h-5 w-5 text-red-500" />
+                  <Input
+                    type="number"
+                    value={numberOfMines[0]}
+                    onChange={(e) => setNumberOfMines([parseFloat(e.target.value) || 1])}
+                    min="1"
+                    max={GRID_SIZE - 1}
+                    step="1"
+                    className="text-lg text-center bg-transparent border-none text-white"
+                    disabled={gameState !== "betting"}
+                  />
+                </div>
+                <Slider
+                  min={1}
+                  max={GRID_SIZE - 1}
+                  step={1}
+                  value={numberOfMines}
+                  onValueChange={setNumberOfMines}
+                  className="w-full"
+                  disabled={gameState !== "betting"}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-gray-300">Gems</Label>
+                <div className="flex items-center gap-2 bg-gray-700 p-2 rounded-md">
+                  <Gem className="h-5 w-5 text-green-500" />
+                  <span className="text-lg font-bold text-white flex-grow text-center">
+                    {GRID_SIZE - numberOfMines[0]}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Total Profit */}
+            <div className="space-y-2">
+              <Label className="text-gray-300">Total profit ({currentMultiplier.toFixed(2)}x)</Label>
+              <div className="flex items-center gap-2 bg-gray-700 p-2 rounded-md">
+                <DollarSign className="h-5 w-5 text-green-500" />
+                <span className="text-lg font-bold text-white flex-grow text-center">
+                  {potentialWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $FUN
+                </span>
+              </div>
             </div>
 
             {gameState === "betting" && (
-              <Button onClick={handleStartGame} className="w-full text-lg py-6" disabled={!user}>
+              <Button onClick={handleStartGame} className="w-full text-lg py-6 bg-green-600 hover:bg-green-700 text-white" disabled={!user}>
                 <Play className="mr-2 h-5 w-5" /> Start Game
               </Button>
             )}
             {gameState === "playing" && (
-              <Button onClick={handleCashOut} className="w-full text-lg py-6 bg-green-600 hover:bg-green-700" disabled={cellsClickedCount === 0}>
-                <DollarSign className="mr-2 h-5 w-5" /> Cash Out ({currentWinnings.toLocaleString()} $FUN)
-              </Button>
+              <>
+                <Button onClick={handlePickRandomTile} className="w-full text-lg py-6 bg-gray-600 hover:bg-gray-500 text-white">
+                  <Sparkles className="mr-2 h-5 w-5" /> Pick random tile
+                </Button>
+                <Button onClick={handleCashOut} className="w-full text-lg py-6 bg-green-500 hover:bg-green-600 text-white">
+                  <DollarSign className="mr-2 h-5 w-5" /> Cashout ({potentialWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $FUN)
+                </Button>
+              </>
             )}
             {!user && <p className="text-center text-sm text-red-500">Login to play</p>}
-
-            <Separator />
-
-            <div className="space-y-2">
-              <h3 className="text-xl font-semibold flex items-center gap-2">
-                <History className="h-5 w-5" /> Recent Games
-              </h3>
-              <ScrollArea className="h-48 w-full rounded-md border p-4">
-                {gameResults.length === 0 ? (
-                  <p className="text-center text-muted-foreground">No recent games.</p>
-                ) : (
-                  <div className="space-y-2">
-                    {gameResults.map((result, index) => (
-                      <div
-                        key={index}
-                        className={`flex justify-between items-center text-sm ${
-                          result.outcome === "cashed_out" ? "text-green-500" : "text-red-500"
-                        }`}
-                      >
-                        <span>
-                          {result.timestamp} - Bet: {result.betAmount.toLocaleString()} $FUN, Mines: {result.mines}
-                        </span>
-                        <span className="font-bold">
-                          {result.outcome === "cashed_out" ? `+${result.winnings.toLocaleString()}` : `-${result.betAmount.toLocaleString()}`} $FUN
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </ScrollArea>
-            </div>
           </div>
 
-          {/* Game Grid */}
-          <div className="lg:col-span-2 flex flex-col items-center justify-center">
+          {/* Right Column: Game Grid */}
+          <div className="lg:col-span-2 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner">
             <div className="grid grid-cols-5 gap-2 p-4 bg-gray-800 rounded-lg shadow-inner">
               {grid.map((cell) => (
                 <Button
                   key={cell.id}
                   className={cn(
-                    "w-16 h-16 md:w-20 md:h-20 lg:w-24 lg:h-24 flex items-center justify-center text-2xl font-bold rounded-md transition-all duration-100",
+                    "w-20 h-20 md:w-24 md:h-24 lg:w-28 lg:h-28 flex items-center justify-center text-2xl font-bold rounded-md transition-all duration-100",
                     "bg-gray-700 hover:bg-gray-600 text-white",
                     cell.isClicked && !cell.hasMine && "bg-green-500 hover:bg-green-500 text-white",
                     cell.isClicked && cell.hasMine && "bg-red-500 hover:bg-red-500 text-white",
-                    gameState === "gameOver" && cell.hasMine && !cell.isClicked && "bg-red-800 text-white opacity-70", // Show unclicked mines at game over
+                    gameState === "gameOver" && cell.hasMine && !cell.isClicked && "bg-red-800 text-white opacity-70",
                     gameState === "playing" && cell.isClicked && "cursor-not-allowed",
                     gameState === "playing" && !cell.isClicked && "cursor-pointer"
                   )}
@@ -327,12 +382,12 @@ const MinesGame = () => {
                 >
                   {cell.isRevealed ? (
                     cell.hasMine ? (
-                      <Bomb className="h-8 w-8" />
+                      <Bomb className="h-10 w-10" />
                     ) : (
-                      <Gem className="h-8 w-8" />
+                      <Gem className="h-10 w-10" />
                     )
                   ) : (
-                    <span className="text-gray-400">?</span>
+                    <span className="text-gray-400"></span> // Empty for unrevealed
                   )}
                 </Button>
               ))}
@@ -346,7 +401,7 @@ const MinesGame = () => {
                   Current Multiplier: {currentMultiplier.toFixed(2)}x
                 </p>
                 <p className="text-3xl font-extrabold text-green-500">
-                  Potential Winnings: {currentWinnings.toLocaleString()} $FUN
+                  Potential Winnings: {potentialWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $FUN
                 </p>
               </div>
             )}
