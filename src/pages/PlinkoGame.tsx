@@ -135,7 +135,7 @@ const PlinkoGame = () => {
     const verticalSpacing = boardHeight / (numRows + 1);
     const pegToPegSpacing = boardWidth / (numRows + 1); 
 
-    const newPegPositions: Array<Array<{ x: number; y: number }>> = [];
+    const newPegPositions: Array<Array<{ x: number; y: number }> = [];
 
     for (let i = 0; i < numRows; i++) { 
       const pegsInCurrentRow = i + 1;
@@ -189,6 +189,7 @@ const PlinkoGame = () => {
 
   const handleQuickBet = (value: number) => {
       setBetAmount(value);
+      playSound("click"); // Play sound on quick bet
   };
 
   const handleBetAmountModifier = (modifier: "half" | "double" | "up" | "down") => {
@@ -200,6 +201,7 @@ const PlinkoGame = () => {
       if (modifier === "down") newAmount = Math.max(1, prev - 1);
       return newAmount;
     });
+    playSound("click"); // Play sound on bet amount modification
   };
 
   const addGameResult = (multiplier: number, totalWinnings: number, totalBet: number) => {
@@ -489,7 +491,7 @@ const PlinkoGame = () => {
               <div className="flex items-center gap-2">
                 <Button 
                     variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" 
-                    onClick={() => setChipsToDropNextClick(Math.max(1, chipsToDropNextClick - 1))} 
+                    onClick={() => { setChipsToDropNextClick(Math.max(1, chipsToDropNextClick - 1)); playSound("click"); }} 
                 >- 1</Button>
                 <Input
                   type="number"
@@ -502,11 +504,11 @@ const PlinkoGame = () => {
                 />
                 <Button 
                     variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" 
-                    onClick={() => setChipsToDropNextClick(Math.min(5, chipsToDropNextClick + 1))} 
+                    onClick={() => { setChipsToDropNextClick(Math.min(5, chipsToDropNextClick + 1)); playSound("click"); }} 
                 >+ 1</Button>
                 <Button 
                     variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white flex-1" 
-                    onClick={() => setChipsToDropNextClick(5)} 
+                    onClick={() => { setChipsToDropNextClick(5); playSound("click"); }} 
                 >Max (5)</Button>
               </div>
             </div>
@@ -518,21 +520,21 @@ const PlinkoGame = () => {
                 <Button
                   variant={risk === "low" ? "default" : "outline"}
                   className={cn("flex-1", risk === "low" ? "bg-green-600 hover:bg-green-700" : "bg-gray-600 hover:bg-gray-500 text-white")}
-                  onClick={() => setRisk("low")}
+                  onClick={() => { setRisk("low"); playSound("click"); }}
                 >
                   Low
                 </Button>
                 <Button
                   variant={risk === "medium" ? "default" : "outline"}
                   className={cn("flex-1", risk === "medium" ? "bg-yellow-600 hover:bg-yellow-700" : "bg-gray-600 hover:bg-gray-500 text-white")}
-                  onClick={() => setRisk("medium")}
+                  onClick={() => { setRisk("medium"); playSound("click"); }}
                 >
                   Medium
                 </Button>
                 <Button
                   variant={risk === "high" ? "default" : "outline"}
                   className={cn("flex-1", risk === "high" ? "bg-red-600 hover:bg-red-700" : "bg-gray-600 hover:bg-gray-500 text-white")}
-                  onClick={() => setRisk("high")}
+                  onClick={() => { setRisk("high"); playSound("click"); }}
                 >
                   High
                 </Button>
@@ -547,14 +549,14 @@ const PlinkoGame = () => {
                 max={12} // CAPPED AT 12 ROWS
                 step={1}
                 value={rows}
-                onValueChange={setRows}
+                onValueChange={(value) => { setRows(value); playSound("click"); }}
                 className="w-full"
               />
             </div>
 
             {/* Bet Button */}
             <Button 
-                onClick={handleDrop} 
+                onClick={() => { handleDrop(); playSound("click"); }} 
                 className="w-full text-lg py-6 bg-green-600 hover:bg-green-700 text-white" 
                 disabled={!user} 
             >

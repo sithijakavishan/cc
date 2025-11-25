@@ -113,6 +113,7 @@ const MinesGame = () => {
       if (modifier === "max") newAmount = user.balance;
       return parseFloat(newAmount.toFixed(2));
     });
+    playSound("click"); // Play sound on bet amount modification
   };
 
   const handleStartGame = () => {
@@ -299,7 +300,7 @@ const MinesGame = () => {
                 />
                 <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("half")} disabled={gameState !== "betting"}>1/2</Button>
                 <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("double")} disabled={gameState !== "betting"}>2x</Button>
-                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => user && setBetAmount(user.balance)} disabled={gameState !== "betting" || !user}>Max</Button>
+                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => user && handleBetAmountModifier("max")} disabled={gameState !== "betting" || !user}>Max</Button>
               </div>
             </div>
 
@@ -325,7 +326,7 @@ const MinesGame = () => {
                   max={GRID_SIZE - 1}
                   step={1}
                   value={numberOfMines}
-                  onValueChange={setNumberOfMines}
+                  onValueChange={(value) => { setNumberOfMines(value); playSound("click"); }}
                   className="w-full"
                   disabled={gameState !== "betting"}
                 />
@@ -353,16 +354,16 @@ const MinesGame = () => {
             </div>
 
             {gameState === "betting" && (
-              <Button onClick={handleStartGame} className="w-full text-lg py-6 bg-green-600 hover:bg-green-700 text-white" disabled={!user}>
+              <Button onClick={() => { handleStartGame(); playSound("click"); }} className="w-full text-lg py-6 bg-green-600 hover:bg-green-700 text-white" disabled={!user}>
                 <Play className="mr-2 h-5 w-5" /> Start Game
               </Button>
             )}
             {gameState === "playing" && (
               <>
-                <Button onClick={handlePickRandomTile} className="w-full text-lg py-6 bg-gray-600 hover:bg-gray-500 text-white">
+                <Button onClick={() => { handlePickRandomTile(); playSound("click"); }} className="w-full text-lg py-6 bg-gray-600 hover:bg-gray-500 text-white">
                   <Sparkles className="mr-2 h-5 w-5" /> Pick random tile
                 </Button>
-                <Button onClick={handleCashOut} className="w-full text-lg py-6 bg-green-500 hover:bg-green-600 text-white">
+                <Button onClick={() => { handleCashOut(); playSound("click"); }} className="w-full text-lg py-6 bg-green-500 hover:bg-green-600 text-white">
                   <DollarSign className="mr-2 h-5 w-5" /> Cashout ({potentialWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $FUN)
                 </Button>
               </>

@@ -439,23 +439,23 @@ const BlackjackGame = () => {
                 disabled={gameState !== "betting"}
               />
               <div className="flex gap-2 mt-2">
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => setBetAmount(Math.max(1, Math.floor(betAmount / 2)))} disabled={gameState !== "betting"}>1/2</Button>
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => setBetAmount(betAmount * 2)} disabled={gameState !== "betting"}>2x</Button>
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => user && setBetAmount(user.balance)} disabled={gameState !== "betting" || !user}>Max</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { setBetAmount(Math.max(1, Math.floor(betAmount / 2))); playSound("click"); }} disabled={gameState !== "betting"}>1/2</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { setBetAmount(betAmount * 2); playSound("click"); }} disabled={gameState !== "betting"}>2x</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { user && setBetAmount(user.balance); playSound("click"); }} disabled={gameState !== "betting" || !user}>Max</Button>
               </div>
             </div>
             <div className="flex gap-2 w-full md:w-auto mt-4 md:mt-0">
               {gameState === "betting" && (
-                <Button onClick={dealInitialCards} className="flex-1 text-lg py-6 bg-green-600 hover:bg-green-700 text-white" disabled={!user}>
+                <Button onClick={() => { dealInitialCards(); playSound("click"); }} className="flex-1 text-lg py-6 bg-green-600 hover:bg-green-700 text-white" disabled={!user}>
                   Deal
                 </Button>
               )}
               {gameState === "playerTurn" && (
                 <>
-                  <Button onClick={hit} className="flex-1 text-lg py-6 bg-blue-600 hover:bg-blue-700 text-white">
+                  <Button onClick={() => { hit(); playSound("click"); }} className="flex-1 text-lg py-6 bg-blue-600 hover:bg-blue-700 text-white">
                     <Hand className="mr-2 h-5 w-5" /> Hit
                   </Button>
-                  <Button onClick={stand} className="flex-1 text-lg py-6 bg-purple-600 hover:bg-purple-700 text-white">
+                  <Button onClick={() => { stand(); playSound("click"); }} className="flex-1 text-lg py-6 bg-purple-600 hover:bg-purple-700 text-white">
                     <XCircle className="mr-2 h-5 w-5" /> Stand
                   </Button>
                   {/* Placeholder for Double and Split */}

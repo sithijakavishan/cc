@@ -417,16 +417,16 @@ const BaccaratGame = () => {
                 disabled={gameState !== "betting"}
               />
               <div className="flex gap-2 mt-2">
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => setBetAmount(Math.max(1, Math.floor(betAmount / 2)))} disabled={gameState !== "betting"}>1/2</Button>
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => setBetAmount(betAmount * 2)} disabled={gameState !== "betting"}>2x</Button>
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => user && setBetAmount(user.balance)} disabled={gameState !== "betting" || !user}>Max</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { setBetAmount(Math.max(1, Math.floor(betAmount / 2))); playSound("click"); }} disabled={gameState !== "betting"}>1/2</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { setBetAmount(betAmount * 2); playSound("click"); }} disabled={gameState !== "betting"}>2x</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { user && setBetAmount(user.balance); playSound("click"); }} disabled={gameState !== "betting" || !user}>Max</Button>
               </div>
             </div>
             <div className="flex gap-2 w-full md:w-auto mt-4 md:mt-0">
               <Button
                 variant={betOn === "player" ? "default" : "outline"}
                 className={cn("flex-1 text-lg py-6", betOn === "player" ? "bg-blue-600 hover:bg-blue-700 text-white" : "bg-gray-600 hover:bg-gray-500 text-white")}
-                onClick={() => setBetOn("player")}
+                onClick={() => { setBetOn("player"); playSound("click"); }}
                 disabled={gameState !== "betting"}
               >
                 Player (1:1)
@@ -434,7 +434,7 @@ const BaccaratGame = () => {
               <Button
                 variant={betOn === "banker" ? "default" : "outline"}
                 className={cn("flex-1 text-lg py-6", betOn === "banker" ? "bg-red-600 hover:bg-red-700 text-white" : "bg-gray-600 hover:bg-gray-500 text-white")}
-                onClick={() => setBetOn("banker")}
+                onClick={() => { setBetOn("banker"); playSound("click"); }}
                 disabled={gameState !== "betting"}
               >
                 Banker (0.95:1)
@@ -442,7 +442,7 @@ const BaccaratGame = () => {
               <Button
                 variant={betOn === "tie" ? "default" : "outline"}
                 className={cn("flex-1 text-lg py-6", betOn === "tie" ? "bg-green-600 hover:bg-green-700 text-white" : "bg-gray-600 hover:bg-gray-500 text-white")}
-                onClick={() => setBetOn("tie")}
+                onClick={() => { setBetOn("tie"); playSound("click"); }}
                 disabled={gameState !== "betting"}
               >
                 Tie (8:1)
@@ -450,7 +450,7 @@ const BaccaratGame = () => {
             </div>
             <div className="flex gap-2 w-full md:w-auto">
               {gameState === "betting" && (
-                <Button onClick={dealCards} className="flex-1 text-lg py-6 bg-purple-600 hover:bg-purple-700 text-white" disabled={!user}>
+                <Button onClick={() => { dealCards(); playSound("click"); }} className="flex-1 text-lg py-6 bg-purple-600 hover:bg-purple-700 text-white" disabled={!user}>
                   Deal
                 </Button>
               )}
