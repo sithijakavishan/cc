@@ -57,7 +57,7 @@ const getMultipliers = (rows: number, risk: RiskLevel): number[] => {
     }
   } else { // high risk
     switch (rows) {
-      case 8: baseMultipliers = [0, 0.1, 0.2, 0.5, 1, 0.5, 0.2, 0.1, 0]; break; // Example: 0 for very low chance
+      case 8: baseMultipliers = [0, 0.1, 0.2, 0.5, 1, 0.5, 0.2, 0.1, 0]; break; 
       case 9: baseMultipliers = [0, 0.1, 0.2, 0.5, 1, 1.5, 1, 0.5, 0.2, 0.1, 0]; break;
       case 10: baseMultipliers = [0, 0.1, 0.2, 0.5, 1, 1.5, 2, 1.5, 1, 0.5, 0.2, 0.1, 0]; break;
       case 11: baseMultipliers = [0, 0.1, 0.2, 0.5, 1, 1.5, 2, 2.5, 2, 1.5, 1, 0.5, 0.2, 0.1, 0]; break;
@@ -70,7 +70,6 @@ const getMultipliers = (rows: number, risk: RiskLevel): number[] => {
     }
   }
 
-  // If the array length doesn't match numSlots, use a default array of 1x multipliers
   if (baseMultipliers.length !== numSlots) {
     console.warn(`Multiplier array for ${rows} rows and ${risk} risk has incorrect length. Expected ${numSlots}, got ${baseMultipliers.length}. Using default 1x multipliers.`);
     return Array(numSlots).fill(1);
@@ -94,6 +93,7 @@ const PlinkoGame = () => {
   const animationFrameId = useRef<number | null>(null);
   const currentMultipliers = getMultipliers(rows[0], risk);
 
+  // Peg positions will be an array of arrays: pegPositions[row_index][peg_index_in_row]
   const [pegPositions, setPegPositions] = useState<Array<Array<{ x: number; y: number }>>>([]);
 
   const calculatePegPositions = useCallback(() => {
@@ -103,7 +103,6 @@ const PlinkoGame = () => {
 
     const boardWidth = boardElement.offsetWidth;
     const boardHeight = boardElement.offsetHeight;
-    const pegDiameter = 8; // px
     const paddingX = 8; // Tailwind p-2 is 0.5rem = 8px
 
     const effectiveBoardWidth = boardWidth - 2 * paddingX;
@@ -113,21 +112,30 @@ const PlinkoGame = () => {
 
     // Horizontal spacing: This is the distance between the centers of adjacent pegs in a row
     // It's also the width of a "slot" at the bottom.
-    const horizontalSpacing = effectiveBoardWidth / (numRows + 1); // Use effective width
+    const horizontalSpacing = effectiveBoardWidth / (numRows); // The horizontal spacing for a row of N pegs is W / (N-1)
+    
+    // We want the width of the slots at the bottom (N+1 slots) to be effectiveBoardWidth / (numRows + 1)
+    const slotWidth = effectiveBoardWidth / (numRows + 1); 
 
     const newPegPositions: Array<Array<{ x: number; y: number }>> = [];
+
+    // The gap between peg centers (horizontal spacing) is the slot width.
+    const pegToPegSpacing = slotWidth;
+
 
     for (let i = 0; i < numRows; i++) { // i is the row index (0 to numRows-1)
       const pegsInCurrentRow = i + 1;
       const rowPegs: Array<{ x: number; y: number }> = [];
 
       // Calculate the starting X for the first peg in the row to center the row of pegs within the effective width
-      const rowStartX = paddingX + effectiveBoardWidth / 2 - (pegsInCurrentRow - 1) * horizontalSpacing / 2;
+      // The total width of the peg line is (pegsInCurrentRow - 1) * pegToPegSpacing
+      const rowStartX = (boardWidth / 2) - (pegsInCurrentRow - 1) * pegToPegSpacing / 2;
 
       for (let j = 0; j < pegsInCurrentRow; j++) { // j is the peg index within the row (0 to i)
+        // x: Center of the board element + offset
         rowPegs.push({
-          x: rowStartX + j * horizontalSpacing,
-          y: (i + 1) * verticalSpacing // Center of the peg vertically, starting from 1st vertical section
+          x: rowStartX + j * pegToPegSpacing,
+          y: (i + 1) * verticalSpacing // Center of the peg vertically
         });
       }
       newPegPositions.push(rowPegs);
@@ -158,8 +166,12 @@ const PlinkoGame = () => {
   }, []);
 
   useEffect(() => {
+    // Re-calculate peg positions and re-initialize if rows or risk changes
+    if (boardRef.current) {
+        calculatePegPositions();
+    }
     initializeGame();
-  }, [initializeGame, rows[0], risk]); // Re-initialize if rows or risk changes
+  }, [initializeGame, rows[0], risk, calculatePegPositions]); 
 
   const handleBetAmountChange = (value: number) => {
     if (gameState === "betting") {
@@ -217,107 +229,127 @@ const PlinkoGame = () => {
     setFinalMultiplier(null);
     setFinalMultiplierIndex(null);
 
-    if (!boardRef.current || pegPositions.length === 0) return;
+    if (!boardRef.current || pegPositions.length === 0) {
+        toast.error("Board not initialized. Try adjusting rows/risk.");
+        return;
+    }
 
-    // Clear any existing animation frame
     if (animationFrameId.current) {
       cancelAnimationFrame(animationFrameId.current);
     }
 
     const numRows = rows[0];
-    const boardWidth = boardRef.current.offsetWidth;
     const boardHeight = boardRef.current.offsetHeight;
-    const chipDiameter = 20; // px
-    const paddingX = 8; // Tailwind p-2 is 0.5rem = 8px
+    const boardWidth = boardRef.current.offsetWidth;
+    const verticalSpacing = boardHeight / (numRows + 1);
 
-    const effectiveBoardWidth = boardWidth - 2 * paddingX;
+    // --- FIXED Core Plinko/Galton Board Logic ---
 
-    // Define vertical and horizontal spacing for the grid of pegs/slots
-    const verticalSpacing = boardHeight / (numRows + 1); // Vertical space per row/slot
-    const horizontalSlotWidth = effectiveBoardWidth / (numRows + 1); // Use effective width
-
-    // Path points: Start at top center, then each peg it hits, then final slot center
-    const pathPoints: Array<{ x: number; y: number }> = [];
-
-    // 1. Starting point (above first row of pegs)
-    pathPoints.push({ x: paddingX + effectiveBoardWidth / 2, y: verticalSpacing / 2 }); // Center of the top "drop zone" within effective width
-
-    // 2. Points for each peg hit
-    let rightBouncesCount = 0; // This will be the finalSlotIndex
-    let currentRightBouncesForPath = 0; // Tracks R for path visualization
+    // 1. Determine the FINAL slot index (R - number of right bounces)
+    let finalSlotIndex = 0;
     const bounceDecisions: boolean[] = []; // true for right, false for left
 
-    for (let i = 0; i < numRows; i++) { // For each row of pegs (0 to numRows-1)
-      const moveRight = Math.random() < 0.5;
-      bounceDecisions.push(moveRight);
-      if (moveRight) {
-        rightBouncesCount++;
-        currentRightBouncesForPath++;
-      }
+    for (let i = 0; i < numRows; i++) {
+        const moveRight = Math.random() < 0.5; // 50% chance for L/R bounce
+        bounceDecisions.push(moveRight);
+        if (moveRight) {
+            finalSlotIndex++; // R increases
+        }
+    }
+    
+    // finalSlotIndex is R (number of right bounces, 0 to numRows)
 
-      // Calculate the x position for the center of the "slot" at this row
-      // The offset from center is (R_i - L_i) / 2 * horizontalSlotWidth
-      // R_i = currentRightBouncesForPath
-      // L_i = (i + 1) - currentRightBouncesForPath
-      // R_i - L_i = currentRightBouncesForPath - ((i + 1) - currentRightBouncesForPath)
-      //           = 2 * currentRightBouncesForPath - (i + 1)
-      const xPos = paddingX + effectiveBoardWidth / 2 + ( (2 * currentRightBouncesForPath) - (i + 1) ) / 2 * horizontalSlotWidth;
-      const yPos = (i + 1) * verticalSpacing; // Center of the peg row vertically
-      pathPoints.push({ x: xPos, y: yPos });
+    // 2. Calculate the path points using the determined bounce sequence and pre-calculated peg coordinates
+
+    const pathPoints: Array<{ x: number; y: number }> = [];
+
+    // A. Starting point (top center of the board)
+    pathPoints.push({ 
+        x: boardWidth / 2, // Center of the board element
+        y: verticalSpacing / 2 
+    }); 
+
+    let currentRightBounces = 0;
+    for (let i = 0; i < numRows; i++) { // For each row of pegs (i=0 to numRows-1)
+        const moveRight = bounceDecisions[i];
+        
+        // The chip hits a peg in row i+1 (which is pegPositions[i])
+        // The index of the peg to hit is the current total number of right bounces (R)
+        const pegRowIndex = i; // pegPositions index
+        const pegIndexInRow = currentRightBounces; // j index within the peg row (0 to i)
+
+        // Ensure peg position exists before adding to path
+        if (pegPositions[pegRowIndex] && pegPositions[pegRowIndex][pegIndexInRow]) {
+            // Add the position of the peg *just hit*
+            pathPoints.push(pegPositions[pegRowIndex][pegIndexInRow]);
+        } else {
+            // Should not happen if calculatePegPositions is correct, but safe check
+             console.error(`Error: Peg position for row ${pegRowIndex} index ${pegIndexInRow} is missing.`);
+             // Stop animation/path generation if critical error
+             return;
+        }
+
+        // Increment R for the *next* row
+        if (moveRight) {
+            currentRightBounces++;
+        }
     }
 
-    const finalSlotIndex = rightBouncesCount; // This is R
-
-    // 3. Final landing point (center of the final multiplier slot)
-    const finalXPos = paddingX + effectiveBoardWidth / 2 + ( (2 * rightBouncesCount) - numRows ) / 2 * horizontalSlotWidth;
+    // B. Final landing point (center of the final multiplier slot)
+    // The X position is determined by the last peg's X.
+    const lastPegPos = pathPoints[pathPoints.length - 1];
+    const finalXPos = lastPegPos.x;
     const finalYPos = boardHeight - verticalSpacing / 2; // Land in the middle of the bottom slot area
     pathPoints.push({ x: finalXPos, y: finalYPos });
-
-
+    
+    
     let currentPathIndex = 0;
     let segmentStartTime: DOMHighResTimeStamp | null = null;
-    const animationDurationPerSegment = 150; // ms for chip to move between path points
+    const animationDurationPerSegment = 100; // ms for chip to move between path points (Faster for better feel)
 
     const animateChipPath = (timestamp: DOMHighResTimeStamp) => {
-      if (!segmentStartTime) segmentStartTime = timestamp;
-      const elapsed = timestamp - segmentStartTime;
+        if (!segmentStartTime) segmentStartTime = timestamp;
+        const elapsed = timestamp - segmentStartTime;
 
-      const targetIndex = Math.min(pathPoints.length - 1, Math.floor(elapsed / animationDurationPerSegment));
+        // Calculate progress within the current segment
+        const segmentProgress = elapsed / animationDurationPerSegment;
 
-      if (targetIndex > currentPathIndex) {
-        currentPathIndex = targetIndex;
-        segmentStartTime = timestamp; // Reset start time for next segment
-      }
+        if (currentPathIndex < pathPoints.length - 1) {
+            const startPoint = pathPoints[currentPathIndex];
+            const endPoint = pathPoints[currentPathIndex + 1];
 
-      if (currentPathIndex < pathPoints.length - 1) {
-        // Interpolate between current point and next point
-        const startPoint = pathPoints[currentPathIndex];
-        const endPoint = pathPoints[currentPathIndex + 1];
-        const segmentProgress = (elapsed - (currentPathIndex * animationDurationPerSegment)) / animationDurationPerSegment;
+            if (segmentProgress < 1) {
+                // Interpolate
+                const interpolatedX = startPoint.x + (endPoint.x - startPoint.x) * segmentProgress;
+                const interpolatedY = startPoint.y + (endPoint.y - startPoint.y) * segmentProgress;
+                setChipPosition({ x: interpolatedX, y: interpolatedY });
+            } else {
+                // Segment finished, move to next point
+                currentPathIndex++;
+                segmentStartTime = timestamp;
+                setChipPosition(endPoint); // Snap to the peg's center before starting next segment
+            }
+            
+            animationFrameId.current = requestAnimationFrame(animateChipPath);
+        } else {
+            // Animation finished, chip landed
+            setChipPosition(pathPoints[pathPoints.length - 1]); // Ensure final position is exact
 
-        const interpolatedX = startPoint.x + (endPoint.x - startPoint.x) * segmentProgress;
-        const interpolatedY = startPoint.y + (endPoint.y - startPoint.y) * segmentProgress;
+            const landedMultiplier = currentMultipliers[finalSlotIndex];
+            const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
+            const totalWinnings = betAmount * landedMultiplier * houseEdgeFactor;
 
-        setChipPosition({ x: interpolatedX, y: interpolatedY });
-        animationFrameId.current = requestAnimationFrame(animateChipPath);
-      } else {
-        // Animation finished, chip landed
-        setChipPosition(pathPoints[pathPoints.length - 1]); // Ensure final position is exact
-
-        const landedMultiplier = currentMultipliers[finalSlotIndex];
-        const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
-        const winnings = betAmount * landedMultiplier * houseEdgeFactor;
-
-        updateBalance(winnings);
-        setFinalMultiplier(landedMultiplier);
-        setFinalMultiplierIndex(finalSlotIndex);
-        setGameState("gameOver");
-        const messageText = `Landed on ${landedMultiplier.toFixed(2)}x! You ${winnings >= betAmount ? "won" : "lost"} ${Math.abs(winnings - betAmount).toLocaleString()} $FUN.`;
-        setMessage(messageText);
-        toast.success(`You ${winnings >= betAmount ? "won" : "lost"} ${Math.abs(winnings - betAmount).toLocaleString()} $FUN!`);
-        addGameResult(landedMultiplier, winnings);
-        animationFrameId.current = null;
-      }
+            updateBalance(totalWinnings);
+            setFinalMultiplier(landedMultiplier);
+            setFinalMultiplierIndex(finalSlotIndex);
+            setGameState("gameOver");
+            const netWinnings = totalWinnings - betAmount;
+            const messageText = `Landed on ${landedMultiplier.toFixed(2)}x! You ${netWinnings >= 0 ? "won" : "lost"} ${Math.abs(netWinnings).toLocaleString()} $FUN.`;
+            setMessage(messageText);
+            toast.success(`You ${netWinnings >= 0 ? "won" : "lost"} ${Math.abs(netWinnings).toLocaleString()} $FUN!`);
+            addGameResult(landedMultiplier, totalWinnings);
+            animationFrameId.current = null;
+        }
     };
 
     animationFrameId.current = requestAnimationFrame(animateChipPath);
@@ -330,7 +362,7 @@ const PlinkoGame = () => {
     return pegPositions.flat().map((pos, index) => (
       <div
         key={`peg-${index}`}
-        className="absolute w-2 h-2 bg-gray-400 rounded-full"
+        className="absolute w-2 h-2 bg-gray-400 rounded-full z-10" // Increased z-index
         style={{
           left: `${pos.x - pegDiameter / 2}px`,
           top: `${pos.y - pegDiameter / 2}px`,
@@ -487,7 +519,7 @@ const PlinkoGame = () => {
               {/* Chip */}
               {chipPosition && (
                 <div
-                  className="absolute w-5 h-5 bg-white rounded-full shadow-lg transition-transform duration-75 ease-linear"
+                  className="absolute w-5 h-5 bg-white rounded-full shadow-lg transition-transform duration-75 ease-linear z-20"
                   style={{
                     left: chipPosition.x,
                     top: chipPosition.y,
