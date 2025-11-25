@@ -95,7 +95,7 @@ const BlackjackGame = () => {
   const [playerHand, setPlayerHand] = useState<GameCard[]>([]);
   const [dealerHand, setDealerHand] = useState<GameCard[]>([]);
   const [betAmount, setBetAmount] = useState<number>(10);
-  const [gameState, setGameState] = useState<"betting" | "playerTurn" | "dealerTurn" | "gameOver">(
+  const [gameState, setGameState] = useState<"betting" | "dealing" | "playerTurn" | "dealerTurn" | "gameOver">(
     "betting"
   );
   const [gameResults, setGameResults] = useState<GameResult[]>([]);
@@ -143,6 +143,59 @@ const BlackjackGame = () => {
     };
     setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
   }, [betAmount, globalSettings.globalHouseEdge, updateBalance]);
+
+  // Moved resolveGame before dealerTurn
+  const resolveGame = useCallback((finalDealerHand: GameCard[]) => {
+    const playerValue = calculateHandValue(playerHand);
+    const dealerValue = calculateHandValue(finalDealerHand);
+
+    let outcome: "win" | "lose" | "push";
+    let basePayout = 0;
+
+    if (playerValue > 21) {
+      outcome = "lose";
+      setMessage("You busted!");
+    } else if (dealerValue > 21) {
+      outcome = "win";
+      basePayout = betAmount * 2;
+      setMessage("Dealer busted! You win!");
+    } else if (playerValue > dealerValue) {
+      outcome = "win";
+      basePayout = betAmount * 2;
+      setMessage("You win!");
+    } else if (dealerValue > playerValue) {
+      outcome = "lose";
+      setMessage("Dealer wins!");
+    } else {
+      outcome = "push";
+      basePayout = betAmount;
+      setMessage("It's a push!");
+    }
+    endGame(outcome, basePayout);
+  }, [betAmount, playerHand, endGame]);
+
+  const dealerTurn = useCallback(() => {
+    setGameState("dealerTurn");
+    let currentDealerHand = [...dealerHand];
+    let currentDeck = [...deck];
+
+    const playDealer = () => {
+      let dealerValue = calculateHandValue(currentDealerHand);
+      if (dealerValue < 17) {
+        setMessage("Dealer hits...");
+        playSound("hit");
+        setTimeout(() => {
+          currentDealerHand.push(currentDeck.pop()!);
+          setDealerHand([...currentDealerHand]);
+          setDeck([...currentDeck]);
+          playDealer();
+        }, 1500);
+      } else {
+        resolveGame(currentDealerHand);
+      }
+    };
+    playDealer();
+  }, [dealerHand, deck, resolveGame]); // resolveGame is now in scope
 
   const dealInitialCards = () => {
     if (!user) {
@@ -249,58 +302,6 @@ const BlackjackGame = () => {
     setMessage("You stand. Dealer's turn.");
     setTimeout(dealerTurn, 1000);
   };
-
-  const dealerTurn = useCallback(() => {
-    setGameState("dealerTurn");
-    let currentDealerHand = [...dealerHand];
-    let currentDeck = [...deck];
-
-    const playDealer = () => {
-      let dealerValue = calculateHandValue(currentDealerHand);
-      if (dealerValue < 17) {
-        setMessage("Dealer hits...");
-        playSound("hit");
-        setTimeout(() => {
-          currentDealerHand.push(currentDeck.pop()!);
-          setDealerHand([...currentDealerHand]);
-          setDeck([...currentDeck]);
-          playDealer();
-        }, 1500);
-      } else {
-        resolveGame(currentDealerHand);
-      }
-    };
-    playDealer();
-  }, [dealerHand, deck, resolveGame]);
-
-  const resolveGame = useCallback((finalDealerHand: GameCard[]) => {
-    const playerValue = calculateHandValue(playerHand);
-    const dealerValue = calculateHandValue(finalDealerHand);
-
-    let outcome: "win" | "lose" | "push";
-    let basePayout = 0;
-
-    if (playerValue > 21) {
-      outcome = "lose";
-      setMessage("You busted!");
-    } else if (dealerValue > 21) {
-      outcome = "win";
-      basePayout = betAmount * 2;
-      setMessage("Dealer busted! You win!");
-    } else if (playerValue > dealerValue) {
-      outcome = "win";
-      basePayout = betAmount * 2;
-      setMessage("You win!");
-    } else if (dealerValue > playerValue) {
-      outcome = "lose";
-      setMessage("Dealer wins!");
-    } else {
-      outcome = "push";
-      basePayout = betAmount;
-      setMessage("It's a push!");
-    }
-    endGame(outcome, basePayout);
-  }, [betAmount, playerHand, endGame]);
 
   const playerValue = calculateHandValue(playerHand);
   const dealerVisibleValue = dealerHand.length > 0 ? calculateHandValue([dealerHand[0]]) : 0;
