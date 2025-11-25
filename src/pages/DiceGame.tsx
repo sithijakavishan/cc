@@ -23,7 +23,7 @@ interface GameResult {
 }
 
 const DiceGame = () => {
-  const { user, updateBalance } = useAuth();
+  const { user, updateBalance, globalSettings } = useAuth(); // Destructure globalSettings
   const [betAmount, setBetAmount] = useState<number>(10);
   const [targetNumber, setTargetNumber] = useState<number[]>([50]); // Slider value
   const [rollType, setRollType] = useState<"over" | "under">("over");
@@ -42,8 +42,8 @@ const DiceGame = () => {
   const calculatePayoutMultiplier = () => {
     const winChance = calculateWinChance();
     if (winChance === 0) return 0;
-    // Simple inverse relationship for payout, adjusted for house edge (simulated)
-    const houseEdge = 0.02; // 2% simulated house edge
+    // Use globalHouseEdge from settings, convert percentage to decimal
+    const houseEdge = globalSettings.globalHouseEdge / 100; 
     return (1 / winChance) * (1 - houseEdge);
   };
 

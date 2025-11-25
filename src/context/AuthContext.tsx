@@ -18,9 +18,15 @@ interface User {
   status: "active" | "banned"; // Added user status
 }
 
+interface GlobalGameSettings {
+  globalHouseEdge: number; // Percentage, e.g., 2 for 2%
+  // Add other global settings here as needed, e.g., rngOverride, payoutMultipliers
+}
+
 interface AuthContextType {
   user: User | null;
   users: User[]; // Added to manage all users
+  globalSettings: GlobalGameSettings; // New: Global game settings
   login: (email: string, password: string) => void;
   logout: () => void;
   updateBalance: (amount: number) => void; // For the currently logged-in user
@@ -30,16 +36,18 @@ interface AuthContextType {
   deleteUser: (id: string) => boolean;
   adjustUserBalance: (id: string, amount: number, reason: string) => boolean;
   updateUserStatus: (id: string, status: "active" | "banned") => boolean; // New function to update status
+  updateGlobalHouseEdge: (edge: number) => void; // New: Function to update global house edge
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const LOCAL_STORAGE_USERS_KEY = "fun_casino_users";
 const LOCAL_STORAGE_CURRENT_USER_KEY = "fun_casino_current_user";
+const LOCAL_STORAGE_GLOBAL_SETTINGS_KEY = "fun_casino_global_settings"; // New: Key for global settings
 
 const generateUniqueId = () => Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
 
-export const AuthProvider = ({ children }: { ReactNode }) => {
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [users, setUsers] = useState<User[]>(() => {
     const storedUsers = localStorage.getItem(LOCAL_STORAGE_USERS_KEY);
     if (storedUsers) {
@@ -57,6 +65,14 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
     return storedCurrentUser ? JSON.parse(storedCurrentUser) : null;
   });
 
+  const [globalSettings, setGlobalSettings] = useState<GlobalGameSettings>(() => {
+    const storedSettings = localStorage.getItem(LOCAL_STORAGE_GLOBAL_SETTINGS_KEY);
+    if (storedSettings) {
+      return JSON.parse(storedSettings);
+    }
+    return { globalHouseEdge: 2 }; // Default global house edge 2%
+  });
+
   // Persist users to localStorage whenever the users state changes
   useEffect(() => {
     localStorage.setItem(LOCAL_STORAGE_USERS_KEY, JSON.stringify(users));
@@ -70,6 +86,11 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
       localStorage.removeItem(LOCAL_STORAGE_CURRENT_USER_KEY);
     }
   }, [user]);
+
+  // Persist global settings to localStorage whenever the globalSettings state changes
+  useEffect(() => {
+    localStorage.setItem(LOCAL_STORAGE_GLOBAL_SETTINGS_KEY, JSON.stringify(globalSettings));
+  }, [globalSettings]);
 
   const login = useCallback((email: string, password: string) => {
     // In a real app, you'd verify credentials securely.
@@ -202,11 +223,17 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
     return true;
   }, [users, user]);
 
+  const updateGlobalHouseEdge = useCallback((edge: number) => {
+    setGlobalSettings(prevSettings => ({ ...prevSettings, globalHouseEdge: edge }));
+    toast.success(`Global House Edge set to ${edge}%.`);
+  }, []);
+
   return (
     <AuthContext.Provider
       value={{
         user,
         users,
+        globalSettings, // Provide global settings
         login,
         logout,
         updateBalance,
@@ -216,6 +243,7 @@ export const AuthProvider = ({ children }: { ReactNode }) => {
         deleteUser,
         adjustUserBalance,
         updateUserStatus,
+        updateGlobalHouseEdge, // Provide update function
       }}
     >
       {children}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
@@ -18,8 +18,8 @@ import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 
 const AdminSettings = () => {
-  const { users } = useAuth();
-  const [globalHouseEdge, setGlobalHouseEdge] = useState<number[]>([2]); // Default 2%
+  const { users, globalSettings, updateGlobalHouseEdge } = useAuth();
+  const [globalHouseEdge, setGlobalHouseEdge] = useState<number[]>([globalSettings.globalHouseEdge]); // Default 2%
   const [selectedUserForLuck, setSelectedUserForLuck] = useState<string>("");
   const [userLuckModifier, setUserLuckModifier] = useState<number>(0); // -100 to 100
   const [rngOverrideEnabled, setRngOverrideEnabled] = useState<boolean>(false);
@@ -27,6 +27,11 @@ const AdminSettings = () => {
   const [rngOverrideResult, setRngOverrideResult] = useState<string>(""); // e.g., "win", "lose", "blackjack"
   const [payoutMultiplierGame, setPayoutMultiplierGame] = useState<string>("");
   const [payoutMultiplierValue, setPayoutMultiplierValue] = useState<number>(1); // Default 1x
+
+  // Sync local state with global settings on mount or when globalSettings change
+  useEffect(() => {
+    setGlobalHouseEdge([globalSettings.globalHouseEdge]);
+  }, [globalSettings.globalHouseEdge]);
 
   const gameOptions = [
     { value: "blackjack", label: "Blackjack" },
@@ -37,8 +42,7 @@ const AdminSettings = () => {
   ];
 
   const handleApplyGlobalHouseEdge = () => {
-    toast.success(`Simulated Global House Edge set to ${globalHouseEdge[0]}%.`);
-    console.log("Applying Global House Edge:", globalHouseEdge[0]);
+    updateGlobalHouseEdge(globalHouseEdge[0]);
   };
 
   const handleApplyUserLuckModifier = () => {
