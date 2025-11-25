@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
-import { History, ChevronUp, ChevronDown, ArrowRight, ArrowLeft } from "lucide-react"; // Added ArrowRight, ArrowLeft
+import { History, ChevronUp, ChevronDown, RefreshCw } from "lucide-react"; // Removed ArrowRight, ArrowLeft
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -27,7 +27,7 @@ interface GameResult {
 const DiceGame = () => {
   const { user, updateBalance, globalSettings } = useAuth();
   const [betAmount, setBetAmount] = useState<number>(10);
-  const [targetNumber, setTargetNumber] = useState<number[]>([50]);
+  const [targetNumber, setTargetNumber] = useState<number[]>([50]); // Slider for integer target 1-99
   const [rollType, setRollType] = useState<"over" | "under">("over");
   const [lastRoll, setLastRoll] = useState<number | null>(null);
   const [gameResults, setGameResults] = useState<GameResult[]>([]);
@@ -40,8 +40,8 @@ const DiceGame = () => {
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
 
-  // Removed rollIndicatorRef as it's no longer needed for animation
-  // Removed animationFrameId as it's no longer needed for animation
+  const rollIndicatorRef = useRef<HTMLDivElement>(null);
+  const animationFrameId = useRef<number | null>(null);
 
   const initializeGame = useCallback(() => {
     setGameState("betting");
@@ -49,28 +49,43 @@ const DiceGame = () => {
     setLastGameOutcome(null);
     setLastGameMessage("");
     setShowOutcomeDisplay(false);
-    // No animationFrameId to cancel
+    if (animationFrameId.current) {
+      cancelAnimationFrame(animationFrameId.current);
+      animationFrameId.current = null;
+    }
+    // Reset indicator position if it was stuck
+    if (rollIndicatorRef.current) {
+      rollIndicatorRef.current.style.left = `0%`;
+      rollIndicatorRef.current.style.transform = `translateX(-50%)`;
+    }
   }, []);
 
   useEffect(() => {
     initializeGame();
   }, [initializeGame]);
 
-  const calculateWinChance = useCallback(() => {
-    const target = targetNumber[0];
-    if (rollType === "over") {
-      return (100 - target) / 100; // Probability of rolling > target
-    } else {
-      return (target - 1) / 100; // Probability of rolling < target
+  // Calculate Win Chance as a percentage (e.g., 49.5 for 49.5%)
+  const calculateWinChancePercentage = useCallback(() => {
+    const target = targetNumber[0]; // e.g., 50
+    if (rollType === "under") {
+      // Win if roll is < target. E.g., < 50 means 0.00 to 49.99. This is 50 "units" out of 100.
+      return target;
+    } else { // rollType === "over"
+      // Win if roll is > target. E.g., > 50 means 50.01 to 99.99. This is 100 - 50 = 50 "units" out of 100.
+      // If target is 0, roll over 0 means 0.01 to 99.99 (99.99 units).
+      // If target is 99, roll over 99 means 99.01 to 99.99 (0.99 units).
+      return 100 - target;
     }
   }, [targetNumber, rollType]);
 
+  // Calculate Payout Multiplier using the provided formula
   const calculatePayoutMultiplier = useCallback(() => {
-    const winChance = calculateWinChance();
-    if (winChance === 0) return 0;
-    const houseEdge = globalSettings.globalHouseEdge / 100;
-    return (1 / winChance) * (1 - houseEdge);
-  }, [calculateWinChance, globalSettings.globalHouseEdge]);
+    const winChance = calculateWinChancePercentage(); // This is a percentage, e.g., 50
+    if (winChance <= 0.01 || winChance > 99.99) return 0; // Handle boundary cases to prevent division by zero or extremely high payouts
+
+    const houseEdgeFactor = (1 - (globalSettings.globalHouseEdge / 100)); // e.g., 0.99 for 1% house edge
+    return (houseEdgeFactor / (winChance / 100)); // User's formula: (1 - House Edge) / (Win Chance / 100)
+  }, [calculateWinChancePercentage, globalSettings.globalHouseEdge]);
 
   const handleBetAmountChange = (value: number) => {
     if (gameState === "betting") {
@@ -104,11 +119,12 @@ const DiceGame = () => {
       return;
     }
 
-    setGameState("rolling"); // Set to rolling briefly for visual feedback
+    setGameState("rolling");
     updateBalance(-betAmount); // Deduct bet immediately
 
     const target = targetNumber[0];
-    const diceRoll = Math.floor(Math.random() * 100) + 1; // Roll between 1 and 100
+    // Generate a random number between 0.00 and 99.99, to 2 decimal places
+    const diceRoll = parseFloat((Math.random() * 99.99).toFixed(2));
 
     let outcome: "win" | "lose" = "lose";
     let payout = 0;
@@ -119,18 +135,18 @@ const DiceGame = () => {
       const multiplier = calculatePayoutMultiplier();
       payout = betAmount * multiplier;
       updateBalance(payout); // Add total payout (original bet + profit)
-      messageText = `You rolled ${diceRoll} and WON ${payout.toLocaleString()} $FUN!`;
+      messageText = `You rolled ${diceRoll.toFixed(2)} and WON ${payout.toLocaleString()} $FUN!`;
       toast.success(messageText);
     } else if (rollType === "under" && diceRoll < target) {
       outcome = "win";
       const multiplier = calculatePayoutMultiplier();
       payout = betAmount * multiplier;
       updateBalance(payout); // Add total payout (original bet + profit)
-      messageText = `You rolled ${diceRoll} and WON ${payout.toLocaleString()} $FUN!`;
+      messageText = `You rolled ${diceRoll.toFixed(2)} and WON ${payout.toLocaleString()} $FUN!`;
       toast.success(messageText);
     } else {
       // Balance already deducted, no need to update again for loss
-      messageText = `You rolled ${diceRoll} and LOST ${betAmount.toLocaleString()} $FUN.`;
+      messageText = `You rolled ${diceRoll.toFixed(2)} and LOST ${betAmount.toLocaleString()} $FUN.`;
       toast.error(messageText);
     }
 
@@ -145,19 +161,45 @@ const DiceGame = () => {
     };
     setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
 
-    // Simulate a brief "rolling" delay before showing the result
-    setTimeout(() => {
-      setLastRoll(diceRoll);
-      setGameState("gameOver");
-      setLastGameOutcome(outcome);
-      setLastGamePayout(newResult.payout);
-      setLastGameBetAmount(betAmount);
-      setLastGameMessage(messageText);
-      setShowOutcomeDisplay(true);
-    }, 1500); // 1.5 second delay to show the roll and outcome
+    // Animate the roll
+    const animateRoll = (startTime: DOMHighResTimeStamp) => {
+      const duration = 1500; // 1.5 seconds for animation
+      const elapsed = performance.now() - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+
+      if (rollIndicatorRef.current) {
+        // Simulate a random "bouncing" effect during the roll
+        const randomValue = parseFloat((Math.random() * 99.99).toFixed(2));
+        const currentAnimatedValue = progress < 1 ? randomValue : diceRoll;
+        const indicatorPosition = (currentAnimatedValue / 99.99) * 100; // Percentage for CSS left
+
+        rollIndicatorRef.current.style.left = `${indicatorPosition}%`;
+        rollIndicatorRef.current.style.transform = `translateX(-50%)`; // Corrected: always center the indicator
+      }
+
+      if (progress < 1) {
+        animationFrameId.current = requestAnimationFrame(animateRoll);
+      } else {
+        setLastRoll(diceRoll);
+        setGameState("gameOver");
+        setLastGameOutcome(outcome);
+        setLastGamePayout(newResult.payout);
+        setLastGameBetAmount(betAmount);
+        setLastGameMessage(messageText);
+        if (animationFrameId.current) { // Explicitly cancel the animation frame
+          cancelAnimationFrame(animationFrameId.current);
+          animationFrameId.current = null;
+        }
+        setTimeout(() => {
+          setShowOutcomeDisplay(true);
+        }, 1000); // Show outcome display after 1 second
+      }
+    };
+
+    animationFrameId.current = requestAnimationFrame(animateRoll);
   };
 
-  const winChancePercentage = (calculateWinChance() * 100).toFixed(2);
+  const winChancePercentage = calculateWinChancePercentage().toFixed(2);
   const payoutMultiplier = calculatePayoutMultiplier().toFixed(2);
 
   return (
@@ -168,7 +210,7 @@ const DiceGame = () => {
             Dice Roll
           </CardTitle>
           <CardDescription className="text-lg text-muted-foreground">
-            Bet on whether the dice roll will be over or under your target number.
+            Bet on whether a random number between 0.00 and 99.99 will fall above or below your target.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6">
@@ -283,7 +325,7 @@ const DiceGame = () => {
                         }`}
                       >
                         <span>
-                          {result.timestamp} - Rolled <span className="font-bold">{result.diceRoll}</span>{" "}
+                          {result.timestamp} - Rolled <span className="font-bold">{result.diceRoll.toFixed(2)}</span>{" "}
                           ({result.rollType === "over" ? ">" : "<"} {result.target})
                         </span>
                         <span className="font-bold">
@@ -327,31 +369,23 @@ const DiceGame = () => {
                 {targetNumber[0]}
               </div>
 
-              {/* Winning Zone Arrow */}
-              {gameState === "betting" && (
+              {/* Roll indicator (animated dot) */}
+              {gameState === "rolling" && (
                 <div
-                  className={cn(
-                    "absolute flex items-center justify-center text-blue-300 text-2xl",
-                    rollType === "over" ? "left-full -translate-x-full" : "right-full translate-x-full" // Position arrow at the edge of the winning zone
-                  )}
-                  style={{
-                    left: rollType === "over" ? `${targetNumber[0]}%` : undefined,
-                    right: rollType === "under" ? `${100 - targetNumber[0]}%` : undefined,
-                    transform: rollType === "over" ? 'translateX(0%)' : 'translateX(0%)', // Adjust to place arrow correctly
-                  }}
-                >
-                  {rollType === "over" ? <ArrowRight className="h-6 w-6" /> : <ArrowLeft className="h-6 w-6" />}
-                </div>
+                  ref={rollIndicatorRef}
+                  className="absolute w-4 h-4 bg-white rounded-full shadow-xl transition-all duration-100 ease-linear"
+                  style={{ left: `0%`, transform: 'translateX(-50%)' }}
+                ></div>
               )}
             </div>
 
             {lastRoll !== null && (
               <div className="mt-8 text-center">
                 <p className="text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-600">
-                  {lastRoll}
+                  {lastRoll.toFixed(2)}
                 </p>
                 <p className="text-xl text-muted-foreground mt-2">
-                  You rolled {lastRoll}!
+                  You rolled {lastRoll.toFixed(2)}!
                 </p>
               </div>
             )}
