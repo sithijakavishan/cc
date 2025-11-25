@@ -272,7 +272,7 @@ const MinesGame = () => {
           <div className="lg:col-span-1 space-y-6 bg-gray-900 p-4 rounded-lg border border-gray-700">
             <div className="flex justify-center gap-2 mb-4">
               <Button variant="secondary" className="flex-1" disabled>Manual</Button>
-              <Button variant="outline" className="flex-1" disabled>Auto</Button>
+              {/* Removed the "Auto" button */}
             </div>
 
             {/* Bet Amount */}
