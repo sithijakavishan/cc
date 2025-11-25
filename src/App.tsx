@@ -5,14 +5,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import Layout from "./components/Layout";
-import AdminLayout from "./components/AdminLayout"; // Import AdminLayout
-import ProtectedRoute from "./components/ProtectedRoute"; // Import ProtectedRoute
+import AdminLayout from "./components/AdminLayout";
+import ProtectedRoute from "./components/ProtectedRoute";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
-import AdminDashboard from "./pages/AdminDashboard"; // Import AdminDashboard
-import AdminUsers from "./pages/AdminUsers"; // Import AdminUsers
-import AdminSettings from "./pages/AdminSettings"; // Import AdminSettings
+import AdminDashboard from "./pages/AdminDashboard";
+import AdminUsers from "./pages/AdminUsers";
+import AdminSettings from "./pages/AdminSettings";
+import DiceGame from "./pages/DiceGame"; // Import the new DiceGame component
 
 const queryClient = new QueryClient();
 
@@ -27,12 +28,17 @@ const App = () => (
             <Route path="/" element={<Layout />}>
               <Route index element={<Index />} />
               <Route path="login" element={<Login />} />
+              {/* Protected Routes for authenticated users */}
+              <Route element={<ProtectedRoute />}>
+                <Route path="dice" element={<DiceGame />} /> {/* New Dice Game Route */}
+                {/* Add other player games here */}
+              </Route>
               {/* Admin Protected Routes */}
               <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
                 <Route path="admin" element={<AdminLayout />}>
                   <Route index element={<AdminDashboard />} />
                   <Route path="users" element={<AdminUsers />} />
-                  <Route path="settings" element={<AdminSettings />} /> {/* Add AdminSettings route */}
+                  <Route path="settings" element={<AdminSettings />} />
                   {/* Add other admin routes here */}
                 </Route>
               </Route>

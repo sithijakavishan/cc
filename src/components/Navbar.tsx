@@ -28,6 +28,9 @@ const Navbar = () => {
         <div className="flex items-center space-x-4">
           {user ? (
             <>
+              <Link to="/dice">
+                <Button variant="ghost" className="text-lg font-semibold">Dice</Button>
+              </Link>
               <span className="text-lg font-semibold flex items-center gap-1">
                 Balance: {user.balance.toLocaleString()} $FUN
               </span>
