@@ -67,7 +67,7 @@ const calculateHandValue = (hand: GameCard[]): number => {
   return value;
 };
 
-const CardDisplay = ({ card, hidden = false, className }: { card: GameCard; hidden?: boolean; className?: string }) => (
+const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCard; hidden?: boolean; className?: string; style?: React.CSSProperties }) => (
   <div
     className={cn(
       "relative w-16 h-24 md:w-20 md:h-28 lg:w-24 lg:h-32 bg-white rounded-lg shadow-md flex flex-col items-center justify-center text-lg md:text-xl lg:text-2xl font-bold border border-gray-300",
@@ -76,6 +76,7 @@ const CardDisplay = ({ card, hidden = false, className }: { card: GameCard; hidd
     )}
     style={{
       color: card.suit === "♥" || card.suit === "♦" ? "red" : "black",
+      ...style // Merge passed style prop
     }}
   >
     {!hidden ? (

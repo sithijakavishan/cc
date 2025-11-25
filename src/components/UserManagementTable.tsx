@@ -132,7 +132,7 @@ const UserManagementTable = ({ onEditUser, onOpenNewUserForm }: UserManagementTa
                       <Pencil className="h-4 w-4" />
                     </Button>
                     <Button
-                      variant={user.status === "active" ? "outline" : "success"} // Assuming 'success' variant exists or use 'secondary'
+                      variant={user.status === "active" ? "outline" : "secondary"} // Changed 'success' to 'secondary'
                       size="sm"
                       onClick={() => handleToggleBan(user.id, user.status)}
                     >

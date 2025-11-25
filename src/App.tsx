@@ -26,7 +26,7 @@ const App = () => {
   useEffect(() => {
     const resumeAudioContext = () => {
       // Attempt to resume audio context on user interaction
-      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const audioContext = new (window.AudioContext)();
       if (audioContext.state === 'suspended') {
         audioContext.resume().then(() => {
           console.log('AudioContext resumed successfully');
