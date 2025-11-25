@@ -32,7 +32,7 @@ interface GameResult {
 const GRID_SIZE = 25; // 5x5 grid
 
 const MinesGame = () => {
-  const { user, updateBalance } = useAuth();
+  const { user, updateBalance, globalSettings } = useAuth(); // Destructure globalSettings
   const [betAmount, setBetAmount] = useState<number>(10);
   const [numberOfMines, setNumberOfMines] = useState<number[]>([3]);
   const [grid, setGrid] = useState<Cell[]>([]);
@@ -132,7 +132,8 @@ const MinesGame = () => {
       const revealedSafeCells = newGrid.filter(cell => cell.isClicked && !cell.hasMine).length;
       if (revealedSafeCells === (GRID_SIZE - numberOfMines[0])) {
         // All safe cells revealed, auto cash out
-        const winnings = betAmount * newMultiplier;
+        const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
+        const winnings = betAmount * newMultiplier * houseEdgeFactor;
         updateBalance(winnings);
         setGameState("gameOver");
         revealAllMines();
@@ -147,7 +148,8 @@ const MinesGame = () => {
       toast.error("You need to click at least one safe cell to cash out.");
       return;
     }
-    const winnings = betAmount * currentMultiplier;
+    const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
+    const winnings = betAmount * currentMultiplier * houseEdgeFactor;
     updateBalance(winnings);
     setGameState("gameOver");
     revealAllMines();
