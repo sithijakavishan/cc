@@ -75,7 +75,7 @@ const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCar
       className
     )}
     style={{
-      color: card.suit === "♥" || card.suit === "♦" ? "red" : "black",
+      color: card.suit === "♥" || card.suit === "♦' ? "red" : "black",
       ...style // Apply passed style
     }}
   >
@@ -398,7 +398,7 @@ const BlackjackGame = () => {
             </div>
 
             {/* Game Message */}
-            <div className="absolute top-[40%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-2xl font-bold text-primary animate-fade-in z-20"> {/* Changed top-1/2 to top-[40%] */}
+            <div className="absolute top-[20%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-2xl font-bold text-primary animate-fade-in z-20"> {/* Changed top-1/2 to top-[20%] */}
               {message}
             </div>
 
