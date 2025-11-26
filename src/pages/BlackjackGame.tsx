@@ -398,7 +398,7 @@ const BlackjackGame = () => {
             </div>
 
             {/* Game Message */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-2xl font-bold text-primary animate-fade-in z-20"> {/* Changed to text-primary */}
+            <div className="absolute top-[40%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-2xl font-bold text-primary animate-fade-in z-20"> {/* Changed top-1/2 to top-[40%] */}
               {message}
             </div>
 
