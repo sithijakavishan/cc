@@ -374,7 +374,7 @@ const MinesGame = () => {
 
           {/* Right Column: Game Grid */}
           <div className="lg:col-span-2 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner flex-grow max-h-[80vh]">
-            <div className="grid grid-cols-5 gap-2 p-4 bg-gray-800 rounded-lg shadow-inner w-full max-w-md aspect-square">
+            <div className="grid grid-cols-5 gap-2 p-4 bg-gray-800 rounded-lg shadow-inner w-full h-full max-w-full max-h-full">
               {grid.map((cell) => (
                 <Button
                   key={cell.id}
