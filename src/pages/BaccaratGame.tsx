@@ -53,7 +53,7 @@ const createDeck = (): GameCard[] => {
 const shuffleDeck = (deck: GameCard[]): GameCard[] => {
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [deck[i], deck[j]] = [deck[j], deck[i]]; // Corrected 'array[i]' to 'deck[i]'
+    [deck[i], deck[j]] = [deck[j], deck[i]];
   }
   return deck;
 };
@@ -162,6 +162,12 @@ const BaccaratGame = () => {
     const playerFinalValue = calculateBaccaratHandValue(pHand);
     const bankerFinalValue = calculateBaccaratHandValue(bHand);
 
+    console.log("--- determineWinner Debug ---");
+    console.log("Player Hand:", pHand, "Value:", playerFinalValue);
+    console.log("Banker Hand:", bHand, "Value:", bankerFinalValue);
+    console.log("Last Bets (from state):", lastBets);
+    console.log("Last Game Bet Amount (from state):", lastGameBetAmount);
+
     let totalWinnings = 0;
     let messageText = "";
     let winningBetType: "player" | "banker" | "tie" | null = null;
@@ -176,21 +182,27 @@ const BaccaratGame = () => {
       winningBetType = "banker";
       messageText = "Banker Wins!";
     }
+    console.log("Determined Winning Bet Type:", winningBetType);
 
     // Calculate total winnings based on the winningBetType and player's lastBets
-    if (lastBets.player > 0) {
-      if (winningBetType === "player") totalWinnings += lastBets.player * 2; // Player bet wins 1:1
-      else if (winningBetType === "tie") totalWinnings += lastBets.player; // Player bet pushes
+    if (winningBetType === "player") {
+      totalWinnings += lastBets.player * 2; // Player bet wins 1:1
+      console.log("Player wins. Winnings from Player bet:", lastBets.player * 2);
+    } else if (winningBetType === "banker") {
+      totalWinnings += lastBets.banker * 1.95; // Banker bet wins 1:1 (minus 5% commission)
+      console.log("Banker wins. Winnings from Banker bet:", lastBets.banker * 1.95);
+    } else if (winningBetType === "tie") {
+      totalWinnings += lastBets.player * 1; // Player bet pushes (returns original bet)
+      totalWinnings += lastBets.banker * 1; // Banker bet pushes (returns original bet)
+      totalWinnings += lastBets.tie * 9;    // Tie bet wins 8:1
+      console.log("Tie wins. Winnings from Player push:", lastBets.player * 1);
+      console.log("Tie wins. Winnings from Banker push:", lastBets.banker * 1);
+      console.log("Tie wins. Winnings from Tie bet:", lastBets.tie * 9);
     }
-    if (lastBets.banker > 0) {
-      if (winningBetType === "banker") totalWinnings += lastBets.banker * 1.95; // Banker bet wins 1:1 minus 5% commission
-      else if (winningBetType === "tie") totalWinnings += lastBets.banker; // Banker bet pushes
-    }
-    if (lastBets.tie > 0) {
-      if (winningBetType === "tie") totalWinnings += lastBets.tie * 9; // Tie bet wins 8:1
-    }
+    console.log("Total Winnings (before net payout calculation):", totalWinnings);
 
     const netPayout = totalWinnings - lastGameBetAmount;
+    console.log("Net Payout:", netPayout);
     updateBalance(netPayout);
 
     setMessage(messageText);
@@ -200,6 +212,7 @@ const BaccaratGame = () => {
     if (netPayout > 0) outcome = "win";
     else if (netPayout < 0) outcome = "lose";
     else outcome = "push";
+    console.log("Final Outcome:", outcome);
 
     addGameResult(outcome, netPayout, currentBetOn || "player", lastGameBetAmount);
 
@@ -211,6 +224,7 @@ const BaccaratGame = () => {
     setTimeout(() => {
       setShowOutcomeDisplay(true);
     }, 1500);
+    console.log("--- End determineWinner Debug ---");
   }, [lastBets, lastGameBetAmount, currentBetOn, updateBalance, setGameState, addGameResult]);
 
   const resolveGame = useCallback(async (pHand: GameCard[], bHand: GameCard[], currentDeck: GameCard[]) => {
@@ -331,6 +345,14 @@ const BaccaratGame = () => {
     setLastBets(bets); // Store bets for resolution
     updateBalance(-currentTotalBet); // Deduct total bet immediately
     setLastGameBetAmount(currentTotalBet); // Store total bet for outcome display
+
+    console.log("--- handleBetAndDeal Debug ---");
+    console.log("Bets before deal:", bets);
+    console.log("Last Bets set to:", bets);
+    console.log("Current Total Bet:", currentTotalBet);
+    console.log("Last Game Bet Amount set to:", currentTotalBet);
+    console.log("--- End handleBetAndDeal Debug ---");
+
     dealCards();
   };
 
