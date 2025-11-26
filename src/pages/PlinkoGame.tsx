@@ -278,8 +278,9 @@ const PlinkoGame = () => {
 
         const lastPoint = pathPoints[pathPoints.length - 1];
         const multiplierSlotsHeight = 64; // h-16 = 64px
-        const gapBetweenChipsAndSlots = 8; // Desired gap (p-2)
-        const finalYPos = boardHeight - multiplierSlotsHeight - gapBetweenChipsAndSlots; // Chips land above the slots with a gap
+        const multiplierSlotsBottomOffset = 16; // bottom-4 = 16px
+        const gapBetweenChipsAndSlots = 8; // Desired gap
+        const finalYPos = boardHeight - multiplierSlotsBottomOffset - multiplierSlotsHeight - gapBetweenChipsAndSlots; // Chips land above the slots with a gap
         pathPoints.push({ x: lastPoint.x, y: finalYPos });
         
         let currentPathIndex = 0;
@@ -634,7 +635,7 @@ const PlinkoGame = () => {
                             ))}
 
                             {/* Multiplier Slots */}
-                            <div className="absolute bottom-0 left-0 right-0 flex justify-center gap-2 px-2 py-2 h-16"> {/* Adjusted gap and padding */}
+                            <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-2 px-2 py-2 h-16"> {/* Changed bottom-0 to bottom-4 */}
                                 {currentMultipliers.map((mult, index) => (
                                     <div
                                         key={index}
