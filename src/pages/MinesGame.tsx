@@ -374,20 +374,20 @@ const MinesGame = () => {
 
           {/* Right Column: Game Grid */}
           <div className="lg:col-span-2 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner flex-grow max-h-[80vh]">
-            <div className="grid grid-cols-5 gap-2 p-4 bg-gray-800 rounded-lg shadow-inner w-full h-full max-w-full max-h-full">
+            <div className="grid grid-cols-5 gap-1 bg-gray-900 rounded-lg shadow-inner w-full max-w-md aspect-square">
               {grid.map((cell) => (
                 <Button
                   key={cell.id}
                   className={cn(
                     "relative flex items-center justify-center text-2xl font-bold rounded-md transition-all duration-150 overflow-hidden aspect-square",
                     // Default unrevealed state
-                    !cell.isRevealed && "bg-gradient-to-br from-gray-700 to-gray-800 border-2 border-gray-600 hover:from-gray-600 hover:to-gray-700 hover:border-gray-500",
+                    !cell.isRevealed && "bg-minesTile hover:bg-minesTile-hover", // Custom dark blue, no border
                     // Revealed safe cell (gem)
-                    cell.isRevealed && !cell.hasMine && "bg-gradient-to-br from-green-500 to-emerald-700 border-2 border-green-400 text-white animate-scale-in",
+                    cell.isRevealed && !cell.hasMine && "bg-gradient-to-br from-green-500 to-emerald-700 text-white animate-scale-in", // Removed border
                     // Revealed mine cell (clicked)
-                    cell.isRevealed && cell.hasMine && cell.isClicked && "bg-gradient-to-br from-red-600 to-red-800 border-2 border-red-400 text-white animate-scale-in",
+                    cell.isRevealed && cell.hasMine && cell.isClicked && "bg-gradient-to-br from-red-600 to-red-800 text-white animate-scale-in", // Removed border
                     // Revealed mine cell (game over, unclicked)
-                    gameState === "gameOver" && cell.hasMine && !cell.isClicked && "bg-gradient-to-br from-red-900 to-red-950 border-2 border-red-700 text-white opacity-80 animate-scale-in",
+                    gameState === "gameOver" && cell.hasMine && !cell.isClicked && "bg-gradient-to-br from-red-900 to-red-950 text-white opacity-80 animate-scale-in", // Removed border
                     gameState === "playing" && cell.isClicked && "cursor-not-allowed",
                     gameState === "playing" && !cell.isClicked && "cursor-pointer"
                   )}

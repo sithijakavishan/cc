@@ -37,8 +37,11 @@
     --sidebar-accent: 220 15% 15%; /* Hover state for sidebar items */
     --sidebar-accent-foreground: 220 20% 95%;
     --sidebar-border: 220 10% 20%;
-    --sidebar-primary: 140 70% 55%; /* Active state for sidebar items */
+    --sidebar-primary: 140 70% 55%;
     --sidebar-primary-foreground: 220 20% 8%;
+
+    --mines-tile-background: 230 25% 21%; /* Custom dark blue for Mines tiles */
+    --mines-tile-hover: 230 20% 28%; /* Slightly lighter for hover */
 
     --radius: 0.5rem;
   }
@@ -80,6 +83,9 @@
     --sidebar-border: 220 10% 20%;
     --sidebar-primary: 140 70% 55%;
     --sidebar-primary-foreground: 220 20% 8%;
+
+    --mines-tile-background: 230 25% 21%;
+    --mines-tile-hover: 230 20% 28%;
   }
 }
 

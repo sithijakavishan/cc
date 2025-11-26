@@ -62,6 +62,10 @@ export default {
           primary: "hsl(var(--sidebar-primary))",
           "primary-foreground": "hsl(var(--sidebar-primary-foreground))",
         },
+        minesTile: { // Custom color for Mines game tiles
+          DEFAULT: "hsl(var(--mines-tile-background))",
+          hover: "hsl(var(--mines-tile-hover))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
