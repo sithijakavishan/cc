@@ -70,8 +70,9 @@ const calculateHandValue = (hand: GameCard[]): number => {
 const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCard; hidden?: boolean; className?: string; style?: React.CSSProperties }) => (
   <div
     className={cn(
-      "relative w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-white rounded-lg shadow-md flex flex-col items-center justify-center text-sm md:text-base lg:text-lg font-bold border border-gray-300", // Base size
-      className // This allows overriding the size for dealer cards
+      "relative w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-white rounded-lg shadow-md flex flex-col items-center justify-center text-sm md:text-base lg:text-lg font-bold border border-gray-300", // Smaller card size and text
+      hidden && "bg-gray-600 text-gray-600 border-gray-700", // Card back style, changed to gray
+      className
     )}
     style={{
       color: card.suit === "♥" || card.suit === "♦" ? "red" : "black",
@@ -387,16 +388,13 @@ const BlackjackGame = () => {
               <h3 className="text-xl font-semibold text-foreground">
                 Dealer ({gameState === "gameOver" ? dealerFullValue : dealerVisibleValue})
               </h3>
-              <div className="flex gap-4 justify-center"> {/* Increased gap to gap-4 */}
+              <div className="flex gap-2 justify-center">
                 {dealerHand.map((card, index) => (
                   <CardDisplay
                     key={index}
                     card={card}
                     hidden={gameState !== "gameOver" && index === 1}
-                    className={cn(
-                      "w-12 h-18 md:w-14 md:h-20 lg:w-16 lg:h-24", // Smaller size for dealer cards
-                      animateDealerCardIndex === index && "animate-deal-dealer-card"
-                    )}
+                    className={cn(animateDealerCardIndex === index && "animate-deal-dealer-card")}
                     style={{ animationDelay: animateDealerCardIndex === index ? "0s" : undefined }}
                   />
                 ))}
@@ -405,7 +403,7 @@ const BlackjackGame = () => {
 
             {/* Player's Hand */}
             <div className="flex flex-col items-center space-y-2 z-10">
-              <div className="flex gap-4 justify-center"> {/* Increased gap to gap-4 */}
+              <div className="flex gap-2 justify-center">
                 {playerHand.map((card, index) => (
                   <CardDisplay
                     key={index}
