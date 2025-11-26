@@ -74,7 +74,7 @@ const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCar
       className
     )}
     style={{
-      color: card.suit === "♥" || card.suit === "♦" ? "red" : "black",
+      color: card.suit === "♥" || card.suit === "♦' ? "red" : "black",
       ...style // Apply passed style
     }}
   >
@@ -302,13 +302,13 @@ const BlackjackGame = () => {
                           // Both have Blackjack, it's a push. Base payout is original bet returned.
                           endGame("push", lastGameBetAmount, "Both have Blackjack! It's a push.");
                       } else {
-                          // Player Blackjack, pays 1:1. Base payout is 2x original bet (original bet + 1x profit).
-                          endGame("win", lastGameBetAmount * 2, "Blackjack! You win with Blackjack!"); 
+                          // Player Blackjack, pays 3:2. Base payout is 2.5x original bet (original bet + 1.5x profit).
+                          endGame("win", lastGameBetAmount * 2.5, "Blackjack! You win with Blackjack!"); 
                       }
                   }, 1500);
               } else {
-                  // Player Blackjack, pays 1:1. Base payout is 2x original bet.
-                  endGame("win", lastGameBetAmount * 2, "Blackjack! You win with Blackjack!"); 
+                  // Player Blackjack, pays 3:2. Base payout is 2.5x original bet.
+                  endGame("win", lastGameBetAmount * 2.5, "Blackjack! You win with Blackjack!"); 
               }
           }
         }, 500); // Allow animation to finish
