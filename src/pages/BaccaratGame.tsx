@@ -151,9 +151,10 @@ const BaccaratGame = () => {
             </div>
           </div>
 
+          {/* Removed the deck count display */}
           <div className="absolute top-4 right-4 flex flex-col items-center space-y-1 z-20">
             <div className="w-16 h-24 rounded-lg shadow-md border card-back-pattern"></div>
-            <span className="text-sm text-gray-400">Deck ({deck.length})</span>
+            {/* <span className="text-sm text-gray-400">Deck ({deck.length})</span> */}
           </div>
         </div>
 

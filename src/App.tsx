@@ -18,15 +18,13 @@ import MinesGame from "./pages/MinesGame";
 import BaccaratGame from "./pages/BaccaratGame";
 import PlinkoGame from "./pages/PlinkoGame";
 import GamesPage from "./pages/GamesPage"; 
-import React from "react"; // Removed useState as BaccaratGame will manage its own state
+import React from "react";
 
-import GameLayout from "./components/GameLayout"; // Import the new GameLayout
+import GameLayout from "./components/GameLayout";
 
 const queryClient = new QueryClient();
 
 const App = () => {
-  // Removed Baccarat-specific state, as BaccaratGame will now manage its own state internally.
-
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
@@ -35,6 +33,7 @@ const App = () => {
         <BrowserRouter>
           <AuthProvider>
             <Routes>
+              {/* Main site layout for general pages */}
               <Route path="/" element={<Layout />}>
                 <Route index element={<Index />} />
                 <Route path="login" element={<Login />} />
@@ -44,10 +43,6 @@ const App = () => {
                   <Route path="blackjack" element={<BlackjackGame />} />
                   <Route path="mines" element={<MinesGame />} />
                   <Route path="plinko" element={<PlinkoGame />} />
-                  {/* Baccarat now uses GameLayout as a generic wrapper, and BaccaratGame manages its own sidebar and state */}
-                  <Route path="baccarat" element={<GameLayout />}>
-                    <Route index element={<BaccaratGame />} />
-                  </Route>
                   {/* Add other player games here */}
                 </Route>
                 {/* Admin Protected Routes */}
@@ -61,6 +56,10 @@ const App = () => {
                 </Route>
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
+              </Route>
+              {/* Baccarat now uses GameLayout as its top-level layout, outside of the main Layout */}
+              <Route path="/baccarat" element={<GameLayout />}>
+                <Route index element={<BaccaratGame />} />
               </Route>
             </Routes>
           </AuthProvider>
