@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import GameSection from "@/components/GameSection";
 import ProviderLogos from "@/components/ProviderLogos";
-import { stakeOriginals, slotsGames, providers } from "@/data/games"; // Import game data
+import { stakeOriginals } from "@/data/games"; // Only import stakeOriginals now
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState("lobby"); // State for main content tabs
@@ -30,8 +30,7 @@ const Index = () => {
       {activeTab === "lobby" && (
         <div className="space-y-8">
           <GameSection title="Stake Originals" games={stakeOriginals.slice(0, 6)} link="/games" />
-          <GameSection title="Slots" games={slotsGames.slice(0, 6)} link="/slots" />
-          <ProviderLogos providers={providers} />
+          {/* Removed Slots and Providers sections */}
         </div>
       )}
 
@@ -43,8 +42,8 @@ const Index = () => {
 
       {activeTab === "slots" && (
         <div className="space-y-8">
-          <GameSection title="All Slots" games={slotsGames} />
-          <ProviderLogos providers={providers} />
+          {/* Removed All Slots section */}
+          {/* Removed Providers section */}
         </div>
       )}
     </div>

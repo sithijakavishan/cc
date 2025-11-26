@@ -99,15 +99,4 @@ export const stakeOriginals = [
   },
 ];
 
-export const slotsGames = [
-  // All slots games removed
-];
-
-export const providers = [
-  { id: "pragmatic-play", name: "Pragmatic Play", logo: "/placeholder.svg" },
-  { id: "hacksaw-gaming", name: "Hacksaw Gaming", logo: "/placeholder.svg" },
-  { id: "relax-gaming", name: "Relax Gaming", logo: "/placeholder.svg" },
-  { id: "netent", name: "NetEnt", logo: "/placeholder.svg" },
-  { id: "red-tiger", name: "Red Tiger", logo: "/placeholder.svg" },
-  { id: "push-gaming", name: "Push Gaming", logo: "/placeholder.svg" },
-];
+// Removed slotsGames and providers exports
