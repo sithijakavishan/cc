@@ -111,7 +111,7 @@ const BlackjackGame = () => {
   // State for GameOutcomeDisplay
   const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
   const [lastGamePayout, setLastGamePayout] = useState<number>(0);
-  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
+  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0); // Stores the total bet for the current game
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false); // New state for outcome display
 
 
@@ -125,6 +125,7 @@ const BlackjackGame = () => {
     setAnimateDealerCardIndex(null); // Reset animation indices
     setLastGameOutcome(null); // Reset outcome display
     setShowOutcomeDisplay(false); // Reset outcome display visibility
+    setLastGameBetAmount(0); // Reset total bet for the new game
     // Removed: play("shuffle"); // Play sound
   }, []);
 
@@ -132,7 +133,8 @@ const BlackjackGame = () => {
     initializeGame();
   }, [initializeGame]);
 
-  const endGame = useCallback((outcome: "win" | "lose" | "push", basePayout: number) => {
+  // Modified endGame to accept a specific message for the outcome display
+  const endGame = useCallback((outcome: "win" | "lose" | "push", basePayout: number, finalMessage: string) => {
     setGameState("gameOver");
     let balanceChange = 0;
     const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
@@ -140,15 +142,15 @@ const BlackjackGame = () => {
     if (outcome === "win") {
       const actualPayout = basePayout * houseEdgeFactor;
       balanceChange = actualPayout - lastGameBetAmount; // Use lastGameBetAmount for correct deduction
-      toast.success(`You ${outcome}! Gained ${balanceChange.toLocaleString()} $FUN.`);
+      toast.success(`${finalMessage} Gained ${balanceChange.toLocaleString()} $FUN.`);
       // Removed: play("win"); // Play sound
     } else if (outcome === "lose") {
       balanceChange = -lastGameBetAmount; // Use lastGameBetAmount for correct deduction
-      toast.error(`You ${outcome}! Lost ${lastGameBetAmount.toLocaleString()} $FUN.`);
+      toast.error(`${finalMessage} Lost ${lastGameBetAmount.toLocaleString()} $FUN.`);
       // Removed: play("lose"); // Play sound
     } else { // push
       balanceChange = 0;
-      toast.info(`It's a ${outcome}! Your bet is returned.`);
+      toast.info(`${finalMessage} Your bet is returned.`);
       // Removed: play("stand"); // Neutral sound for push
     }
     updateBalance(balanceChange);
@@ -165,6 +167,7 @@ const BlackjackGame = () => {
     setLastGameOutcome(outcome);
     setLastGamePayout(balanceChange);
     // lastGameBetAmount is already set when the game starts or doubles down
+    setLastGameMessage(finalMessage); // Explicitly set the message for the display
     
     // Show outcome display after a delay
     setTimeout(() => {
@@ -172,34 +175,34 @@ const BlackjackGame = () => {
     }, 1500); // 1.5 second delay
   }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount]);
 
-  // Moved resolveGame before dealerTurn
   const resolveGame = useCallback((finalDealerHand: GameCard[]) => {
     const playerValue = calculateHandValue(playerHand);
     const dealerValue = calculateHandValue(finalDealerHand);
 
     let outcome: "win" | "lose" | "push";
     let basePayout = 0;
+    let finalMessage = "";
 
     if (playerValue > 21) {
       outcome = "lose";
-      setMessage("You busted!");
+      finalMessage = "You busted!";
     } else if (dealerValue > 21) {
       outcome = "win";
       basePayout = lastGameBetAmount * 2; // Standard 1:1 payout for non-blackjack win
-      setMessage("Dealer busted! You win!");
+      finalMessage = "Dealer busted! You win!";
     } else if (playerValue > dealerValue) {
       outcome = "win";
       basePayout = lastGameBetAmount * 2; // Standard 1:1 payout
-      setMessage("You win!");
+      finalMessage = "You win!";
     } else if (dealerValue > playerValue) {
       outcome = "lose";
-      setMessage("Dealer wins!");
+      finalMessage = "Dealer wins!";
     } else {
       outcome = "push";
       basePayout = lastGameBetAmount; // Return original bet
-      setMessage("It's a push!");
+      finalMessage = "It's a push!";
     }
-    endGame(outcome, basePayout);
+    endGame(outcome, basePayout, finalMessage);
   }, [playerHand, endGame, lastGameBetAmount]);
 
   const dealerTurn = useCallback(() => {
@@ -304,23 +307,21 @@ const BlackjackGame = () => {
           const dealerValue = calculateHandValue([newDealerHand[0]]);
           
           if (playerValue === 21) {
-              if (dealerValue === 11) {
+              if (dealerValue === 11) { // Dealer shows an Ace
                   setMessage("Checking for dealer blackjack...");
                   setTimeout(() => {
                       const fullDealerValue = calculateHandValue(newDealerHand);
                       if (fullDealerValue === 21) {
-                          endGame("push", lastGameBetAmount); // Push for both having Blackjack
-                          setMessage("Both have Blackjack! It's a push.");
+                          // Both have Blackjack, it's a push. Base payout is original bet returned.
+                          endGame("push", lastGameBetAmount, "Both have Blackjack! It's a push.");
                       } else {
-                          // Blackjack pays 3:2, so total return is 2.5x the bet
-                          endGame("win", lastGameBetAmount * 2.5); 
-                          setMessage("Blackjack! You win!");
+                          // Player Blackjack, pays 3:2. Base payout is 2.5x original bet (original bet + 1.5x profit).
+                          endGame("win", lastGameBetAmount * 2.5, "Blackjack! You win!"); 
                       }
                   }, 1500);
               } else {
-                  // Blackjack pays 3:2, so total return is 2.5x the bet
-                  endGame("win", lastGameBetAmount * 2.5); 
-                  setMessage("Blackjack! You win!");
+                  // Player Blackjack, pays 3:2. Base payout is 2.5x original bet.
+                  endGame("win", lastGameBetAmount * 2.5, "Blackjack! You win!"); 
               }
           }
         }, 500); // Allow animation to finish
@@ -342,8 +343,7 @@ const BlackjackGame = () => {
 
     const playerValue = calculateHandValue(newPlayerHand);
     if (playerValue > 21) {
-      setMessage("Bust! You went over 21.");
-      endGame("lose", 0);
+      endGame("lose", 0, "Bust! You went over 21.");
     } else if (playerValue === 21) {
       setMessage("21! Dealer's turn.");
       setTimeout(dealerTurn, 1000);
@@ -376,7 +376,7 @@ const BlackjackGame = () => {
     setLastGameBetAmount(prevBet => prevBet + betAmount); // Double the recorded bet amount
     // Removed: play("chip"); // Sound for placing additional bet
 
-    setMessage("Doubling down! Dealing one more card...");
+    setMessage("Doubling down! Dealing one more card, then you stand."); // Clarified message
     setGameState("dealing"); // Temporarily set to dealing for animation
 
     const newDeck = [...deck];
@@ -390,8 +390,7 @@ const BlackjackGame = () => {
       setAnimatePlayerCardIndex(null); // Reset animation
       const playerValue = calculateHandValue(newPlayerHand);
       if (playerValue > 21) {
-        setMessage("Bust after double down!");
-        endGame("lose", 0);
+        endGame("lose", 0, "Bust after double down!");
       } else {
         setMessage("You doubled down and stand. Dealer's turn.");
         dealerTurn(); // Automatically stand after doubling
@@ -564,7 +563,7 @@ const BlackjackGame = () => {
           outcome={lastGameOutcome}
           betAmount={lastGameBetAmount}
           payout={lastGamePayout}
-          message={message}
+          message={lastGameMessage}
           onPlayAgain={initializeGame}
         />
       )}
