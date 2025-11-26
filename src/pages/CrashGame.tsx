@@ -28,6 +28,7 @@ const CrashGame = () => {
     lastGameBetAmount,
     lastGameMessage,
     showOutcomeDisplay,
+    trailPoints, // Get trailPoints from hook
     setBetAmount,
     startGame,
     cashOut,
@@ -46,6 +47,8 @@ const CrashGame = () => {
     if (multiplier < 10) return "text-red-400";
     return "text-purple-400";
   };
+
+  const MAX_TRAIL_POINTS = 30; // Must match the value in useCrashGame.ts
 
   return (
     <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
@@ -139,10 +142,32 @@ const CrashGame = () => {
           {/* Right Column: Game Display */}
           <div className="flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner relative overflow-hidden flex-grow">
             <div className="relative w-full aspect-square flex items-center justify-center">
+              {/* Trail elements */}
+              {trailPoints.map((point, index) => {
+                const opacity = (index / MAX_TRAIL_POINTS) * 0.7; // Fades from 0 to 0.7
+                const size = (index / MAX_TRAIL_POINTS) * 12; // Grows from 0 to 12px (w-3 h-3)
+
+                return (
+                  <div
+                    key={point.id}
+                    className="absolute bg-blue-300 rounded-full z-0" // Lower z-index
+                    style={{
+                      top: '30%', // Base top for rocket
+                      left: '50%',
+                      transform: `translate(-50%, -50%) translateY(-${(point.multiplier - 1) * 10}px)`,
+                      width: `${size}px`,
+                      height: `${size}px`,
+                      opacity: opacity,
+                      transition: 'all 0.05s linear', // Smooth transition for size/opacity changes
+                    }}
+                  />
+                );
+              })}
+
               {/* Rocket Icon */}
               <Rocket
                 className={cn(
-                  "absolute h-24 w-24 text-blue-400 transition-transform duration-100 ease-linear",
+                  "absolute h-24 w-24 text-blue-400 transition-transform duration-100 ease-linear z-10", // Higher z-index
                   gameState === "running" && "animate-bounce-up",
                   gameState === "crashed" && "animate-shake"
                 )}
