@@ -45,7 +45,6 @@
     
     --card-back-blue-dark: 220 50% 20%; /* Dark blue for card back */
     --card-back-blue-light: 220 50% 30%; /* Lighter blue for card back */
-    --card-border-green: 140 70% 55%; /* Green border for cards */
 
     --radius: 0.5rem;
   }
@@ -93,7 +92,6 @@
     
     --card-back-blue-dark: 220 50% 20%;
     --card-back-blue-light: 220 50% 30%;
-    --card-border-green: 140 70% 55%;
   }
 }
 
@@ -183,10 +181,3 @@
   );
   border-color: hsl(var(--card-back-blue-dark));
 }
-
-/* Custom chip styling */
-.chip-1 { background-color: #FFD700; } /* Gold */
-.chip-10 { background-color: #C0C0C0; } /* Silver */
-.chip-100 { background-color: #CD7F32; } /* Bronze */
-.chip-1000 { background-color: #B9F2FF; } /* Light Blue */
-.chip-10000 { background-color: #FF4500; } /* Orange Red */
