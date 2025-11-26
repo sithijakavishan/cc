@@ -11,7 +11,7 @@ import { useAuth } from "@/context/AuthContext"; // Assuming AuthContext provide
 
 interface GameControlsSidebarProps {
   betAmount: number;
-  setBetAmount: (amount: number) => void;
+  setBetAmount: React.Dispatch<React.SetStateAction<number>>; // Corrected type here
   onPlaceBet: () => void;
   gameState: "betting" | "dealing" | "playing" | "gameOver";
   currentBetOn?: "player" | "banker" | "tie" | null; // For Baccarat

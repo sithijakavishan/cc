@@ -53,7 +53,7 @@ const createDeck = (): GameCard[] => {
 const shuffleDeck = (deck: GameCard[]): GameCard[] => {
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [deck[i], deck[j]] = [deck[j], array[i]];
+    [deck[i], deck[j]] = [deck[j], deck[i]]; // Corrected 'array[i]' to 'deck[i]'
   }
   return deck;
 };
@@ -178,18 +178,16 @@ const BaccaratGame = () => {
     }
 
     // Calculate total winnings based on the winningBetType and player's lastBets
-    if (winningBetType === "player") {
-      totalWinnings += lastBets.player * 2; // Player bet wins 1:1
-      totalWinnings += lastBets.banker * 0; // Banker bet loses
-      totalWinnings += lastBets.tie * 0; // Tie bet loses
-    } else if (winningBetType === "banker") {
-      totalWinnings += lastBets.player * 0; // Player bet loses
-      totalWinnings += lastBets.banker * 1.95; // Banker bet wins 1:1 minus 5% commission
-      totalWinnings += lastBets.tie * 0; // Tie bet loses
-    } else if (winningBetType === "tie") {
-      totalWinnings += lastBets.player * 1; // Player bet pushes (returns original bet)
-      totalWinnings += lastBets.banker * 1; // Banker bet pushes (returns original bet)
-      totalWinnings += lastBets.tie * 9; // Tie bet wins 8:1
+    if (lastBets.player > 0) {
+      if (winningBetType === "player") totalWinnings += lastBets.player * 2; // Player bet wins 1:1
+      else if (winningBetType === "tie") totalWinnings += lastBets.player; // Player bet pushes
+    }
+    if (lastBets.banker > 0) {
+      if (winningBetType === "banker") totalWinnings += lastBets.banker * 1.95; // Banker bet wins 1:1 minus 5% commission
+      else if (winningBetType === "tie") totalWinnings += lastBets.banker; // Banker bet pushes
+    }
+    if (lastBets.tie > 0) {
+      if (winningBetType === "tie") totalWinnings += lastBets.tie * 9; // Tie bet wins 8:1
     }
 
     const netPayout = totalWinnings - lastGameBetAmount;
