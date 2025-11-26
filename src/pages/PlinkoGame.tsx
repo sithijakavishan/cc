@@ -632,7 +632,7 @@ const PlinkoGame = () => {
                             ))}
 
                             {/* Multiplier Slots */}
-                            <div className="absolute bottom-0 left-0 right-0 flex justify-center gap-1 p-2 h-16"> {/* Added h-16 */}
+                            <div className="absolute bottom-0 left-0 right-0 flex justify-center gap-2 px-2 py-2 h-16"> {/* Adjusted gap and padding */}
                                 {currentMultipliers.map((mult, index) => (
                                     <div
                                         key={index}
