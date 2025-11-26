@@ -277,7 +277,9 @@ const PlinkoGame = () => {
         }
 
         const lastPoint = pathPoints[pathPoints.length - 1];
-        const finalYPos = boardHeight - 64; // Chips land 64px from the bottom, above the multiplier slots
+        const multiplierSlotsHeight = 64; // h-16 = 64px
+        const gapBetweenChipsAndSlots = 8; // Desired gap (p-2)
+        const finalYPos = boardHeight - multiplierSlotsHeight - gapBetweenChipsAndSlots; // Chips land above the slots with a gap
         pathPoints.push({ x: lastPoint.x, y: finalYPos });
         
         let currentPathIndex = 0;
