@@ -133,7 +133,14 @@ const PlinkoGame = () => {
         const boardWidth = boardElement.offsetWidth;
         const boardHeight = boardElement.offsetHeight;
         
-        const verticalSpacing = boardHeight / (numRows + 1);
+        // Define the space reserved at the bottom for multiplier slots + padding
+        const multiplierSlotsHeight = 64; // h-16
+        const multiplierSlotsBottomOffset = 16; // bottom-4
+        const paddingBetweenPegsAndSlots = 8; // Additional buffer
+        const reservedBottomSpace = multiplierSlotsHeight + multiplierSlotsBottomOffset + paddingBetweenPegsAndSlots;
+
+        const effectiveBoardHeight = boardHeight - reservedBottomSpace;
+        const verticalSpacing = effectiveBoardHeight / (numRows + 1); // Distribute pegs within effective height
         const pegToPegSpacing = boardWidth / (numRows + 1); 
 
         const newPegPositions: Array<Array<{ x: number; y: number }> > = [];
@@ -226,7 +233,7 @@ const PlinkoGame = () => {
         const numRows = rows[0];
         const boardWidth = boardRef.current!.offsetWidth;
         const boardHeight = boardRef.current!.offsetHeight;
-        const verticalSpacing = boardHeight / (numRows + 1);
+        const verticalSpacing = boardHeight / (numRows + 1); // This verticalSpacing is for the full board height, not just pegs
         const pegToPegSpacing = boardWidth / (numRows + 1); 
         
         let finalSlotIndex = 0;
@@ -277,8 +284,8 @@ const PlinkoGame = () => {
         }
 
         const lastPoint = pathPoints[pathPoints.length - 1];
-        const multiplierSlotsHeight = 64; // h-16 = 64px
-        const multiplierSlotsBottomOffset = 16; // bottom-4 = 16px
+        const multiplierSlotsHeight = 64; // h-16
+        const multiplierSlotsBottomOffset = 16; // bottom-4
         const gapBetweenChipsAndSlots = 8; // Desired gap
         const finalYPos = boardHeight - multiplierSlotsBottomOffset - multiplierSlotsHeight - gapBetweenChipsAndSlots; // Chips land above the slots with a gap
         pathPoints.push({ x: lastPoint.x, y: finalYPos });
@@ -635,7 +642,7 @@ const PlinkoGame = () => {
                             ))}
 
                             {/* Multiplier Slots */}
-                            <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-2 px-2 py-2 h-16"> {/* Changed bottom-0 to bottom-4 */}
+                            <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-2 px-2 py-2 h-16"> {/* bottom-4 for 16px offset from bottom */}
                                 {currentMultipliers.map((mult, index) => (
                                     <div
                                         key={index}
