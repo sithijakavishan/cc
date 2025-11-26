@@ -1,4 +1,4 @@
-import { Dice, Gem, Bomb, Play, WalletCards, LayoutGrid, Sparkles, Trophy, Users, Clock, Star, ShieldCheck, Gift, Table, CircleDollarSign, BarChart3, Handshake } from "lucide-react";
+import { Dice5, Gem, Bomb, Play, WalletCards, LayoutGrid, Sparkles, Trophy, Users, Clock, Star, ShieldCheck, Gift, Table, CircleDollarSign, BarChart3, Handshake } from "lucide-react";
 
 export const stakeOriginals = [
   {
@@ -7,7 +7,7 @@ export const stakeOriginals = [
     image: "/placeholder.svg", // Replace with actual image paths
     players: "4,163 playing",
     path: "/dice", // Assuming a dice game exists or will be created
-    icon: Dice,
+    icon: Dice5,
     gradient: "from-blue-500 to-cyan-500",
   },
   {
@@ -52,7 +52,7 @@ export const stakeOriginals = [
     image: "/placeholder.svg",
     players: "1,715 playing",
     path: "/keno",
-    icon: Dice, // Placeholder icon
+    icon: Dice5, // Placeholder icon
     gradient: "from-indigo-500 to-purple-500",
   },
   {
@@ -163,7 +163,7 @@ export const sidebarNavItems = [
       { name: "Table Games", href: "/table-games", icon: Table },
       { name: "Blackjack", href: "/blackjack", icon: WalletCards },
       { name: "Baccarat", href: "/baccarat", icon: WalletCards },
-      { name: "Roulette", href: "/roulette", icon: Dice },
+      { name: "Roulette", href: "/roulette", icon: Dice5 },
     ],
   },
   {
