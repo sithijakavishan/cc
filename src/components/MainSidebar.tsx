@@ -50,6 +50,7 @@ const MainSidebar = () => {
             activeTab === "sports" ? "bg-green-600 text-white hover:bg-green-700" : "text-gray-400 hover:bg-gray-700"
           )}
           onClick={() => setActiveTab("sports")}
+          disabled // Disable the Sports button as it's not implemented
         >
           SPORTS
         </Button>
@@ -66,7 +67,17 @@ const MainSidebar = () => {
               )}
               {section.items.map((item) => {
                 const isActive = location.pathname === item.href;
-                return (
+                return item.disabled ? (
+                  <span
+                    key={item.name}
+                    className={cn(
+                      "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-gray-500 cursor-not-allowed opacity-70",
+                    )}
+                  >
+                    <item.icon className="h-5 w-5" />
+                    {item.name}
+                  </span>
+                ) : (
                   <Link
                     key={item.name}
                     to={item.href}

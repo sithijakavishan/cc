@@ -38,6 +38,7 @@ const Layout = () => {
             <Input
               placeholder="Search your game"
               className="w-full pl-9 bg-gray-700 border-gray-600 text-white placeholder:text-gray-400 focus:border-green-500"
+              disabled // Disable search input
             />
           </div>
           <div className="flex items-center space-x-2">
@@ -46,7 +47,7 @@ const Layout = () => {
                 <Link to="/login">
                   <Button variant="outline" className="bg-transparent border-gray-600 text-white hover:bg-gray-700">Sign In</Button>
                 </Link>
-                <Button className="bg-green-600 hover:bg-green-700 text-white">Register</Button>
+                <Button className="bg-green-600 hover:bg-green-700 text-white" disabled>Register</Button> {/* Disable Register button */}
               </>
             ) : (
               // User is logged in, display user info or a simplified menu here if needed
