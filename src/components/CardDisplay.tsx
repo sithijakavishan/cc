@@ -18,12 +18,12 @@ interface CardDisplayProps {
 }
 
 const CardDisplay = ({ card, hidden = false, highlighted = false, className, style }: CardDisplayProps) => {
-  const isRedSuit = card.suit === "♥" || card.suit === "♦"; // Fixed: Added closing double quote
+  const isRedSuit = card.suit === "♥" || card.suit === "♦";
 
   return (
     <div
       className={cn(
-        "relative w-16 h-24 md:w-20 md:h-28 lg:w-24 lg:h-32 bg-white rounded-lg shadow-md flex flex-col items-center justify-center text-lg md:text-xl lg:text-2xl font-bold border-2 border-gray-300",
+        "relative w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-white rounded-lg shadow-md flex flex-col items-center justify-center text-sm md:text-base lg:text-lg font-bold border-2 border-gray-300", // Smaller card size and text
         hidden && "card-back-pattern",
         highlighted && "border-green-500 ring-2 ring-green-500", // Green border when highlighted
         className
@@ -37,7 +37,7 @@ const CardDisplay = ({ card, hidden = false, highlighted = false, className, sty
         <>
           <span className="absolute top-1 left-1">{card.rank}</span>
           <span className="absolute bottom-1 right-1 transform rotate-180">{card.rank}</span>
-          <span className="text-3xl md:text-4xl lg:text-5xl">{card.suit}</span>
+          <span className="text-xl md:text-2xl lg:text-3xl">{card.suit}</span> {/* Smaller suit text */}
         </>
       ) : null}
     </div>
