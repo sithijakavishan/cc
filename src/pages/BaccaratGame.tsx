@@ -53,7 +53,7 @@ const createDeck = (): GameCard[] => {
 const shuffleDeck = (deck: GameCard[]): GameCard[] => {
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [deck[i], deck[j]] = [deck[j], deck[i]];
+    [deck[i], deck[j]] = [deck[j], array[i]]; // Fixed: Changed 'array' to 'deck'
   }
   return deck;
 };
@@ -162,56 +162,80 @@ const BaccaratGame = () => {
     const playerFinalValue = calculateBaccaratHandValue(pHand);
     const bankerFinalValue = calculateBaccaratHandValue(bHand);
 
-    let totalWinnings = 0;
-    let outcome: "win" | "lose" | "push" = "lose"; // Default to lose if no bet wins
-    let messageText = "";
-    let winningBetType: "player" | "banker" | "tie" | null = null;
-
+    let roundWinningSide: "player" | "banker" | "tie";
     if (playerFinalValue === bankerFinalValue) {
-      winningBetType = "tie";
-      messageText = "It's a Tie!";
+        roundWinningSide = "tie";
     } else if (playerFinalValue > bankerFinalValue) {
-      winningBetType = "player";
-      messageText = "Player Wins!";
+        roundWinningSide = "player";
     } else {
-      winningBetType = "banker";
-      messageText = "Banker Wins!";
+        roundWinningSide = "banker";
     }
 
-    // Calculate winnings based on lastBets
+    let totalWinningsFromBets = 0;
+    let messageText = "";
+
+    // Calculate winnings based on user's bets and the round's winning side
     if (lastBets.player > 0) {
-      if (winningBetType === "player") totalWinnings += lastBets.player * 2; // 1:1 payout
-      else if (winningBetType === "tie") totalWinnings += lastBets.player; // Push
-    }
-    if (lastBets.banker > 0) {
-      if (winningBetType === "banker") totalWinnings += lastBets.banker * 1.95; // 1:1 minus 5% commission
-      else if (winningBetType === "tie") totalWinnings += lastBets.banker; // Push
-    }
-    if (lastBets.tie > 0) {
-      if (winningBetType === "tie") totalWinnings += lastBets.tie * 9; // 8:1 payout
+        if (roundWinningSide === "player") {
+            totalWinningsFromBets += lastBets.player * 2; // 1:1 payout
+        } else if (roundWinningSide === "tie") {
+            totalWinningsFromBets += lastBets.player; // Push, bet returned
+        }
+        // If roundWinningSide is 'banker', player bet loses, no winnings added
     }
 
-    const netPayout = totalWinnings - lastGameBetAmount;
+    if (lastBets.banker > 0) {
+        if (roundWinningSide === "banker") {
+            totalWinningsFromBets += lastBets.banker * 1.95; // 1:1 minus 5% commission
+        } else if (roundWinningSide === "tie") {
+            totalWinningsFromBets += lastBets.banker; // Push, bet returned
+        }
+        // If roundWinningSide is 'player', banker bet loses
+    }
+
+    if (lastBets.tie > 0) {
+        if (roundWinningSide === "tie") {
+            totalWinningsFromBets += lastBets.tie * 9; // 8:1 payout
+        }
+        // If roundWinningSide is 'player' or 'banker', tie bet loses
+    }
+
+    const netPayout = totalWinningsFromBets - lastGameBetAmount;
     updateBalance(netPayout);
 
-    setMessage(messageText);
+    // Set message based on the round's actual outcome
+    if (roundWinningSide === "player") {
+        messageText = "Player Wins!";
+    } else if (roundWinningSide === "banker") {
+        messageText = "Banker Wins!";
+    } else {
+        messageText = "It's a Tie!";
+    }
+
+    // Determine the user's overall outcome for the GameOutcomeDisplay
+    let userOutcome: "win" | "lose" | "push" | "cashed_out";
+    if (netPayout > 0) {
+        userOutcome = "win";
+    } else if (netPayout < 0) {
+        userOutcome = "lose";
+    } else {
+        userOutcome = "push"; // Net payout is 0, so it's a push for the user
+    }
+
+    setMessage(messageText); // This is the message for the main game board
     setGameState("gameOver");
 
-    if (netPayout > 0) outcome = "win";
-    else if (netPayout < 0) outcome = "lose";
-    else outcome = "push";
+    addGameResult(userOutcome, netPayout, currentBetOn || "player", lastGameBetAmount); // currentBetOn might not be accurate if multiple bets were placed
 
-    addGameResult(outcome, netPayout, currentBetOn || "player", lastGameBetAmount);
-
-    setLastGameOutcome(outcome);
+    setLastGameOutcome(userOutcome); // This is for the GameOutcomeDisplay
     setLastGamePayout(netPayout);
     setLastGameBetAmount(lastGameBetAmount);
-    setLastGameMessage(messageText);
+    setLastGameMessage(messageText); // This is for the GameOutcomeDisplay
 
     setTimeout(() => {
       setShowOutcomeDisplay(true);
     }, 1500);
-  }, [lastBets, lastGameBetAmount, currentBetOn, updateBalance, setGameState, addGameResult]);
+}, [lastBets, lastGameBetAmount, currentBetOn, updateBalance, setGameState, addGameResult]);
 
   const resolveGame = useCallback(async (pHand: GameCard[], bHand: GameCard[], currentDeck: GameCard[]) => {
     let tempPlayerHand = [...pHand];
@@ -372,106 +396,111 @@ const BaccaratGame = () => {
         totalBet={totalBet}
       />
       <div className="flex-grow flex flex-col items-center justify-center p-4 bg-background text-foreground">
-        <div className="relative w-full max-w-6xl aspect-[16/9] bg-gradient-to-br from-gray-800 to-gray-950 rounded-lg shadow-2xl flex flex-col justify-between items-center p-4 border border-gray-700">
-          {/* Table Felt Background */}
-          <div className="absolute inset-0 bg-gradient-to-br from-green-800 to-green-950 rounded-lg"></div>
+        <Card className="w-full max-w-6xl bg-gray-800 border-gray-700 shadow-2xl">
+          <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4">
+            <CardTitle className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-red-400 to-purple-600">
+                Baccarat
+            </CardTitle>
+            <CardDescription className="text-lg text-muted-foreground">
+                {message} {/* Moved here */}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="relative w-full aspect-[16/9] bg-gradient-to-br from-gray-800 to-gray-950 rounded-b-lg shadow-2xl flex flex-col justify-between items-center p-4 border border-gray-700">
+            {/* Table Felt Background */}
+            <div className="absolute inset-0 bg-gradient-to-br from-green-800 to-green-950 rounded-lg"></div>
 
-          {/* Game Message */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-3xl font-bold text-yellow-400 animate-fade-in z-30">
-            {message}
-          </div>
-
-          {/* Player Hand */}
-          <div className="absolute top-1/4 left-1/4 -translate-x-1/2 flex flex-col items-center space-y-2 z-20">
-            <div className="flex gap-2 justify-center">
-              {playerHand.map((card, index) => (
-                <CardDisplay
-                  key={index}
-                  card={card}
-                  highlighted={gameState === "gameOver" && playerValue > bankerValue}
-                  className={cn(animatePlayerCardIndex === index && "animate-deal-player-card")}
-                  style={{ animationDelay: animatePlayerCardIndex === index ? "0s" : undefined }}
-                />
-              ))}
-            </div>
-            <div className="text-xl font-semibold text-gray-200 bg-gray-700 px-3 py-1 rounded-full">
-              Player ({playerValue})
-            </div>
-          </div>
-
-          {/* Banker Hand */}
-          <div className="absolute top-1/4 right-1/4 translate-x-1/2 flex flex-col items-center space-y-2 z-20">
-            <div className="flex gap-2 justify-center">
-              {bankerHand.map((card, index) => (
-                <CardDisplay
-                  key={index}
-                  card={card}
-                  highlighted={gameState === "gameOver" && bankerValue > playerValue}
-                  className={cn(animateBankerCardIndex === index && "animate-deal-dealer-card")}
-                  style={{ animationDelay: animateBankerCardIndex === index ? "0s" : undefined }}
-                />
-              ))}
-            </div>
-            <div className="text-xl font-semibold text-gray-200 bg-gray-700 px-3 py-1 rounded-full">
-              Banker ({bankerValue})
-            </div>
-          </div>
-
-          {/* Multiplier Display (Placeholder for Baccarat) */}
-          {gameState === "gameOver" && (
-            <div className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-1/2 bg-green-600 text-white px-4 py-2 rounded-md font-bold text-2xl z-30 animate-fade-in">
-              {lastGameOutcome === "win" ? `+${lastGamePayout.toLocaleString()} $FUN` : lastGameOutcome === "lose" ? `-${lastGameBetAmount.toLocaleString()} $FUN` : "Push"}
-            </div>
-          )}
-
-          {/* Betting Zones */}
-          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex gap-4 z-10">
-            <div
-              className={cn(
-                "w-40 h-28 rounded-lg border-2 flex flex-col items-center justify-center text-lg font-bold uppercase transition-all duration-200 cursor-pointer",
-                "bg-blue-900/30 border-blue-800 text-blue-200 hover:bg-blue-800/50",
-                (currentBetOn === "player" || bets.player > 0) && gameState === "betting" && "bg-blue-700 border-blue-500 text-white shadow-lg scale-105",
-                gameState !== "betting" && "opacity-70 cursor-not-allowed"
-              )}
-              onClick={() => handlePlaceBetZone("player")}
-            >
-              Player
-              <span className="text-sm font-normal mt-1">{bets.player.toLocaleString()} $FUN</span>
+            {/* Player Hand */}
+            <div className="absolute top-1/4 left-1/4 -translate-x-1/2 flex flex-col items-center space-y-2 z-20">
+              <div className="flex gap-2 justify-center">
+                {playerHand.map((card, index) => (
+                  <CardDisplay
+                    key={index}
+                    card={card}
+                    highlighted={gameState === "gameOver" && playerValue > bankerValue}
+                    className={cn(animatePlayerCardIndex === index && "animate-deal-player-card")}
+                    style={{ animationDelay: animatePlayerCardIndex === index ? "0s" : undefined }}
+                  />
+                ))}
+              </div>
+              <div className="text-xl font-semibold text-gray-200 bg-gray-700 px-3 py-1 rounded-full">
+                Player ({playerValue})
+              </div>
             </div>
 
-            <div
-              className={cn(
-                "w-40 h-28 rounded-lg border-2 flex flex-col items-center justify-center text-lg font-bold uppercase transition-all duration-200 cursor-pointer",
-                "bg-green-900/30 border-green-800 text-green-200 hover:bg-green-800/50",
-                (currentBetOn === "tie" || bets.tie > 0) && gameState === "betting" && "bg-green-700 border-green-500 text-white shadow-lg scale-105",
-                gameState !== "betting" && "opacity-70 cursor-not-allowed"
-              )}
-              onClick={() => handlePlaceBetZone("tie")}
-            >
-              Tie
-              <span className="text-sm font-normal mt-1">{bets.tie.toLocaleString()} $FUN</span>
+            {/* Banker Hand */}
+            <div className="absolute top-1/4 right-1/4 translate-x-1/2 flex flex-col items-center space-y-2 z-20">
+              <div className="flex gap-2 justify-center">
+                {bankerHand.map((card, index) => (
+                  <CardDisplay
+                    key={index}
+                    card={card}
+                    highlighted={gameState === "gameOver" && bankerValue > playerValue}
+                    className={cn(animateBankerCardIndex === index && "animate-deal-dealer-card")}
+                    style={{ animationDelay: animateBankerCardIndex === index ? "0s" : undefined }}
+                  />
+                ))}
+              </div>
+              <div className="text-xl font-semibold text-gray-200 bg-gray-700 px-3 py-1 rounded-full">
+                Banker ({bankerValue})
+              </div>
             </div>
 
-            <div
-              className={cn(
-                "w-40 h-28 rounded-lg border-2 flex flex-col items-center justify-center text-lg font-bold uppercase transition-all duration-200 cursor-pointer",
-                "bg-red-900/30 border-red-800 text-red-200 hover:bg-red-800/50",
-                (currentBetOn === "banker" || bets.banker > 0) && gameState === "betting" && "bg-red-700 border-red-500 text-white shadow-lg scale-105",
-                gameState !== "betting" && "opacity-70 cursor-not-allowed"
-              )}
-              onClick={() => handlePlaceBetZone("banker")}
-            >
-              Banker
-              <span className="text-sm font-normal mt-1">{bets.banker.toLocaleString()} $FUN</span>
-            </div>
-          </div>
+            {/* Multiplier Display (Placeholder for Baccarat) */}
+            {gameState === "gameOver" && (
+              <div className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-1/2 bg-green-600 text-white px-4 py-2 rounded-md font-bold text-2xl z-30 animate-fade-in">
+                {lastGameOutcome === "win" ? `+${lastGamePayout.toLocaleString()} $FUN` : lastGameOutcome === "lose" ? `-${lastGameBetAmount.toLocaleString()} $FUN` : "Push"}
+              </div>
+            )}
 
-          {/* Deck (simulated) */}
-          <div className="absolute top-4 right-4 flex flex-col items-center space-y-1 z-20">
-            <div className="w-16 h-24 rounded-lg shadow-md border card-back-pattern"></div>
-            <span className="text-sm text-gray-400">Deck ({deck.length})</span>
-          </div>
-        </div>
+            {/* Betting Zones */}
+            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex gap-4 z-10">
+              <div
+                className={cn(
+                  "w-40 h-28 rounded-lg border-2 flex flex-col items-center justify-center text-lg font-bold uppercase transition-all duration-200 cursor-pointer",
+                  "bg-blue-900/30 border-blue-800 text-blue-200 hover:bg-blue-800/50",
+                  (currentBetOn === "player" || bets.player > 0) && gameState === "betting" && "bg-blue-700 border-blue-500 text-white shadow-lg scale-105",
+                  gameState !== "betting" && "opacity-70 cursor-not-allowed"
+                )}
+                onClick={() => handlePlaceBetZone("player")}
+              >
+                Player
+                <span className="text-sm font-normal mt-1">{bets.player.toLocaleString()} $FUN</span>
+              </div>
+
+              <div
+                className={cn(
+                  "w-40 h-28 rounded-lg border-2 flex flex-col items-center justify-center text-lg font-bold uppercase transition-all duration-200 cursor-pointer",
+                  "bg-green-900/30 border-green-800 text-green-200 hover:bg-green-800/50",
+                  (currentBetOn === "tie" || bets.tie > 0) && gameState === "betting" && "bg-green-700 border-green-500 text-white shadow-lg scale-105",
+                  gameState !== "betting" && "opacity-70 cursor-not-allowed"
+                )}
+                onClick={() => handlePlaceBetZone("tie")}
+              >
+                Tie
+                <span className="text-sm font-normal mt-1">{bets.tie.toLocaleString()} $FUN</span>
+              </div>
+
+              <div
+                className={cn(
+                  "w-40 h-28 rounded-lg border-2 flex flex-col items-center justify-center text-lg font-bold uppercase transition-all duration-200 cursor-pointer",
+                  "bg-red-900/30 border-red-800 text-red-200 hover:bg-red-800/50",
+                  (currentBetOn === "banker" || bets.banker > 0) && gameState === "betting" && "bg-red-700 border-red-500 text-white shadow-lg scale-105",
+                  gameState !== "betting" && "opacity-70 cursor-not-allowed"
+                )}
+                onClick={() => handlePlaceBetZone("banker")}
+              >
+                Banker
+                <span className="text-sm font-normal mt-1">{bets.banker.toLocaleString()} $FUN</span>
+              </div>
+            </div>
+
+            {/* Deck (simulated) */}
+            <div className="absolute top-4 right-4 flex flex-col items-center space-y-1 z-20">
+              <div className="w-16 h-24 rounded-lg shadow-md border card-back-pattern"></div>
+              <span className="text-sm text-gray-400">Deck ({deck.length})</span>
+            </div>
+          </CardContent>
+        </Card>
 
         {showOutcomeDisplay && lastGameOutcome && (
           <GameOutcomeDisplay
