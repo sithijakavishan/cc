@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/context/Auth/AuthContext"; // Corrected import path
 import { toast } from "sonner";
 import { History, Crown, XCircle, Hand, Info, Gem } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -353,14 +353,61 @@ const BaccaratGame = () => {
           </div>
         </CardHeader>
         <CardContent className="flex flex-col gap-6 p-6 h-full">
+          {/* Redesigned Baccarat Table */}
           <div className="relative w-full flex-grow max-h-[60vh] min-h-[300px] bg-gradient-to-br from-green-800 to-green-950 rounded-lg shadow-inner flex flex-col justify-between items-center p-4 border border-green-700">
-            {/* Table Oval */}
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-3/4 h-3/4 border-2 border-green-600 rounded-full opacity-30"></div>
+            {/* Table Felt Background */}
+            <div className="absolute inset-0 bg-gradient-to-br from-green-800 to-green-950 rounded-lg"></div>
+
+            {/* Betting Zones */}
+            <div className="absolute inset-0 flex flex-col justify-around items-center p-4 z-10">
+              {/* Banker Zone */}
+              <Button
+                variant="ghost"
+                className={cn(
+                  "w-3/5 h-1/4 rounded-lg border-2 text-xl font-bold uppercase transition-all duration-200",
+                  "flex items-center justify-center",
+                  betOn === "banker" && gameState === "betting" ? "bg-red-700 border-red-500 text-white shadow-lg scale-105" : "bg-red-900/30 border-red-800 text-red-200 hover:bg-red-800/50",
+                  gameState !== "betting" && "opacity-70 cursor-not-allowed"
+                )}
+                onClick={() => setBetOn("banker")}
+                disabled={gameState !== "betting"}
+              >
+                Banker
+              </Button>
+
+              {/* Tie Zone */}
+              <Button
+                variant="ghost"
+                className={cn(
+                  "w-1/2 h-1/6 rounded-lg border-2 text-lg font-bold uppercase transition-all duration-200",
+                  "flex items-center justify-center",
+                  betOn === "tie" && gameState === "betting" ? "bg-green-700 border-green-500 text-white shadow-lg scale-105" : "bg-green-900/30 border-green-800 text-green-200 hover:bg-green-800/50",
+                  gameState !== "betting" && "opacity-70 cursor-not-allowed"
+                )}
+                onClick={() => setBetOn("tie")}
+                disabled={gameState !== "betting"}
+              >
+                Tie
+              </Button>
+
+              {/* Player Zone */}
+              <Button
+                variant="ghost"
+                className={cn(
+                  "w-3/5 h-1/4 rounded-lg border-2 text-xl font-bold uppercase transition-all duration-200",
+                  "flex items-center justify-center",
+                  betOn === "player" && gameState === "betting" ? "bg-blue-700 border-blue-500 text-white shadow-lg scale-105" : "bg-blue-900/30 border-blue-800 text-blue-200 hover:bg-blue-800/50",
+                  gameState !== "betting" && "opacity-70 cursor-not-allowed"
+                )}
+                onClick={() => setBetOn("player")}
+                disabled={gameState !== "betting"}
+              >
+                Player
+              </Button>
             </div>
 
-            {/* Banker's Hand */}
-            <div className="flex flex-col items-center space-y-2 z-10">
+            {/* Dealer's Hand */}
+            <div className="absolute top-4 left-1/2 -translate-x-1/2 flex flex-col items-center space-y-2 z-20">
               <h3 className="text-xl font-semibold text-gray-200">
                 Banker ({bankerValue})
               </h3>
@@ -369,20 +416,15 @@ const BaccaratGame = () => {
                   <CardDisplay
                     key={index}
                     card={card}
-                    className={cn(animateBankerCardIndex === index && "animate-deal-dealer-card")} // Using dealer animation for banker
+                    className={cn(animateBankerCardIndex === index && "animate-deal-dealer-card")}
                     style={{ animationDelay: animateBankerCardIndex === index ? "0s" : undefined }}
                   />
                 ))}
               </div>
             </div>
 
-            {/* Game Message */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-2xl font-bold text-yellow-400 animate-fade-in z-20">
-              {message}
-            </div>
-
             {/* Player's Hand */}
-            <div className="flex flex-col items-center space-y-2 z-10">
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-col items-center space-y-2 z-20">
               <div className="flex gap-2 justify-center">
                 {playerHand.map((card, index) => (
                   <CardDisplay
@@ -396,16 +438,20 @@ const BaccaratGame = () => {
               <h3 className="text-xl font-semibold text-gray-200">Player Hand ({playerValue})</h3>
             </div>
 
+            {/* Game Message */}
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-2xl font-bold text-yellow-400 animate-fade-in z-30">
+              {message}
+            </div>
+
             {/* Deck (simulated) */}
-            <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col items-center space-y-1">
+            <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col items-center space-y-1 z-20">
                 <div className="w-16 h-24 md:w-20 md:h-28 lg:w-24 lg:h-32 rounded-lg shadow-md border card-back-pattern">
-                    {/* Removed 'FUN' text */}
                 </div>
                 <span className="text-sm text-gray-400">Deck ({deck.length})</span>
             </div>
           </div>
 
-          {/* Game Controls */}
+          {/* Game Controls (Bet Amount and Deal Button) */}
           <div className="flex flex-col md:flex-row gap-4 justify-center items-center mt-4 bg-gray-700 p-4 rounded-lg">
             <div className="grid gap-2 w-full md:w-auto">
               <Label htmlFor="bet-amount" className="text-gray-300">Bet Amount ($FUN)</Label>
@@ -420,40 +466,14 @@ const BaccaratGame = () => {
                 disabled={gameState !== "betting"}
               />
               <div className="flex gap-2 mt-2">
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { setBetAmount(Math.max(1, Math.floor(betAmount / 2))); /* Removed: play("click"); */ }} disabled={gameState !== "betting"}>1/2</Button>
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { setBetAmount(betAmount * 2); /* Removed: play("click"); */ }} disabled={gameState !== "betting"}>2x</Button>
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { user && setBetAmount(user.balance); /* Removed: play("click"); */ }} disabled={gameState !== "betting" || !user}>Max</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { setBetAmount(Math.max(1, Math.floor(betAmount / 2))); }} disabled={gameState !== "betting"}>1/2</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { setBetAmount(betAmount * 2); }} disabled={gameState !== "betting"}>2x</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { user && setBetAmount(user.balance); }} disabled={gameState !== "betting" || !user}>Max</Button>
               </div>
-            </div>
-            <div className="flex gap-2 w-full md:w-auto mt-4 md:mt-0">
-              <Button
-                variant={betOn === "player" ? "default" : "outline"}
-                className={cn("flex-1 text-lg py-6", betOn === "player" ? "bg-blue-600 hover:bg-blue-700 text-white" : "bg-gray-600 hover:bg-gray-500 text-white")}
-                onClick={() => { setBetOn("player"); /* Removed: play("click"); */ }}
-                disabled={gameState !== "betting"}
-              >
-                Player (1:1)
-              </Button>
-              <Button
-                variant={betOn === "banker" ? "default" : "outline"}
-                className={cn("flex-1 text-lg py-6", betOn === "banker" ? "bg-red-600 hover:bg-red-700 text-white" : "bg-gray-600 hover:bg-gray-500 text-white")}
-                onClick={() => { setBetOn("banker"); /* Removed: play("click"); */ }}
-                disabled={gameState !== "betting"}
-              >
-                Banker (0.95:1)
-              </Button>
-              <Button
-                variant={betOn === "tie" ? "default" : "outline"}
-                className={cn("flex-1 text-lg py-6", betOn === "tie" ? "bg-green-600 hover:bg-green-700 text-white" : "bg-gray-600 hover:bg-gray-500 text-white")}
-                onClick={() => { setBetOn("tie"); /* Removed: play("click"); */ }}
-                disabled={gameState !== "betting"}
-              >
-                Tie (8:1)
-              </Button>
             </div>
             <div className="flex gap-2 w-full md:w-auto">
               {gameState === "betting" && (
-                <Button onClick={() => { dealCards(); /* Removed: play("click"); */ }} className="flex-1 text-lg py-6 bg-purple-600 hover:bg-purple-700 text-white" disabled={!user}>
+                <Button onClick={() => { dealCards(); }} className="flex-1 text-lg py-6 bg-purple-600 hover:bg-purple-700 text-white" disabled={!user}>
                   Deal
                 </Button>
               )}
