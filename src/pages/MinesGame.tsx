@@ -176,13 +176,7 @@ const MinesGame = () => {
       // Safe click
       setCellsClickedCount((prev) => prev + 1);
       // Multiplier will be updated by useEffect
-      
-      // Apply an increased house edge specifically for Mines
-      const effectiveHouseEdge = Math.min(100, globalSettings.globalHouseEdge * 1.5); // Increase house edge for Mines
-      const houseEdgeFactor = 1 - (effectiveHouseEdge / 100);
-      const potentialWinningsAfterEdge = (betAmount * calculatePotentialMultiplier(cellsClickedCount + 1, GRID_SIZE, numberOfMines[0])) * houseEdgeFactor;
-
-      toast.success(`Safe! Potential winnings: ${potentialWinningsAfterEdge.toLocaleString()} $FUN`);
+      toast.success(`Safe! Potential winnings: ${(betAmount * calculatePotentialMultiplier(cellsClickedCount + 1, GRID_SIZE, numberOfMines[0])).toLocaleString()} $FUN`);
       // Removed: play("gemReveal"); // Play sound for safe tile reveal
 
       // Check if all safe cells are revealed
@@ -190,10 +184,8 @@ const MinesGame = () => {
       if (revealedSafeCells === (GRID_SIZE - numberOfMines[0])) {
         // All safe cells revealed, auto cash out
         const finalMultiplier = calculatePotentialMultiplier(revealedSafeCells, GRID_SIZE, numberOfMines[0]);
-        // Apply an increased house edge specifically for Mines
-        const effectiveHouseEdgeForCashOut = Math.min(100, globalSettings.globalHouseEdge * 1.5); // Increase house edge for Mines
-        const houseEdgeFactorForCashOut = 1 - (effectiveHouseEdgeForCashOut / 100);
-        const winnings = betAmount * finalMultiplier * houseEdgeFactorForCashOut;
+        const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
+        const winnings = betAmount * finalMultiplier * houseEdgeFactor;
         updateBalance(winnings);
         setGameState("gameOver");
         revealAllCells(); // Reveal all cells
@@ -218,9 +210,7 @@ const MinesGame = () => {
       return;
     }
     const finalMultiplier = calculatePotentialMultiplier(cellsClickedCount, GRID_SIZE, numberOfMines[0]);
-    // Apply an increased house edge specifically for Mines
-    const effectiveHouseEdge = Math.min(100, globalSettings.globalHouseEdge * 1.5); // Increase house edge for Mines
-    const houseEdgeFactor = 1 - (effectiveHouseEdge / 100);
+    const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
     const winnings = betAmount * finalMultiplier * houseEdgeFactor;
     updateBalance(winnings);
     setGameState("gameOver");
@@ -273,10 +263,7 @@ const MinesGame = () => {
     setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
   };
 
-  // Apply an increased house edge specifically for Mines for display purposes
-  const effectiveHouseEdgeForDisplay = Math.min(100, globalSettings.globalHouseEdge * 1.5);
-  const houseEdgeFactorForDisplay = 1 - (effectiveHouseEdgeForDisplay / 100);
-  const potentialWinnings = betAmount * currentMultiplier * houseEdgeFactorForDisplay;
+  const potentialWinnings = betAmount * currentMultiplier * (1 - (globalSettings.globalHouseEdge / 100));
 
   return (
     <div className="flex flex-col items-center justify-center py-2 bg-gray-900 text-white">
@@ -355,7 +342,7 @@ const MinesGame = () => {
             <div className="space-y-2">
               <Label className="text-gray-300 text-base">Total profit ({currentMultiplier.toFixed(2)}x)</Label>
               <div className="flex items-center gap-2 bg-gray-700 p-2 rounded-md">
-                <DollarSign className="h-5 w-5" />
+                <DollarSign className="h-5 w-5 text-green-500" />
                 <span className="text-lg font-bold text-white flex-grow text-center">
                   {potentialWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $FUN
                 </span>
