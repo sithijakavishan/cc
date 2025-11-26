@@ -385,7 +385,7 @@ const BlackjackGame = () => {
 
             {/* Dealer's Hand */}
             <div className="flex flex-col items-center space-y-2 z-10">
-              <h3 className="text-lg font-semibold text-muted-foreground"> {/* Changed text-xl to text-lg and text-foreground to text-muted-foreground */}
+              <h3 className="text-base font-semibold text-transparent bg-clip-text bg-gradient-to-r from-red-300 to-orange-400">
                 Dealer ({gameState === "gameOver" ? dealerFullValue : dealerVisibleValue})
               </h3>
               <div className="flex gap-2 justify-center">
@@ -416,7 +416,7 @@ const BlackjackGame = () => {
                   />
                 ))}
               </div>
-              <h3 className="text-lg font-semibold text-muted-foreground">Your Hand ({playerValue})</h3> {/* Changed text-xl to text-lg and text-foreground to text-muted-foreground */}
+              <h3 className="text-base font-semibold text-transparent bg-clip-text bg-gradient-to-r from-blue-300 to-purple-400">Your Hand ({playerValue})</h3>
             </div>
 
             {/* Deck (simulated) */}
