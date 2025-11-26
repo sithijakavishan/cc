@@ -38,7 +38,7 @@ const Login = () => {
         <CardContent>
           <Auth
             supabaseClient={supabase}
-            providers={["google", "github"]} // Added Google and GitHub providers
+            providers={[]} // No third-party providers for now
             appearance={{
               theme: ThemeSupa,
               variables: {
