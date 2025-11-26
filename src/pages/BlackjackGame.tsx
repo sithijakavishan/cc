@@ -178,9 +178,10 @@ const BlackjackGame = () => {
     setLastGameMessage(finalMessage); // Explicitly set the message for the display
     
     // Show outcome display immediately
+    console.log("endGame - lastGameBetAmount before showing outcome:", lastGameBetAmount);
     setShowOutcomeDisplay(true);
     console.log(`--- End Debug ---`);
-  }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount, playerHand, betAmount]); // Added betAmount to dependencies
+  }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount, playerHand, betAmount]);
 
   const resolveGame = useCallback((finalDealerHand: GameCard[]) => {
     const playerValue = calculateHandValue(playerHand);
@@ -260,6 +261,7 @@ const BlackjackGame = () => {
     console.log(`Current betAmount state before deduction: ${betAmount}`);
 
     updateBalance(-betAmount); // Deduct initial bet immediately
+    console.log("dealInitialCards - betAmount before setting lastGameBetAmount:", betAmount);
     setLastGameBetAmount(betAmount); // Store initial bet for game resolution
 
     const newDeck = [...deck];
@@ -364,6 +366,8 @@ const BlackjackGame = () => {
   const dealerVisibleValue = dealerHand.length > 0 ? calculateHandValue([dealerHand[0]]) : 0;
   const dealerFullValue = calculateHandValue(dealerHand);
 
+  console.log("BlackjackGame render - betAmount:", betAmount);
+
   return (
     <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
       <Card className="w-full max-w-5xl bg-gray-800 border-gray-700 shadow-2xl">
@@ -447,7 +451,7 @@ const BlackjackGame = () => {
                 id="bet-amount"
                 type="number"
                 value={betAmount}
-                onChange={(e) => setBetAmount(parseFloat(e.target.value) || 0)}
+                onChange={(e) => setBetAmount(Math.max(1, parseFloat(e.target.value) || 0))}
                 min="1"
                 step="1"
                 className="text-lg text-center bg-gray-900 border-gray-600 text-white"
