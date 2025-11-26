@@ -267,27 +267,27 @@ const MinesGame = () => {
   // const nextMultiplier = calculatePotentialMultiplier(cellsClickedCount + 1, GRID_SIZE, numberOfMines[0]); // Not used directly in render
 
   return (
-    <div className="flex flex-col items-center justify-center py-2 bg-gray-900 text-white"> {/* Reduced py-4 to py-2 */}
+    <div className="flex flex-col items-center justify-center py-2 bg-gray-900 text-white">
       <Card className="w-full max-w-md bg-gray-800 border-gray-700 shadow-2xl">
-        <CardHeader className="text-center bg-gray-700 rounded-t-lg p-3"> {/* Reduced p-4 to p-3 */}
-          <CardTitle className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-600"> {/* Reduced text-4xl to text-3xl */}
+        <CardHeader className="text-center bg-gray-700 rounded-t-lg p-3">
+          <CardTitle className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-600">
             Mines
           </CardTitle>
-          <CardDescription className="text-base text-muted-foreground"> {/* Reduced text-lg to text-base */}
+          <CardDescription className="text-base text-muted-foreground">
             Click cells to reveal multipliers and cash out before hitting a mine!
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col lg:flex-row gap-3 p-3 h-full"> {/* Reduced gap-4 to gap-3, p-4 to p-3 */}
+        <CardContent className="flex flex-col lg:flex-row gap-3 p-3 h-full">
           {/* Left Column: Controls and History */}
-          <div className="w-full lg:w-1/3 space-y-2 bg-gray-900 p-3 rounded-lg border border-gray-700"> {/* Reduced space-y-4 to space-y-2, p-4 to p-3 */}
-            <div className="flex justify-center gap-2 mb-2"> {/* Reduced mb-4 to mb-2 */}
+          <div className="w-full lg:w-1/3 space-y-2 bg-gray-900 p-3 rounded-lg border border-gray-700">
+            <div className="flex justify-center gap-2 mb-2">
               <Button variant="secondary" className="flex-1" disabled>Manual</Button>
             </div>
 
             {/* Bet Amount */}
-            <div className="space-y-1"> {/* Reduced space-y-2 to space-y-1 */}
-              <Label htmlFor="bet-amount" className="text-gray-300 text-sm">Bet Amount</Label> {/* Reduced text-base to text-sm */}
-              <div className="flex items-center gap-1"> {/* Reduced gap-2 to gap-1 */}
+            <div className="space-y-1">
+              <Label htmlFor="bet-amount" className="text-gray-300 text-sm">Bet Amount</Label>
+              <div className="flex items-center gap-1">
                 <Input
                   id="bet-amount"
                   type="number"
@@ -295,21 +295,21 @@ const MinesGame = () => {
                   onChange={(e) => handleBetAmountChange(parseFloat(e.target.value) || 0)}
                   min="1"
                   step="0.01"
-                  className="text-base text-center bg-gray-700 border-gray-600 text-white flex-grow" {/* Reduced text-lg to text-base */}
+                  className="text-base text-center bg-gray-700 border-gray-600 text-white flex-grow"
                   disabled={gameState !== "betting"}
                 />
-                <Button variant="outline" size="xs" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("half")} disabled={gameState !== "betting"}>1/2</Button> {/* Changed size="sm" to size="xs" */}
-                <Button variant="outline" size="xs" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("double")} disabled={gameState !== "betting"}>2x</Button> {/* Changed size="sm" to size="xs" */}
-                <Button variant="outline" size="xs" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => user && handleBetAmountModifier("max")} disabled={gameState !== "betting" || !user}>Max</Button> {/* Changed size="sm" to size="xs" */}
+                <Button variant="outline" size="xs" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("half")} disabled={gameState !== "betting"}>1/2</Button>
+                <Button variant="outline" size="xs" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("double")} disabled={gameState !== "betting"}>2x</Button>
+                <Button variant="outline" size="xs" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => user && handleBetAmountModifier("max")} disabled={gameState !== "betting" || !user}>Max</Button>
               </div>
             </div>
 
             {/* Mines / Gems */}
-            <div className="grid grid-cols-2 gap-2"> {/* Reduced gap-4 to gap-2 */}
-              <div className="space-y-1"> {/* Reduced space-y-2 to space-y-1 */}
-                <Label className="text-gray-300 text-sm">Mines</Label> {/* Reduced text-base to text-sm */}
-                <div className="flex items-center gap-1 bg-gray-700 p-1 rounded-md"> {/* Reduced gap-2 to gap-1, p-2 to p-1 */}
-                  <Bomb className="h-4 w-4 text-red-500" /> {/* Reduced h-5 w-5 to h-4 w-4 */}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <Label className="text-gray-300 text-sm">Mines</Label>
+                <div className="flex items-center gap-1 bg-gray-700 p-1 rounded-md">
+                  <Bomb className="h-4 w-4 text-red-500" />
                   <Input
                     type="number"
                     value={numberOfMines[0]}
@@ -317,7 +317,7 @@ const MinesGame = () => {
                     min="1"
                     max={GRID_SIZE - 1}
                     step="1"
-                    className="text-base text-center bg-transparent border-none text-white" {/* Reduced text-lg to text-base */}
+                    className="text-base text-center bg-transparent border-none text-white"
                     disabled={gameState !== "betting"}
                   />
                 </div>
@@ -331,11 +331,11 @@ const MinesGame = () => {
                   disabled={gameState !== "betting"}
                 />
               </div>
-              <div className="space-y-1"> {/* Reduced space-y-2 to space-y-1 */}
-                <Label className="text-gray-300 text-sm">Gems</Label> {/* Reduced text-base to text-sm */}
-                <div className="flex items-center gap-1 bg-gray-700 p-1 rounded-md"> {/* Reduced gap-2 to gap-1, p-2 to p-1 */}
-                  <Gem className="h-4 w-4 text-green-500" /> {/* Reduced h-5 w-5 to h-4 w-4 */}
-                  <span className="text-base font-bold text-white flex-grow text-center"> {/* Reduced text-lg to text-base */}
+              <div className="space-y-1">
+                <Label className="text-gray-300 text-sm">Gems</Label>
+                <div className="flex items-center gap-1 bg-gray-700 p-1 rounded-md">
+                  <Gem className="h-4 w-4 text-green-500" />
+                  <span className="text-base font-bold text-white flex-grow text-center">
                     {GRID_SIZE - numberOfMines[0]}
                   </span>
                 </div>
@@ -343,49 +343,49 @@ const MinesGame = () => {
             </div>
 
             {/* Total Profit */}
-            <div className="space-y-1"> {/* Reduced space-y-2 to space-y-1 */}
-              <Label className="text-gray-300 text-sm">Total profit ({currentMultiplier.toFixed(2)}x)</Label> {/* Reduced text-base to text-sm */}
-              <div className="flex items-center gap-1 bg-gray-700 p-1 rounded-md"> {/* Reduced gap-2 to gap-1, p-2 to p-1 */}
-                <DollarSign className="h-4 w-4 text-green-500" /> {/* Reduced h-5 w-5 to h-4 w-4 */}
-                <span className="text-base font-bold text-white flex-grow text-center"> {/* Reduced text-lg to text-base */}
+            <div className="space-y-1">
+              <Label className="text-gray-300 text-sm">Total profit ({currentMultiplier.toFixed(2)}x)</Label>
+              <div className="flex items-center gap-1 bg-gray-700 p-1 rounded-md">
+                <DollarSign className="h-4 w-4 text-green-500" />
+                <span className="text-base font-bold text-white flex-grow text-center">
                   {potentialWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $FUN
                 </span>
               </div>
             </div>
 
             {gameState === "betting" && (
-              <Button onClick={() => { handleStartGame(); /* Removed: play("click"); */ }} className="w-full text-base py-4 bg-green-600 hover:bg-green-700 text-white" disabled={!user}> {/* Reduced text-lg to text-base, py-6 to py-4 */}
-                <Play className="mr-1 h-4 w-4" /> Start Game {/* Reduced mr-2 h-5 w-5 to mr-1 h-4 w-4 */}
+              <Button onClick={() => { handleStartGame(); /* Removed: play("click"); */ }} className="w-full text-base py-4 bg-green-600 hover:bg-green-700 text-white" disabled={!user}>
+                <Play className="mr-1 h-4 w-4" /> Start Game
               </Button>
             )}
             {gameState === "playing" && (
               <>
-                <Button onClick={() => { handlePickRandomTile(); /* Removed: play("click"); */ }} className="w-full text-base py-4 bg-gray-600 hover:bg-gray-500 text-white"> {/* Reduced text-lg to text-base, py-6 to py-4 */}
-                  <Sparkles className="mr-1 h-4 w-4" /> Pick random tile {/* Reduced mr-2 h-5 w-5 to mr-1 h-4 w-4 */}
+                <Button onClick={() => { handlePickRandomTile(); /* Removed: play("click"); */ }} className="w-full text-base py-4 bg-gray-600 hover:bg-gray-500 text-white">
+                  <Sparkles className="mr-1 h-4 w-4" /> Pick random tile
                 </Button>
-                <Button onClick={() => { handleCashOut(); /* Removed: play("click"); */ }} className="w-full text-base py-4 bg-green-500 hover:bg-green-600 text-white"> {/* Reduced text-lg to text-base, py-6 to py-4 */}
-                  <DollarSign className="mr-1 h-4 w-4" /> Cashout ({potentialWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $FUN) {/* Reduced mr-2 h-5 w-5 to mr-1 h-4 w-4 */}
+                <Button onClick={() => { handleCashOut(); /* Removed: play("click"); */ }} className="w-full text-base py-4 bg-green-500 hover:bg-green-600 text-white">
+                  <DollarSign className="mr-1 h-4 w-4" /> Cashout ({potentialWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $FUN)
                 </Button>
               </>
             )}
-            {!user && <p className="text-center text-xs text-red-500">Login to play</p>} {/* Reduced text-sm to text-xs */}
+            {!user && <p className="text-center text-xs text-red-500">Login to play</p>}
 
             <Separator className="bg-gray-600" />
 
             {/* Recent Games History */}
-            <div className="space-y-1"> {/* Reduced space-y-2 to space-y-1 */}
-                <h3 className="text-base font-semibold flex items-center gap-1 text-gray-200"> {/* Reduced text-xl to text-base, gap-2 to gap-1 */}
-                    <History className="h-4 w-4" /> Recent Games {/* Reduced h-5 w-5 to h-4 w-4 */}
+            <div className="space-y-1">
+                <h3 className="text-base font-semibold flex items-center gap-1 text-gray-200">
+                    <History className="h-4 w-4" /> Recent Games
                 </h3>
-                <ScrollArea className="h-24 w-full rounded-md border border-gray-700 p-2 bg-gray-900"> {/* Reduced h-32 to h-24, p-4 to p-2 */}
+                <ScrollArea className="h-24 w-full rounded-md border border-gray-700 p-2 bg-gray-900">
                     {gameResults.length === 0 ? (
-                        <p className="text-center text-muted-foreground text-xs">No recent games.</p> {/* Reduced text-sm to text-xs */}
+                        <p className="text-center text-muted-foreground text-xs">No recent games.</p>
                     ) : (
-                        <div className="space-y-1"> {/* Reduced space-y-2 to space-y-1 */}
+                        <div className="space-y-1">
                             {gameResults.map((result, index) => (
                                 <div
                                     key={index}
-                                    className={`flex justify-between items-center text-xs ${ /* Reduced text-sm to text-xs */
+                                    className={`flex justify-between items-center text-xs ${
                                         result.winnings >= 0 ? "text-green-500" : "text-red-500"
                                     }`}
                                 >
@@ -404,23 +404,23 @@ const MinesGame = () => {
           </div>
 
           {/* Right Column: Game Board and Live Info */}
-          <div className="flex-1 flex flex-col items-center justify-center p-3 bg-gray-900 rounded-lg shadow-inner"> {/* Reduced p-4 to p-3 */}
+          <div className="flex-1 flex flex-col items-center justify-center p-3 bg-gray-900 rounded-lg shadow-inner">
             {/* Game Grid Container - ensures square aspect ratio and centers */}
-            <div className="relative w-full max-w-xs aspect-square flex flex-col items-center justify-center"> {/* Changed max-w-sm to max-w-xs */}
-              <div className="grid grid-cols-5 gap-[1px] p-0.5 bg-gray-900 rounded-lg shadow-inner w-full h-full"> {/* Reduced gap-[2px] to gap-[1px], p-1 to p-0.5 */}
+            <div className="relative w-full max-w-xs aspect-square flex flex-col items-center justify-center">
+              <div className="grid grid-cols-5 gap-[1px] p-0.5 bg-gray-900 rounded-lg shadow-inner w-full h-full">
                 {grid.map((cell) => (
                   <Button
                     key={cell.id}
                     className={cn(
-                      "relative flex items-center justify-center text-xl font-bold transition-all duration-150 overflow-hidden aspect-square w-full h-full", {/* Reduced text-2xl to text-xl */}
+                      "relative flex items-center justify-center text-xl font-bold transition-all duration-150 overflow-hidden aspect-square w-full h-full",
                       // Default unrevealed state
-                      !cell.isRevealed && "bg-minesTile hover:bg-minesTile-hover", // Custom dark blue, no border
+                      !cell.isRevealed && "bg-minesTile hover:bg-minesTile-hover",
                       // Revealed safe cell (gem)
-                      cell.isRevealed && !cell.hasMine && "bg-gradient-to-br from-green-500 to-emerald-700 text-white animate-scale-in", // Removed border
+                      cell.isRevealed && !cell.hasMine && "bg-gradient-to-br from-green-500 to-emerald-700 text-white animate-scale-in",
                       // Revealed mine cell (clicked)
-                      cell.isRevealed && cell.hasMine && cell.isClicked && "bg-gradient-to-br from-red-600 to-red-800 text-white animate-scale-in", // Removed border
+                      cell.isRevealed && cell.hasMine && cell.isClicked && "bg-gradient-to-br from-red-600 to-red-800 text-white animate-scale-in",
                       // Revealed mine cell (game over, unclicked)
-                      gameState === "gameOver" && cell.hasMine && !cell.isClicked && "bg-gradient-to-br from-red-900 to-red-950 text-white opacity-80 animate-scale-in", // Removed border
+                      gameState === "gameOver" && cell.hasMine && !cell.isClicked && "bg-gradient-to-br from-red-900 to-red-950 text-white opacity-80 animate-scale-in",
                       gameState === "playing" && cell.isClicked && "cursor-not-allowed",
                       gameState === "playing" && !cell.isClicked && "cursor-pointer"
                     )}
@@ -441,14 +441,14 @@ const MinesGame = () => {
               </div>
             </div>
             {gameState === "playing" && (
-              <div className="mt-2 text-center"> {/* Reduced mt-4 to mt-2 */}
-                <p className="text-base font-semibold text-muted-foreground"> {/* Reduced text-xl to text-base */}
+              <div className="mt-2 text-center">
+                <p className="text-base font-semibold text-muted-foreground">
                   Cells clicked: <span className="text-primary">{cellsClickedCount}</span>
                 </p>
-                <p className="text-xl font-bold text-yellow-400"> {/* Reduced text-2xl to text-xl */}
+                <p className="text-xl font-bold text-yellow-400">
                   Current Multiplier: {currentMultiplier.toFixed(2)}x
                 </p>
-                <p className="text-2xl font-extrabold text-green-500"> {/* Reduced text-3xl to text-2xl */}
+                <p className="text-2xl font-extrabold text-green-500">
                   Potential Winnings: {potentialWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $FUN
                 </p>
               </div>
