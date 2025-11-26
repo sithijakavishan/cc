@@ -83,6 +83,12 @@ export const useBaccaratGame = () => {
     const playerFinalValue = calculateBaccaratHandValue(pHand);
     const bankerFinalValue = calculateBaccaratHandValue(bHand);
 
+    console.log("--- Baccarat Determine Winner Debug ---");
+    console.log("Player Hand:", pHand, "Value:", playerFinalValue);
+    console.log("Banker Hand:", bHand, "Value:", bankerFinalValue);
+    console.log("Last Bets:", lastBets);
+    console.log("Global House Edge:", globalSettings.globalHouseEdge);
+
     let balanceChange = 0;
     let messageText = "";
     let winningHandType: BetType;
@@ -97,35 +103,45 @@ export const useBaccaratGame = () => {
       winningHandType = "banker";
       messageText = "Banker Wins!";
     }
+    console.log("Determined Winning Hand Type:", winningHandType);
 
     // First, deduct all initial bets from balanceChange
     balanceChange -= lastBets.player;
     balanceChange -= lastBets.banker;
     balanceChange -= lastBets.tie;
+    console.log("Balance change after initial bet deduction:", balanceChange);
 
     // Calculate gross winnings before applying house edge
     let grossWinnings = 0;
 
     if (winningHandType === "player") {
       if (lastBets.player > 0) grossWinnings += lastBets.player * 2; // Player bet wins 1:1 (original bet + 1x profit)
+      if (lastBets.banker > 0) grossWinnings += lastBets.banker * 0; // Banker bet loses
+      if (lastBets.tie > 0) grossWinnings += lastBets.tie * 0; // Tie bet loses
     } else if (winningHandType === "banker") {
+      if (lastBets.player > 0) grossWinnings += lastBets.player * 0; // Player bet loses
       if (lastBets.banker > 0) grossWinnings += lastBets.banker * 1.95; // Banker bet wins 1:1 minus 5% commission (original bet + 0.95x profit)
+      if (lastBets.tie > 0) grossWinnings += lastBets.tie * 0; // Tie bet loses
     } else { // winningHandType === "tie"
       if (lastBets.player > 0) grossWinnings += lastBets.player * 1; // Player bet pushes (original bet returned)
       if (lastBets.banker > 0) grossWinnings += lastBets.banker * 1; // Banker bet pushes (original bet returned)
       if (lastBets.tie > 0) grossWinnings += lastBets.tie * 9;    // Tie bet wins 8:1 (original bet + 8x profit)
     }
+    console.log("Gross Winnings (before house edge):", grossWinnings);
 
     // Apply global house edge only to the profit portion of the winnings
     const totalInitialBet = lastBets.player + lastBets.banker + lastBets.tie;
     let netProfitBeforeEdge = grossWinnings - totalInitialBet;
+    console.log("Net Profit Before Edge:", netProfitBeforeEdge);
 
     if (netProfitBeforeEdge > 0) {
       const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
       netProfitBeforeEdge *= houseEdgeFactor;
+      console.log("Net Profit After House Edge:", netProfitBeforeEdge);
     }
     
     balanceChange = totalInitialBet + netProfitBeforeEdge; // Recalculate balanceChange based on adjusted profit
+    console.log("Final Balance Change (amount to add/subtract from user balance):", balanceChange);
 
     updateBalance(balanceChange);
 
@@ -136,6 +152,7 @@ export const useBaccaratGame = () => {
     if (balanceChange > totalInitialBet) outcome = "win"; // Player made a profit
     else if (balanceChange < totalInitialBet) outcome = "lose"; // Player lost money
     else outcome = "push"; // Player broke even (total returned equals total bet)
+    console.log("Game Outcome:", outcome);
 
     addGameResult(outcome, balanceChange - totalInitialBet, winningHandType, totalInitialBet); // Payout is net profit/loss
 
@@ -147,6 +164,7 @@ export const useBaccaratGame = () => {
     setTimeout(() => {
       setShowOutcomeDisplay(true);
     }, 1500);
+    console.log("--- End Determine Winner Debug ---");
   }, [lastBets, updateBalance, globalSettings.globalHouseEdge, setGameState, addGameResult, lastGameBetAmount]);
 
   const resolveGame = useCallback(async (pHand: GameCard[], bHand: GameCard[], currentDeck: GameCard[]) => {
