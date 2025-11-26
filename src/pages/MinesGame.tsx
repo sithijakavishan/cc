@@ -374,12 +374,12 @@ const MinesGame = () => {
 
           {/* Right Column: Game Grid */}
           <div className="lg:col-span-2 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner flex-grow max-h-[80vh]">
-            <div className="grid grid-cols-5 gap-1 bg-gray-900 rounded-lg shadow-inner w-full max-w-md aspect-square">
+            <div className="grid grid-cols-5 gap-px p-1 bg-gray-900 rounded-lg shadow-inner w-full h-full">
               {grid.map((cell) => (
                 <Button
                   key={cell.id}
                   className={cn(
-                    "relative flex items-center justify-center text-2xl font-bold rounded-md transition-all duration-150 overflow-hidden aspect-square",
+                    "relative flex items-center justify-center text-2xl font-bold rounded-sm transition-all duration-150 overflow-hidden aspect-square",
                     // Default unrevealed state
                     !cell.isRevealed && "bg-minesTile hover:bg-minesTile-hover", // Custom dark blue, no border
                     // Revealed safe cell (gem)
