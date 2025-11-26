@@ -18,7 +18,7 @@ import MinesGame from "./pages/MinesGame";
 import BaccaratGame from "./pages/BaccaratGame";
 import PlinkoGame from "./pages/PlinkoGame";
 import GamesPage from "./pages/GamesPage"; 
-import React, { useState } from "react"; // Keep React import and add useState for game state
+import React, { useState, useCallback } from "react"; // Keep React import and add useState for game state
 
 import GameLayout from "./components/GameLayout"; // Import the new GameLayout
 
@@ -30,6 +30,24 @@ const App = () => {
   const [baccaratGameState, setBaccaratGameState] = useState<"betting" | "dealing" | "gameOver">("betting");
   const [baccaratCurrentBetOn, setBaccaratCurrentBetOn] = useState<"player" | "banker" | "tie" | null>(null);
   const [baccaratTotalBet, setBaccaratTotalBet] = useState<number>(0);
+
+  // Functions to be passed down to BaccaratGame and then exposed back up to App.tsx
+  // These will then be passed to GameLayout and GameControlsSidebar
+  const [baccaratOnPlaceBet, setBaccaratOnPlaceBet] = useState<(() => void) | null>(null);
+  const [baccaratOnUndoBet, setBaccaratOnUndoBet] = useState<(() => void) | null>(null);
+  const [baccaratOnClearBets, setBaccaratOnClearBets] = useState<(() => void) | null>(null);
+
+  const handleSetBaccaratOnPlaceBet = useCallback((func: () => void) => {
+    setBaccaratOnPlaceBet(() => func);
+  }, []);
+
+  const handleSetBaccaratOnUndoBet = useCallback((func: () => void) => {
+    setBaccaratOnUndoBet(() => func);
+  }, []);
+
+  const handleSetBaccaratOnClearBets = useCallback((func: () => void) => {
+    setBaccaratOnClearBets(() => func);
+  }, []);
 
 
   return (
@@ -56,10 +74,12 @@ const App = () => {
                       <GameLayout 
                         betAmount={baccaratBetAmount} 
                         setBetAmount={setBaccaratBetAmount} 
-                        onPlaceBet={() => { /* This will be handled by BaccaratGame directly */ }}
+                        onPlaceBet={baccaratOnPlaceBet || (() => {})} // Pass the function from BaccaratGame
                         gameState={baccaratGameState}
                         currentBetOn={baccaratCurrentBetOn}
                         totalBet={baccaratTotalBet}
+                        onUndoBet={baccaratOnUndoBet || (() => {})} // Pass undo function
+                        onClearBets={baccaratOnClearBets || (() => {})} // Pass clear function
                       />
                     }
                   >
@@ -74,6 +94,9 @@ const App = () => {
                           currentBetOn={baccaratCurrentBetOn}
                           setBaccaratCurrentBetOn={setBaccaratCurrentBetOn}
                           setBaccaratTotalBet={setBaccaratTotalBet}
+                          onPlaceBetFromSidebar={handleSetBaccaratOnPlaceBet} // Pass setter for onPlaceBet
+                          onUndoBetFromSidebar={handleSetBaccaratOnUndoBet} // Pass setter for onUndoBet
+                          onClearBetsFromSidebar={handleSetBaccaratOnClearBets} // Pass setter for onClearBets
                         />
                       } 
                     />

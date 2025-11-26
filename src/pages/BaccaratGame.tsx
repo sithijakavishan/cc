@@ -36,6 +36,9 @@ interface BaccaratGameProps {
   currentBetOn: "player" | "banker" | "tie" | null;
   setBaccaratCurrentBetOn: (bet: "player" | "banker" | "tie" | null) => void;
   setBaccaratTotalBet: (total: number) => void;
+  onPlaceBetFromSidebar: () => void; // New prop to receive the function from App.tsx
+  onUndoBetFromSidebar: () => void; // New prop
+  onClearBetsFromSidebar: () => void; // New prop
 }
 
 const ranks = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
@@ -80,6 +83,9 @@ const BaccaratGame = ({
   currentBetOn,
   setBaccaratCurrentBetOn,
   setBaccaratTotalBet,
+  onPlaceBetFromSidebar, // Destructure new prop
+  onUndoBetFromSidebar, // Destructure new prop
+  onClearBetsFromSidebar, // Destructure new prop
 }: BaccaratGameProps) => {
   const { user, updateBalance } = useAuth();
   const [deck, setDeck] = useState<GameCard[]>([]);
@@ -157,14 +163,14 @@ const BaccaratGame = ({
     setMessage(`Bet placed on ${betType.charAt(0).toUpperCase() + betType.slice(1)}!`);
   };
 
-  const onPlaceBetFromSidebar = () => {
-    // This function is called from the sidebar's "Bet" button
+  // This function is now exposed via props to App.tsx
+  const handlePlaceBetFromSidebar = useCallback(() => {
     const totalBet = bets.player + bets.banker + bets.tie;
     if (totalBet === 0) {
       toast.error("Please place a bet on Player, Banker, or Tie.");
       return;
     }
-    if (user.balance < totalBet) {
+    if (!user || user.balance < totalBet) {
       toast.error("Insufficient funds for total bet.");
       return;
     }
@@ -173,9 +179,32 @@ const BaccaratGame = ({
     updateBalance(-totalBet); // Deduct total bet immediately
     setLastGameBetAmount(totalBet); // Store total bet for outcome display
     dealCards();
-  };
+  }, [bets, user, updateBalance, setLastGameBetAmount, dealCards]);
 
-  const dealCards = () => {
+  // This function is now exposed via props to App.tsx
+  const handleUndoBet = useCallback(() => {
+    if (gameState !== "betting") return;
+    if (currentBetOn && bets[currentBetOn] > 0) {
+      setBets(prev => ({
+        ...prev,
+        [currentBetOn]: Math.max(0, prev[currentBetOn] - betAmount),
+      }));
+      setMessage("Last bet undone.");
+    } else {
+      toast.info("No bets to undo.");
+    }
+  }, [gameState, currentBetOn, bets, betAmount]);
+
+  // This function is now exposed via props to App.tsx
+  const handleClearBets = useCallback(() => {
+    if (gameState !== "betting") return;
+    setBets({ player: 0, banker: 0, tie: 0 });
+    setBaccaratCurrentBetOn(null);
+    setMessage("All bets cleared.");
+  }, [gameState, setBaccaratCurrentBetOn]);
+
+
+  const dealCards = useCallback(() => {
     if (deck.length < 10) {
       setDeck(createDeck());
       toast.info("Shuffling the deck!");
@@ -217,7 +246,7 @@ const BaccaratGame = ({
             resolveGame(newPlayerHand, newBankerHand, newDeck);
         }, 500);
     }, 2000);
-  };
+  }, [deck, setGameState, resolveGame]);
 
   const resolveGame = useCallback((pHand: GameCard[], bHand: GameCard[], currentDeck: GameCard[]) => {
     let finalPlayerHand = [...pHand];
@@ -355,27 +384,13 @@ const BaccaratGame = ({
     }, 1500);
   }, [lastBets, lastGameBetAmount, currentBetOn, updateBalance, setGameState]);
 
-  const onUndoBet = () => {
-    if (gameState !== "betting") return;
-    // Simple undo: remove the last bet amount from the last bet type
-    // This is a simplified undo. A more robust system would track each chip placed.
-    if (currentBetOn && bets[currentBetOn] > 0) {
-      setBets(prev => ({
-        ...prev,
-        [currentBetOn]: Math.max(0, prev[currentBetOn] - betAmount),
-      }));
-      setMessage("Last bet undone.");
-    } else {
-      toast.info("No bets to undo.");
-    }
-  };
+  // Expose these functions via props
+  useEffect(() => {
+    onPlaceBetFromSidebar(handlePlaceBetFromSidebar);
+    onUndoBetFromSidebar(handleUndoBet);
+    onClearBetsFromSidebar(handleClearBets);
+  }, [onPlaceBetFromSidebar, onUndoBetFromSidebar, onClearBetsFromSidebar, handlePlaceBetFromSidebar, handleUndoBet, handleClearBets]);
 
-  const onClearBets = () => {
-    if (gameState !== "betting") return;
-    setBets({ player: 0, banker: 0, tie: 0 });
-    setBaccaratCurrentBetOn(null);
-    setMessage("All bets cleared.");
-  };
 
   const playerValue = calculateBaccaratHandValue(playerHand);
   const bankerValue = calculateBaccaratHandValue(bankerHand);
@@ -476,11 +491,7 @@ const BaccaratGame = ({
           </div>
         </div>
 
-        {/* Deck (simulated) */}
-        <div className="absolute top-4 right-4 flex flex-col items-center space-y-1 z-20">
-          <div className="w-16 h-24 rounded-lg shadow-md border card-back-pattern"></div>
-          <span className="text-sm text-gray-400">Deck ({deck.length})</span>
-        </div>
+        {/* Deck (simulated) - REMOVED */}
       </div>
 
       {showOutcomeDisplay && lastGameOutcome && (
