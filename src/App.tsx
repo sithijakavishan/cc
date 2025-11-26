@@ -20,7 +20,7 @@ import PlinkoGame from "./pages/PlinkoGame";
 import GamesPage from "./pages/GamesPage"; 
 import React from "react";
 
-import GameLayout from "./components/GameLayout";
+// Removed: import GameLayout from "./components/GameLayout"; // No longer needed
 
 const queryClient = new QueryClient();
 
@@ -43,6 +43,7 @@ const App = () => {
                   <Route path="blackjack" element={<BlackjackGame />} />
                   <Route path="mines" element={<MinesGame />} />
                   <Route path="plinko" element={<PlinkoGame />} />
+                  <Route path="baccarat" element={<BaccaratGame />} /> {/* Moved Baccarat here */}
                   {/* Add other player games here */}
                 </Route>
                 {/* Admin Protected Routes */}
@@ -57,10 +58,7 @@ const App = () => {
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
               </Route>
-              {/* Baccarat now uses GameLayout as its top-level layout, outside of the main Layout */}
-              <Route path="/baccarat" element={<GameLayout />}>
-                <Route index element={<BaccaratGame />} />
-              </Route>
+              {/* Removed the separate Baccarat route with GameLayout */}
             </Routes>
           </AuthProvider>
         </BrowserRouter>
