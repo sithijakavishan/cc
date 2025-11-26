@@ -339,7 +339,7 @@ const BaccaratGame = () => {
 
   return (
     <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
-      <Card className="w-full max-w-5xl bg-gray-800 border-gray-700 shadow-2xl">
+      <Card className="w-full max-w-5xl bg-gray-800 border-gray-700 shadow-2xl flex flex-col">
         <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4 flex flex-row justify-between items-center">
           <div className="flex items-center gap-2 text-lg text-muted-foreground">
             <Info className="h-5 w-5" /> Baccarat
@@ -351,8 +351,8 @@ const BaccaratGame = () => {
             <Gem className="h-5 w-5" /> High Stakes
           </div>
         </CardHeader>
-        <CardContent className="grid gap-6 p-6">
-          <div className="relative w-full h-[400px] bg-gradient-to-br from-green-800 to-green-950 rounded-lg shadow-inner flex flex-col justify-between items-center p-4 border border-green-700">
+        <CardContent className="grid gap-6 p-6 flex-grow flex flex-col">
+          <div className="relative w-full min-h-[300px] flex-grow bg-gradient-to-br from-green-800 to-green-950 rounded-lg shadow-inner flex flex-col justify-between items-center p-4 border border-green-700">
             {/* Table Oval */}
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="w-3/4 h-3/4 border-2 border-green-600 rounded-full opacity-30"></div>
