@@ -10,10 +10,10 @@ interface GameSectionProps {
   games: Array<{
     id: string;
     name: string;
-    image: string;
+    // Removed 'image' property as it's no longer used for display
     players: string;
     path: string;
-    gradient?: string;
+    gradient: string; // Made gradient required
   }>;
   link?: string; // Optional link to view all games in this section
 }

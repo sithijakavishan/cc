@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { WalletCards, Bomb, Gem, Play } from "lucide-react";
+import { cn } from "@/lib/utils"; // Added missing import for cn
 
 const games = [
   {

@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAuth } from "@/context/Auth/AuthContext"; // Corrected import path
+import { useAuth } from "@/context/AuthContext"; // Corrected import path
 import { toast } from "sonner";
 import { History, Crown, XCircle, Hand, Info, Gem } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
