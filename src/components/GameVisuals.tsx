@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Bomb, Gem, WalletCards, Play, Diamond as DiamondIcon, Heart, Rocket, LineChart } from 'lucide-react'; // Added Rocket and LineChart icons
+import { Bomb, Gem, WalletCards, Play, Diamond as DiamondIcon, Heart, Rocket, LineChart, Circle } from 'lucide-react'; // Added Circle icon
 import { cn } from '@/lib/utils';
 
 interface GameVisualsProps {
