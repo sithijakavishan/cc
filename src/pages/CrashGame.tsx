@@ -78,12 +78,28 @@ const CrashGame = () => {
   }, [initializeGame]);
 
   const calculateCrashPoint = useCallback(() => {
-    const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
-    // A common way to simulate crash point with house edge
-    // This formula skews results towards lower multipliers based on house edge
-    const randomValue = Math.random();
-    const crash = Math.max(1.01, Math.floor(100 / (randomValue * (100 / houseEdgeFactor) + 1)) / 100);
-    return Math.min(crash, MAX_CRASH_MULTIPLIER); // Cap at max multiplier
+    const random = Math.random(); // 0 to 1
+    const houseEdgeDecimal = globalSettings.globalHouseEdge / 100;
+
+    // Adjust random to ensure it's not too close to 1 (for extremely high multipliers)
+    // or too close to 0 (for crashing at 1.0x too often).
+    // This ensures a value between 0.01 and 0.99 for a more balanced distribution.
+    const adjustedRandom = 0.01 + random * 0.98; 
+
+    // The core crash logic: 1 / (1 - R)
+    let crash = 1 / (1 - adjustedRandom);
+
+    // Apply house edge by reducing the crash point slightly
+    crash *= (1 - houseEdgeDecimal);
+
+    // Ensure minimum crash point
+    crash = Math.max(1.01, crash);
+
+    // Cap at MAX_CRASH_MULTIPLIER
+    crash = Math.min(crash, MAX_CRASH_MULTIPLIER);
+
+    // Round to 2 decimal places for display and consistency
+    return parseFloat(crash.toFixed(2));
   }, [globalSettings.globalHouseEdge]);
 
   const endGame = useCallback((outcome: "cashed_out" | "crashed", finalMultiplier: number | null, bet: number, crashAt: number, message: string) => {
