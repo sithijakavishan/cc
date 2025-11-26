@@ -75,7 +75,7 @@ const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCar
       className
     )}
     style={{
-      color: card.suit === "♥" || card.suit === "♦' ? "red" : "black",
+      color: card.suit === "♥" || card.suit === "♦" ? "red" : "black", // Fixed: changed ' to "
       ...style // Apply passed style
     }}
   >
