@@ -302,34 +302,30 @@ const BlackjackGame = () => {
         
         // Reset animation indices after initial deal
         setTimeout(() => {
-          setAnimatePlayerCardIndex(null);
-          setAnimateDealerCardIndex(null);
-          setGameState("playerTurn");
-          setMessage("Your turn!");
+            setAnimatePlayerCardIndex(null);
+            setAnimateDealerCardIndex(null);
+            
+            const playerValue = calculateHandValue(newPlayerHand);
+            const dealerFullValue = calculateHandValue(newDealerHand); // Both cards
 
-          // Check for immediate blackjack
-          const playerValue = calculateHandValue(newPlayerHand);
-          const dealerValue = calculateHandValue([newDealerHand[0]]);
-          
-          if (playerValue === 21) {
-              if (dealerValue === 11) { // Dealer shows an Ace
-                  setMessage("Checking for dealer blackjack...");
-                  setTimeout(() => {
-                      const fullDealerValue = calculateHandValue(newDealerHand);
-                      if (fullDealerValue === 21) {
-                          // Both have Blackjack, it's a push. Base payout is original bet returned.
-                          endGame("push", betAmount, "Both have Blackjack! It's a push."); // Use current betAmount for basePayout
-                      } else {
-                          // Player Blackjack, pays 3:2. Base payout is 2.5x original bet (original bet + 1.5x profit).
-                          endGame("win", betAmount * 2.5, "Blackjack! You win with Blackjack!"); // Use current betAmount for basePayout
-                      }
-                  }, 1500);
-              } else {
-                  // Player Blackjack, pays 3:2. Base payout is 2.5x original bet.
-                  endGame("win", betAmount * 2.5, "Blackjack! You win with Blackjack!"); // Use current betAmount for basePayout
-              }
-          }
-        }, 500); // Allow animation to finish
+            if (playerValue === 21) {
+                // Player has Blackjack. Now reveal dealer's second card and check for dealer Blackjack.
+                setMessage("Player has Blackjack! Revealing dealer's hand...");
+                setGameState("dealerTurn"); // Temporarily set to dealerTurn to reveal the card
+                
+                setTimeout(() => {
+                    if (dealerFullValue === 21) {
+                        endGame("push", betAmount, "Both have Blackjack! It's a push.");
+                    } else {
+                        endGame("win", betAmount * 2.5, "Blackjack! You win with Blackjack!");
+                    }
+                }, 1500); // Delay to allow dealer's second card to be seen
+            } else {
+                // No immediate Blackjack, proceed to player's turn
+                setGameState("playerTurn");
+                setMessage("Your turn!");
+            }
+        }, 500); // Allow initial deal animations to finish
     }, 2000); // Delay for dealer's second card
   };
 
@@ -365,8 +361,6 @@ const BlackjackGame = () => {
   const playerValue = calculateHandValue(playerHand);
   const dealerVisibleValue = dealerHand.length > 0 ? calculateHandValue([dealerHand[0]]) : 0;
   const dealerFullValue = calculateHandValue(dealerHand);
-
-  console.log("BlackjackGame render - betAmount:", betAmount);
 
   return (
     <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
