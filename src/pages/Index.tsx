@@ -1,70 +1,45 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React from "react";
+import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import GameSection from "@/components/GameSection";
-import ProviderLogos from "@/components/ProviderLogos";
-import { stakeOriginals, slotsGames, providers } from "@/data/games"; // Import game data
+import { Link } from "react-router-dom";
 
 const Index = () => {
-  const [activeTab, setActiveTab] = useState("lobby"); // State for main content tabs
+  const { user } = useAuth();
 
   return (
-    <div className="min-h-full flex flex-col">
-      {/* Main Content Tabs */}
-      <div className="flex items-center space-x-4 border-b border-gray-700 pb-4 mb-6">
-        <Button
-          variant="ghost"
-          className={cn(
-            "text-lg font-semibold px-4 py-2",
-            activeTab === "lobby" ? "text-white border-b-2 border-green-500" : "text-gray-400 hover:text-white"
-          )}
-          onClick={() => setActiveTab("lobby")}
-        >
-          Lobby
-        </Button>
-        <Button
-          variant="ghost"
-          className={cn(
-            "text-lg font-semibold px-4 py-2",
-            activeTab === "stake-originals" ? "text-white border-b-2 border-green-500" : "text-gray-400 hover:text-white"
-          )}
-          onClick={() => setActiveTab("stake-originals")}
-        >
-          Stake Originals
-        </Button>
-        <Button
-          variant="ghost"
-          className={cn(
-            "text-lg font-semibold px-4 py-2",
-            activeTab === "slots" ? "text-white border-b-2 border-green-500" : "text-gray-400 hover:text-white"
-          )}
-          onClick={() => setActiveTab("slots")}
-        >
-          Slots
-        </Button>
-        {/* Add more tabs as needed */}
-      </div>
-
-      {/* Tab Content */}
-      {activeTab === "lobby" && (
-        <div className="space-y-8">
-          <GameSection title="Stake Originals" games={stakeOriginals.slice(0, 6)} link="/games" />
-          <GameSection title="Slots" games={slotsGames.slice(0, 6)} link="/slots" />
-          <ProviderLogos providers={providers} />
+    <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center text-center p-4"> {/* Adjusted height: removed 72px for navbar */}
+      <h1 className="text-5xl font-extrabold mb-6 text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">
+        Welcome to FUN Casino!
+      </h1>
+      <p className="text-xl text-muted-foreground mb-8 max-w-2xl">
+        Experience the thrill of a crypto casino simulation with Blackjack, Mines, Baccarat, Dice, and Plinko.
+        All balances are in "$FUN" tokens – for entertainment and testing only!
+      </p>
+      {!user && (
+        <div className="space-x-4">
+          <Link to="/login">
+            <Button size="lg" className="bg-purple-600 hover:bg-purple-700 text-white text-lg px-8 py-4 rounded-full shadow-lg transition-all duration-300 ease-in-out transform hover:scale-105">
+              Login to Play
+            </Button>
+          </Link>
+          {/* We can add a register link later */}
         </div>
       )}
-
-      {activeTab === "stake-originals" && (
-        <div className="space-y-8">
-          <GameSection title="All Stake Originals" games={stakeOriginals} />
-        </div>
-      )}
-
-      {activeTab === "slots" && (
-        <div className="space-y-8">
-          <GameSection title="All Slots" games={slotsGames} />
-          <ProviderLogos providers={providers} />
+      {user && (
+        <div className="space-y-4">
+          <p className="text-2xl font-semibold text-green-400">
+            Hello, {user.email}! Your current balance is {user.balance.toLocaleString()} $FUN.
+          </p>
+          <p className="text-lg text-muted-foreground">
+            Ready to try your luck? Choose a game from the navigation bar!
+          </p>
+          {user.role === "admin" && (
+            <Link to="/admin">
+              <Button size="lg" variant="outline" className="mt-4 text-lg px-8 py-4 rounded-full shadow-lg transition-all duration-300 ease-in-out transform hover:scale-105 border-purple-500 text-purple-400 hover:bg-purple-900">
+                Go to Admin Panel
+              </Button>
+            </Link>
+          )}
         </div>
       )}
     </div>
