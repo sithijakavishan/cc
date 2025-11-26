@@ -15,8 +15,9 @@ export interface GameResult {
 
 export type GameState = "betting" | "running" | "crashed" | "cashed_out";
 
-const TRAIL_INTERVAL_MS = 50; // Add a trail point every 50ms
-const MAX_TRAIL_POINTS = 30; // Keep a maximum of 30 trail points for the line
+export const TRAIL_INTERVAL_MS = 50; // Add a trail point every 50ms
+export const MAX_TRAIL_POINTS = 30; // Keep a maximum of 30 trail points for the line
+// The total duration shown on the graph is MAX_TRAIL_POINTS * TRAIL_INTERVAL_MS (e.g., 30 * 50ms = 1500ms = 1.5 seconds)
 
 export const useCrashGame = () => {
   const { user, updateBalance, globalSettings } = useAuth();

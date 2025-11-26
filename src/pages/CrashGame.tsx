@@ -5,12 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { History, Play, DollarSign, RefreshCw } from "lucide-react"; // Removed Rocket icon
+import { History, Play, DollarSign, RefreshCw } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import GameOutcomeDisplay from "@/components/GameOutcomeDisplay";
-import { useCrashGame } from "@/hooks/useCrashGame";
+import { useCrashGame, MAX_TRAIL_POINTS, TRAIL_INTERVAL_MS } from "@/hooks/useCrashGame"; // Import constants
 import { useAuth } from "@/context/AuthContext";
 
 const CrashGame = () => {
@@ -28,8 +28,7 @@ const CrashGame = () => {
     lastGameBetAmount,
     lastGameMessage,
     showOutcomeDisplay,
-    multiplierHistory, // Get multiplierHistory from hook
-    MAX_TRAIL_POINTS, // Get MAX_TRAIL_POINTS from hook
+    multiplierHistory,
     setBetAmount,
     startGame,
     cashOut,
@@ -81,15 +80,24 @@ const CrashGame = () => {
       ` L ${mapIndexToX(0)},90 Z` // Go to bottom-left and close
     : "";
 
-  // Time labels (simplified for now, can be made dynamic later)
-  const timeLabels = [
-    { time: "0s", x: 5 },
-    { time: "2s", x: 20 },
-    { time: "4s", x: 35 },
-    { time: "6s", x: 50 },
-    { time: "8s", x: 65 },
-    { time: "10s", x: 80 },
-    { time: "12s", x: 95 },
+  // Dynamic Time Labels
+  const graphDurationSeconds = (MAX_TRAIL_POINTS * TRAIL_INTERVAL_MS) / 1000;
+  const dynamicTimeLabels = [];
+  const numXLabels = 4; // e.g., 0s, 0.5s, 1s, 1.5s
+  for (let i = 0; i < numXLabels; i++) {
+    const time = (i / (numXLabels - 1)) * graphDurationSeconds;
+    dynamicTimeLabels.push({
+      time: `${time.toFixed(1)}s`,
+      x: (time / graphDurationSeconds) * 90 + 5,
+    });
+  }
+
+  // Static Multiplier Labels for Y-axis
+  const multiplierLabels = [
+    { mult: 1, label: "1x" },
+    { mult: 2, label: "2x" },
+    { mult: 5, label: "5x" },
+    { mult: 10, label: "10x" },
   ];
 
   return (
@@ -208,7 +216,7 @@ const CrashGame = () => {
                 )}
 
                 {/* Time Axis Labels */}
-                {timeLabels.map((label, index) => (
+                {dynamicTimeLabels.map((label, index) => (
                   <text
                     key={index}
                     x={label.x}
@@ -218,6 +226,21 @@ const CrashGame = () => {
                     textAnchor="middle"
                   >
                     {label.time}
+                  </text>
+                ))}
+
+                {/* Multiplier Axis Labels (Y-axis) */}
+                {multiplierLabels.map((label, index) => (
+                  <text
+                    key={`y-label-${index}`}
+                    x="3" // Position near the left edge
+                    y={mapMultiplierToY(label.mult)}
+                    fill="rgb(156, 163, 175)" // Tailwind gray-400
+                    fontSize="3"
+                    textAnchor="start"
+                    alignmentBaseline="middle"
+                  >
+                    {label.label}
                   </text>
                 ))}
               </svg>
