@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import React from "react"; // Removed useEffect as it's no longer needed
+import { useNavigate } from "react-router-dom"; // useNavigate is still needed for the component, but not directly used in this file after removing useEffect
 import { Auth } from "@supabase/auth-ui-react";
 import { ThemeSupa } from "@supabase/auth-ui-shared";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,13 +10,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 const Login = () => {
   const { supabaseUser, loading } = useSupabaseAuth();
-  const navigate = useNavigate();
+  const navigate = useNavigate(); // Keep navigate, though not directly used here anymore
 
-  useEffect(() => {
-    if (!loading && supabaseUser) {
-      navigate("/"); // Redirect to home if already logged in
-    }
-  }, [supabaseUser, loading, navigate]);
+  // The useEffect for redirecting is removed.
+  // The SupabaseAuthProvider now handles all authentication-based redirects.
 
   if (loading) {
     return (
@@ -24,6 +21,13 @@ const Login = () => {
         <p className="text-xl text-muted-foreground">Loading authentication...</p>
       </div>
     );
+  }
+
+  // If supabaseUser is already present and not loading, it means the SupabaseAuthProvider
+  // has already redirected the user away from /login, so this component won't be rendered.
+  // This check is technically redundant here but harmless.
+  if (supabaseUser) {
+    return null; 
   }
 
   return (
