@@ -23,7 +23,7 @@ interface GameCard {
 
 interface GameResult {
   betAmount: number;
-  betOn: "player" | "banker" | "tie";
+  winningHand: "player" | "banker" | "tie"; // Changed from betOn to winningHand
   outcome: "win" | "lose" | "push";
   payout: number;
   timestamp: string;
@@ -142,14 +142,14 @@ const BaccaratGame = () => {
       ...prev,
       [betType]: prev[betType] + betAmount,
     }));
-    setCurrentBetOn(betType);
+    setCurrentBetOn(betType); // currentBetOn still tracks the last clicked bet for UI purposes
     setMessage(`Bet placed on ${betType.charAt(0).toUpperCase() + betType.slice(1)}!`);
   };
 
-  const addGameResult = useCallback((outcome: "win" | "lose" | "push", netPayout: number, betOn: "player" | "banker" | "tie", totalBetMade: number) => {
+  const addGameResult = useCallback((outcome: "win" | "lose" | "push", netPayout: number, winningHand: "player" | "banker" | "tie", totalBetMade: number) => {
     const newResult: GameResult = {
       betAmount: totalBetMade,
-      betOn: betOn,
+      winningHand: winningHand, // Now logs the actual winning hand
       outcome,
       payout: netPayout,
       timestamp: new Date().toLocaleTimeString(),
@@ -163,53 +163,36 @@ const BaccaratGame = () => {
 
     let balanceChange = 0;
     let messageText = "";
-    let winningBetType: "player" | "banker" | "tie" | null = null;
+    let winningHandType: "player" | "banker" | "tie"; // Renamed to winningHandType
 
     if (playerFinalValue === bankerFinalValue) {
-      winningBetType = "tie";
+      winningHandType = "tie";
       messageText = "It's a Tie!";
     } else if (playerFinalValue > bankerFinalValue) {
-      winningBetType = "player";
+      winningHandType = "player";
       messageText = "Player Wins!";
     } else {
-      winningBetType = "banker";
+      winningHandType = "banker";
       messageText = "Banker Wins!";
     }
-
-    // --- DEBUG START ---
-    console.log("--- determineWinner Debug ---");
-    console.log("Player Hand Value:", playerFinalValue);
-    console.log("Banker Hand Value:", bankerFinalValue);
-    console.log("Winning Bet Type:", winningBetType);
-    console.log("lastBets:", lastBets);
-    console.log("lastGameBetAmount:", lastGameBetAmount);
-    // --- DEBUG END ---
 
     // First, deduct all initial bets from balanceChange
     balanceChange -= lastBets.player;
     balanceChange -= lastBets.banker;
     balanceChange -= lastBets.tie;
 
-    // --- DEBUG START ---
-    console.log("Balance after deducting all bets:", balanceChange);
-    // --- DEBUG END ---
-
-    // Then, add back winnings/pushes based on the winningBetType
-    if (lastBets.player > 0) {
-      if (winningBetType === "player") balanceChange += lastBets.player * 2; // Player bet wins 1:1
-      else if (winningBetType === "tie") balanceChange += lastBets.player; // Player bet pushes (returns original bet)
+    // Then, add back winnings/pushes based on the winningHandType
+    if (winningHandType === "player") {
+      if (lastBets.player > 0) balanceChange += lastBets.player * 2; // Player bet wins 1:1 (original bet + 1x profit)
+      // Banker and Tie bets are lost, already deducted
+    } else if (winningHandType === "banker") {
+      if (lastBets.banker > 0) balanceChange += lastBets.banker * 1.95; // Banker bet wins 1:1 minus 5% commission (original bet + 0.95x profit)
+      // Player and Tie bets are lost, already deducted
+    } else { // winningHandType === "tie"
+      if (lastBets.player > 0) balanceChange += lastBets.player * 1; // Player bet pushes (original bet returned)
+      if (lastBets.banker > 0) balanceChange += lastBets.banker * 1; // Banker bet pushes (original bet returned)
+      if (lastBets.tie > 0) balanceChange += lastBets.tie * 9;    // Tie bet wins 8:1 (original bet + 8x profit)
     }
-    if (lastBets.banker > 0) {
-      if (winningBetType === "banker") balanceChange += lastBets.banker * 1.95; // Banker bet wins 1:1 minus 5% commission
-      else if (winningBetType === "tie") balanceChange += lastBets.banker; // Banker bet pushes (returns original bet)
-    }
-    if (lastBets.tie > 0) {
-      if (winningBetType === "tie") balanceChange += lastBets.tie * 9; // Tie bet wins 8:1
-    }
-
-    // --- DEBUG START ---
-    console.log("Balance after adding winnings/pushes:", balanceChange);
-    // --- DEBUG END ---
 
     updateBalance(balanceChange);
 
@@ -221,23 +204,18 @@ const BaccaratGame = () => {
     else if (balanceChange < 0) outcome = "lose";
     else outcome = "push";
 
-    // --- DEBUG START ---
-    console.log("Final balanceChange:", balanceChange);
-    console.log("Determined outcome for display:", outcome);
-    console.log("--- End determineWinner Debug ---");
-    // --- DEBUG END ---
-
-    addGameResult(outcome, balanceChange, currentBetOn || "player", lastGameBetAmount);
+    // Use the actual winningHandType for the game result history
+    addGameResult(outcome, balanceChange, winningHandType, lastGameBetAmount);
 
     setLastGameOutcome(outcome);
-    setLastGamePayout(balanceChange);
-    setLastGameBetAmount(lastGameBetAmount);
+    setLastGamePayout(balanceChange); // Payout is the net change
+    setLastGameBetAmount(lastGameBetAmount); // This is the total initial bet
     setLastGameMessage(messageText);
 
     setTimeout(() => {
       setShowOutcomeDisplay(true);
     }, 1500);
-  }, [lastBets, lastGameBetAmount, currentBetOn, updateBalance, setGameState, addGameResult]);
+  }, [lastBets, lastGameBetAmount, updateBalance, setGameState, addGameResult]);
 
   const resolveGame = useCallback(async (pHand: GameCard[], bHand: GameCard[], currentDeck: GameCard[]) => {
     let tempPlayerHand = [...pHand];
@@ -298,47 +276,52 @@ const BaccaratGame = () => {
   }, [setPlayerHand, setAnimatePlayerCardIndex, setBankerHand, setAnimateBankerCardIndex, setDeck, setMessage, determineWinner]);
 
 
-  const dealCards = () => {
+  const dealCards = useCallback(async () => {
     if (deck.length < 10) {
       setDeck(createDeck());
       toast.info("Shuffling the deck!");
+      await new Promise(resolve => setTimeout(resolve, 500)); // Small delay after shuffle message
     }
 
     setGameState("dealing");
     setMessage("Dealing cards...");
 
-    const newDeck = [...deck];
-    const newPlayerHand: GameCard[] = [];
-    const newBankerHand: GameCard[] = [];
+    let newDeck = [...deck];
+    let newPlayerHand: GameCard[] = [];
+    let newBankerHand: GameCard[] = [];
 
-    setTimeout(() => {
-        newPlayerHand.push(newDeck.pop()!);
-        setPlayerHand([...newPlayerHand]);
-        setAnimatePlayerCardIndex(0);
-    }, 500);
-    setTimeout(() => {
-        newBankerHand.push(newDeck.pop()!);
-        setBankerHand([...newBankerHand]);
-        setAnimateBankerCardIndex(0);
-    }, 1000);
-    setTimeout(() => {
-        newPlayerHand.push(newDeck.pop()!);
-        setPlayerHand([...newPlayerHand]);
-        setAnimatePlayerCardIndex(1);
-    }, 1500);
-    setTimeout(() => {
-        newBankerHand.push(newDeck.pop()!);
-        setBankerHand([...newBankerHand]);
-        setAnimateBankerCardIndex(1);
-        setDeck(newDeck);
+    // Deal Player Card 1
+    await new Promise(resolve => setTimeout(resolve, 500));
+    newPlayerHand.push(newDeck.pop()!);
+    setPlayerHand([...newPlayerHand]);
+    setAnimatePlayerCardIndex(0);
 
-        setTimeout(() => {
-            setAnimatePlayerCardIndex(null);
-            setAnimateBankerCardIndex(null);
-            resolveGame(newPlayerHand, newBankerHand, newDeck);
-        }, 500);
-    }, 2000);
-  };
+    // Deal Banker Card 1
+    await new Promise(resolve => setTimeout(resolve, 500));
+    newBankerHand.push(newDeck.pop()!);
+    setBankerHand([...newBankerHand]);
+    setAnimateBankerCardIndex(0);
+
+    // Deal Player Card 2
+    await new Promise(resolve => setTimeout(resolve, 500));
+    newPlayerHand.push(newDeck.pop()!);
+    setPlayerHand([...newPlayerHand]);
+    setAnimatePlayerCardIndex(1);
+
+    // Deal Banker Card 2
+    await new Promise(resolve => setTimeout(resolve, 500));
+    newBankerHand.push(newDeck.pop()!);
+    setBankerHand([...newBankerHand]);
+    setAnimateBankerCardIndex(1);
+    setDeck(newDeck); // Update deck after all initial cards are dealt
+
+    // Reset animation indices after initial deal
+    await new Promise(resolve => setTimeout(resolve, 500));
+    setAnimatePlayerCardIndex(null);
+    setAnimateBankerCardIndex(null);
+    
+    resolveGame(newPlayerHand, newBankerHand, newDeck);
+  }, [deck, resolveGame]);
 
   const handleBetAndDeal = () => {
     const currentTotalBet = bets.player + bets.banker + bets.tie;
