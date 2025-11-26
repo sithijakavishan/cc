@@ -60,9 +60,11 @@ const BaccaratGame = () => {
         <div className="relative w-full max-w-6xl aspect-[16/9] bg-gradient-to-br from-gray-800 to-gray-950 rounded-lg shadow-2xl flex flex-col justify-between items-center p-4 border border-gray-700">
           <div className="absolute inset-0 bg-gradient-to-br from-green-800 to-green-950 rounded-lg"></div>
 
-          {/* Game Message moved here, outside the table */}
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 text-center text-3xl font-bold text-yellow-400 animate-fade-in z-30">
-            {message}
+          {/* Game Message with new styling */}
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 text-center px-4 py-2 rounded-lg bg-black/70 z-30 animate-fade-in">
+            <p className="text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-fuchsia-600">
+              {message}
+            </p>
           </div>
 
           <div className="absolute top-1/4 left-1/4 -translate-x-1/2 flex flex-col items-center space-y-2 z-20">
