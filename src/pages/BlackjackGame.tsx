@@ -112,6 +112,7 @@ const BlackjackGame = () => {
   const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
   const [lastGamePayout, setLastGamePayout] = useState<number>(0);
   const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0); // Stores the total bet for the current game
+  const [lastGameMessage, setLastGameMessage] = useState<string>(""); // New state for the specific message for the outcome display
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false); // New state for outcome display
 
 
@@ -124,6 +125,7 @@ const BlackjackGame = () => {
     setAnimatePlayerCardIndex(null); // Reset animation indices
     setAnimateDealerCardIndex(null); // Reset animation indices
     setLastGameOutcome(null); // Reset outcome display
+    setLastGameMessage(""); // Reset outcome display message
     setShowOutcomeDisplay(false); // Reset outcome display visibility
     setLastGameBetAmount(0); // Reset total bet for the new game
     // Removed: play("shuffle"); // Play sound
@@ -166,13 +168,11 @@ const BlackjackGame = () => {
     // Set states for GameOutcomeDisplay
     setLastGameOutcome(outcome);
     setLastGamePayout(balanceChange);
-    // lastGameBetAmount is already set when the game starts or doubles down
+    setLastGameBetAmount(lastGameBetAmount); // Ensure this is correctly passed
     setLastGameMessage(finalMessage); // Explicitly set the message for the display
     
-    // Show outcome display after a delay
-    setTimeout(() => {
-      setShowOutcomeDisplay(true);
-    }, 1500); // 1.5 second delay
+    // Show outcome display immediately
+    setShowOutcomeDisplay(true);
   }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount]);
 
   const resolveGame = useCallback((finalDealerHand: GameCard[]) => {
@@ -316,12 +316,12 @@ const BlackjackGame = () => {
                           endGame("push", lastGameBetAmount, "Both have Blackjack! It's a push.");
                       } else {
                           // Player Blackjack, pays 3:2. Base payout is 2.5x original bet (original bet + 1.5x profit).
-                          endGame("win", lastGameBetAmount * 2.5, "Blackjack! You win!"); 
+                          endGame("win", lastGameBetAmount * 2.5, "Blackjack! You win with Blackjack!"); 
                       }
                   }, 1500);
               } else {
                   // Player Blackjack, pays 3:2. Base payout is 2.5x original bet.
-                  endGame("win", lastGameBetAmount * 2.5, "Blackjack! You win!"); 
+                  endGame("win", lastGameBetAmount * 2.5, "Blackjack! You win with Blackjack!"); 
               }
           }
         }, 500); // Allow animation to finish
@@ -376,7 +376,7 @@ const BlackjackGame = () => {
     setLastGameBetAmount(prevBet => prevBet + betAmount); // Double the recorded bet amount
     // Removed: play("chip"); // Sound for placing additional bet
 
-    setMessage("Doubling down! Dealing one more card, then you stand."); // Clarified message
+    setMessage("Doubling down! Dealing one more card, then you will stand automatically."); // Clarified message
     setGameState("dealing"); // Temporarily set to dealing for animation
 
     const newDeck = [...deck];
