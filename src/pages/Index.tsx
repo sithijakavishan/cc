@@ -30,8 +30,8 @@ const Index = () => {
       {activeTab === "lobby" && (
         <div className="space-y-8">
           <GameSection title="Stake Originals" games={stakeOriginals.slice(0, 6)} link="/games" />
-          {/* Removed Slots section */}
-          {/* Removed Providers section */}
+          <GameSection title="Slots" games={slotsGames.slice(0, 6)} link="/slots" />
+          <ProviderLogos providers={providers} />
         </div>
       )}
 
