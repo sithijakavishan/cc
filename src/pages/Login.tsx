@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -11,17 +11,31 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const { login } = useAuth();
+  const { login, user, loading } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (!loading && user) {
+      navigate("/"); // Redirect to home if already logged in
+    }
+  }, [user, loading, navigate]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    login(email, password);
-    navigate("/"); // Redirect to home after simulated login
+    await login(email, password);
+    // The useEffect hook will handle navigation after successful login
   };
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[calc(100vh-64px)]">
+        <p className="text-lg">Loading...</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex items-center justify-center min-h-[calc(100vh-64px)]"> {/* Adjusted height: removed 72px for navbar */}
+    <div className="flex items-center justify-center min-h-[calc(100vh-64px)]">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl">Login</CardTitle>
@@ -55,7 +69,7 @@ const Login = () => {
                 onChange={(e) => setPassword(e.target.value)}
               />
             </div>
-            <Button type="submit" className="w-full">
+            <Button type="submit" className="w-full" disabled={loading}>
               Login
             </Button>
           </form>

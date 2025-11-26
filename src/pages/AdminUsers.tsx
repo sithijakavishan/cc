@@ -1,14 +1,54 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import UserManagementTable from "@/components/UserManagementTable";
 import UserManagementForm from "@/components/UserManagementForm";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext"; // Import useAuth to get current user
+
+interface UserProfile {
+  id: string;
+  email: string;
+  role: "player" | "admin";
+  balance: number;
+  status: "active" | "banned";
+}
 
 const AdminUsers = () => {
-  const [editingUser, setEditingUser] = useState<any | null>(null);
+  const { user: currentUser, loading } = useAuth(); // Get current user from AuthContext
+  const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [fetchingUsers, setFetchingUsers] = useState(true);
 
-  const handleEditUser = (user: any) => {
+  const fetchUsers = useCallback(async () => {
+    setFetchingUsers(true);
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, first_name, last_name, avatar_url, balance, role, status, email:auth_users(email)");
+
+    if (error) {
+      console.error("Error fetching users:", error);
+      toast.error("Failed to load users.");
+      setUsers([]);
+    } else if (data) {
+      const usersWithEmail = data.map(profile => ({
+        ...profile,
+        email: profile.email?.email || "N/A" // Extract email from auth_users join
+      }));
+      setUsers(usersWithEmail as UserProfile[]);
+    }
+    setFetchingUsers(false);
+  }, []);
+
+  useEffect(() => {
+    if (!loading && currentUser && currentUser.role === "admin") {
+      fetchUsers();
+    }
+  }, [loading, currentUser, fetchUsers]);
+
+  const handleEditUser = (user: UserProfile) => {
     setEditingUser(user);
     setShowForm(true);
   };
@@ -21,7 +61,17 @@ const AdminUsers = () => {
   const handleFormClose = () => {
     setShowForm(false);
     setEditingUser(null);
+    fetchUsers(); // Refresh user list after form close
   };
+
+  if (loading || fetchingUsers) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-3xl font-bold">User Management</h1>
+        <p>Loading user data...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -29,7 +79,7 @@ const AdminUsers = () => {
       {showForm ? (
         <UserManagementForm userToEdit={editingUser} onFormClose={handleFormClose} />
       ) : (
-        <UserManagementTable onEditUser={handleEditUser} onOpenNewUserForm={handleOpenNewUserForm} />
+        <UserManagementTable users={users} onEditUser={handleEditUser} onOpenNewUserForm={handleOpenNewUserForm} onUserAction={fetchUsers} />
       )}
     </div>
   );
