@@ -169,9 +169,7 @@ const MinesGame = () => {
       setLastGameBetAmount(betAmount);
       setLastGameMessage(messageText);
       // Removed: play("mineExplode"); // Play sound for mine hit
-      setTimeout(() => {
-        setShowOutcomeDisplay(true);
-      }, 1500);
+      setShowOutcomeDisplay(true); // Show outcome display immediately
     } else {
       // Safe click
       setCellsClickedCount((prev) => prev + 1);
@@ -197,9 +195,7 @@ const MinesGame = () => {
         setLastGameBetAmount(betAmount);
         setLastGameMessage(messageText);
         // Removed: play("cashOut"); // Play sound for cash out
-        setTimeout(() => {
-          setShowOutcomeDisplay(true);
-        }, 1500);
+        setShowOutcomeDisplay(true); // Show outcome display immediately
       }
     }
   };
@@ -223,9 +219,7 @@ const MinesGame = () => {
     setLastGameBetAmount(betAmount);
     setLastGameMessage(messageText);
     // Removed: play("cashOut"); // Play sound for cash out
-    setTimeout(() => {
-      setShowOutcomeDisplay(true);
-    }, 1500);
+    setShowOutcomeDisplay(true); // Show outcome display immediately
   };
 
   const handlePickRandomTile = () => {
