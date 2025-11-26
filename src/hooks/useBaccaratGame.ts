@@ -274,10 +274,11 @@ export const useBaccaratGame = () => {
       toast.error("Bet amount must be positive.");
       return;
     }
-    if (user.balance < betAmount) {
-      toast.error("Insufficient funds.");
-      return;
-    }
+    // IMPORTANT: Do not check user.balance here, as it's only deducted on deal
+    // if (user.balance < betAmount) {
+    //   toast.error("Insufficient funds.");
+    //   return;
+    // }
 
     setBets(prev => ({
       ...prev,
@@ -299,8 +300,8 @@ export const useBaccaratGame = () => {
     }
 
     setLastBets(bets);
-    updateBalance(-currentTotalBet); // Deduct total bet upfront
-    setLastGameBetAmount(currentTotalBet);
+    // REMOVED: updateBalance(-currentTotalBet); // Deduct total bet upfront - THIS WAS THE PROBLEM
+    setLastGameBetAmount(currentTotalBet); // Still track for display purposes
     dealCards();
   };
 
