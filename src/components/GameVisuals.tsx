@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Bomb, Gem, WalletCards, Play, Diamond as DiamondIcon, Heart, Rocket, LineChart, Circle } from 'lucide-react'; // Added Circle icon
+import { Bomb, Gem, WalletCards, Play, Diamond as DiamondIcon, Heart, LineChart, Circle } from 'lucide-react'; // Removed Rocket icon
 import { cn } from '@/lib/utils';
 
 interface GameVisualsProps {
@@ -66,9 +66,11 @@ const GameVisuals = ({ gameId }: GameVisualsProps) => {
     case 'crash': // New case for Crash game
       return (
         <>
-          <Rocket className={cn(baseIconClasses, "h-24 w-24 top-4 left-4 rotate-12 text-blue-400")} />
           <LineChart className={cn(baseIconClasses, "h-20 w-20 bottom-4 right-4 -rotate-12 text-cyan-300")} />
-          <Rocket className={cn(baseIconClasses, "h-16 w-16 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rotate-6 text-blue-400")} />
+          {/* Add a subtle graph icon or similar */}
+          <svg className={cn(baseIconClasses, "h-24 w-24 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2")} viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="2">
+            <polyline points="10,90 30,70 50,50 70,30 90,10" />
+          </svg>
         </>
       );
     default:

@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { History, Play, DollarSign, RefreshCw, Rocket } from "lucide-react";
+import { History, Play, DollarSign, RefreshCw } from "lucide-react"; // Removed Rocket icon
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,8 @@ const CrashGame = () => {
     lastGameBetAmount,
     lastGameMessage,
     showOutcomeDisplay,
-    smokeParticles, // Get smokeParticles from hook
+    multiplierHistory, // Get multiplierHistory from hook
+    MAX_TRAIL_POINTS, // Get MAX_TRAIL_POINTS from hook
     setBetAmount,
     startGame,
     cashOut,
@@ -47,6 +48,49 @@ const CrashGame = () => {
     if (multiplier < 10) return "text-red-400";
     return "text-purple-400";
   };
+
+  // Helper to map multiplier to SVG Y coordinate (inverted)
+  // Assuming SVG height is 100, 1x is at y=90, higher multipliers go towards y=10
+  const mapMultiplierToY = (multiplier: number) => {
+    const baseLineY = 90; // Y position for 1x multiplier
+    const scaleFactor = 8; // How many units to move up per 1x multiplier increase
+    return Math.max(10, baseLineY - (multiplier - 1) * scaleFactor); // Cap at 10 to prevent going off top
+  };
+
+  // Helper to map history index to SVG X coordinate
+  const mapIndexToX = (index: number) => {
+    return (index / (MAX_TRAIL_POINTS - 1)) * 90 + 5; // Map across 90% width, with 5% padding on each side
+  };
+
+  // Generate points string for polyline
+  const polylinePoints = multiplierHistory.map((mult, index) => {
+    const x = mapIndexToX(index);
+    const y = mapMultiplierToY(mult);
+    return `${x},${y}`;
+  }).join(' ');
+
+  // Generate path for the filled area
+  const fillPathD = multiplierHistory.length > 0
+    ? `M ${mapIndexToX(0)},${mapMultiplierToY(multiplierHistory[0])} ` + // Start at first point
+      multiplierHistory.slice(1).map((mult, index) => {
+        const x = mapIndexToX(index + 1);
+        const y = mapMultiplierToY(mult);
+        return `L ${x},${y}`;
+      }).join(' ') +
+      ` L ${mapIndexToX(multiplierHistory.length - 1)},90 ` + // Go down to bottom-right
+      ` L ${mapIndexToX(0)},90 Z` // Go to bottom-left and close
+    : "";
+
+  // Time labels (simplified for now, can be made dynamic later)
+  const timeLabels = [
+    { time: "0s", x: 5 },
+    { time: "2s", x: 20 },
+    { time: "4s", x: 35 },
+    { time: "6s", x: 50 },
+    { time: "8s", x: 65 },
+    { time: "10s", x: 80 },
+    { time: "12s", x: 95 },
+  ];
 
   return (
     <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
@@ -137,45 +181,49 @@ const CrashGame = () => {
             </div>
           </div>
 
-          {/* Right Column: Game Display */}
+          {/* Right Column: Game Display (Graph) */}
           <div className="flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner relative overflow-hidden flex-grow">
             <div className="relative w-full aspect-square flex items-center justify-center">
-              {/* Smoke particles */}
-              {smokeParticles.map(p => (
-                <div
-                  key={p.id}
-                  className="absolute bg-gray-400 rounded-full z-0" // Gray smoke, behind rocket
-                  style={{
-                    // Position relative to rocket's current position
-                    top: '30%', 
-                    left: '50%',
-                    transform: `translate(-50%, -50%) translateY(-${(currentMultiplier - 1) * 10}px) translate(${p.offsetFromRocketX}px, ${p.offsetFromRocketY}px)`,
-                    width: `${p.size}px`,
-                    height: `${p.size}px`,
-                    opacity: p.opacity,
-                    filter: `blur(${p.size / 4}px)`, // Add blur for smoke effect
-                    transition: 'transform 0.05s linear, opacity 0.05s linear, width 0.05s linear, height 0.05s linear', // Smooth transitions
-                  }}
-                />
-              ))}
+              <svg className="absolute inset-0 w-full h-full z-0" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="graphGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="rgba(74, 222, 128, 0.8)" /> {/* Green, opaque */}
+                    <stop offset="100%" stopColor="rgba(74, 222, 128, 0)" /> {/* Green, transparent */}
+                  </linearGradient>
+                </defs>
 
-              {/* Rocket Icon */}
-              <Rocket
-                className={cn(
-                  "absolute h-24 w-24 text-blue-400 transition-transform duration-100 ease-linear z-10", // Higher z-index
-                  gameState === "running" && "animate-bounce-up",
-                  gameState === "crashed" && "animate-shake"
+                {/* Filled area below the line */}
+                {multiplierHistory.length > 0 && (
+                  <path d={fillPathD} fill="url(#graphGradient)" />
                 )}
-                style={{
-                  top: '30%', // Base top for rocket
-                  left: '50%',
-                  transform: `translate(-50%, -50%) translateY(-${(currentMultiplier - 1) * 10}px) rotate(-45deg)`,
-                  opacity: gameState === "crashed" ? 0.5 : 1,
-                }}
-              />
 
-              {/* Multiplier Display */}
-              <div className="absolute text-center z-20" style={{ top: '60%', left: '50%', transform: 'translate(-50%, -50%)' }}> {/* Position multiplier lower */}
+                {/* Graph line */}
+                {multiplierHistory.length > 0 && (
+                  <polyline
+                    fill="none"
+                    stroke="rgb(74, 222, 128)" // Tailwind green-500
+                    strokeWidth="2"
+                    points={polylinePoints}
+                  />
+                )}
+
+                {/* Time Axis Labels */}
+                {timeLabels.map((label, index) => (
+                  <text
+                    key={index}
+                    x={label.x}
+                    y="95" // Position near the bottom
+                    fill="rgb(156, 163, 175)" // Tailwind gray-400
+                    fontSize="3"
+                    textAnchor="middle"
+                  >
+                    {label.time}
+                  </text>
+                ))}
+              </svg>
+
+              {/* Current Multiplier Display */}
+              <div className="absolute text-center z-20" style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}>
                 <p className="text-6xl font-extrabold leading-none">
                   <span className={cn(
                     "transition-colors duration-200",
