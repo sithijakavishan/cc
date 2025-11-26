@@ -75,7 +75,7 @@ const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCar
       className
     )}
     style={{
-      color: card.suit === "♥" || card.suit === "♦" ? "red" : "black", // Fixed: changed ' to "
+      color: card.suit === "♥" || card.suit === "♦" ? "red" : "black",
       ...style // Apply passed style
     }}
   >
@@ -368,10 +368,14 @@ const BlackjackGame = () => {
           <CardTitle className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-emerald-600">
             Blackjack
           </CardTitle>
-          <div className="flex items-center gap-2 text-primary text-lg"> {/* Changed to text-primary */}
+          <div className="flex items-center gap-2 text-primary text-lg">
             <CheckCircle className="h-5 w-5" /> Fair Play
           </div>
         </CardHeader>
+        {/* Game Message moved here, outside the table */}
+        <div className="text-center text-2xl font-bold text-primary animate-fade-in z-20 py-4">
+          {message}
+        </div>
         <CardContent className="flex flex-col gap-6 p-6 h-full">
           <div className="relative w-full flex-grow max-h-[60vh] min-h-[300px] bg-gradient-to-br from-green-800 to-green-950 rounded-lg shadow-inner flex flex-col justify-between items-center p-4 border border-green-700">
             {/* Table Oval */}
@@ -381,7 +385,7 @@ const BlackjackGame = () => {
 
             {/* Dealer's Hand */}
             <div className="flex flex-col items-center space-y-2 z-10">
-              <h3 className="text-xl font-semibold text-foreground"> {/* Changed to text-foreground */}
+              <h3 className="text-xl font-semibold text-foreground">
                 Dealer ({gameState === "gameOver" ? dealerFullValue : dealerVisibleValue})
               </h3>
               <div className="flex gap-2 justify-center">
@@ -397,11 +401,6 @@ const BlackjackGame = () => {
               </div>
             </div>
 
-            {/* Game Message */}
-            <div className="absolute top-[20%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-2xl font-bold text-primary animate-fade-in z-20"> {/* Changed top-1/2 to top-[20%] */}
-              {message}
-            </div>
-
             {/* Player's Hand */}
             <div className="flex flex-col items-center space-y-2 z-10">
               <div className="flex gap-2 justify-center">
@@ -414,22 +413,22 @@ const BlackjackGame = () => {
                   />
                 ))}
               </div>
-              <h3 className="text-xl font-semibold text-foreground">Your Hand ({playerValue})</h3> {/* Changed to text-foreground */}
+              <h3 className="text-xl font-semibold text-foreground">Your Hand ({playerValue})</h3>
             </div>
 
             {/* Deck (simulated) */}
             <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col items-center space-y-1">
-                <div className="w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-gray-600 rounded-lg shadow-md border border-gray-700 flex items-center justify-center text-white text-2xl font-serif italic"> {/* Changed bg-blue-800 to bg-gray-600 and adjusted size */}
+                <div className="w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-gray-600 rounded-lg shadow-md border border-gray-700 flex items-center justify-center text-white text-2xl font-serif italic">
                     FUN
                 </div>
-                <span className="text-sm text-muted-foreground">Deck ({deck.length})</span> {/* Changed to text-muted-foreground */}
+                <span className="text-sm text-muted-foreground">Deck ({deck.length})</span>
             </div>
           </div>
 
           {/* Game Controls */}
           <div className="flex flex-col md:flex-row gap-4 justify-center items-center mt-4 bg-gray-700 p-4 rounded-lg">
             <div className="grid gap-2 w-full md:w-auto">
-              <Label htmlFor="bet-amount" className="text-muted-foreground">Bet Amount ($FUN)</Label> {/* Changed to text-muted-foreground */}
+              <Label htmlFor="bet-amount" className="text-muted-foreground">Bet Amount ($FUN)</Label>
               <Input
                 id="bet-amount"
                 type="number"
@@ -441,14 +440,14 @@ const BlackjackGame = () => {
                 disabled={gameState !== "betting"}
               />
               <div className="flex gap-2 mt-2">
-                <Button variant="outline" size="sm" className="flex-1 bg-secondary hover:bg-secondary/80 text-secondary-foreground" onClick={() => { setBetAmount(Math.max(1, Math.floor(betAmount / 2))); /* Removed: play("click"); */ }} disabled={gameState !== "betting"}>1/2</Button> {/* Changed to secondary variant */}
-                <Button variant="outline" size="sm" className="flex-1 bg-secondary hover:bg-secondary/80 text-secondary-foreground" onClick={() => { setBetAmount(betAmount * 2); /* Removed: play("click"); */ }} disabled={gameState !== "betting"}>2x</Button> {/* Changed to secondary variant */}
-                <Button variant="outline" size="sm" className="flex-1 bg-secondary hover:bg-secondary/80 text-secondary-foreground" onClick={() => { user && setBetAmount(user.balance); /* Removed: play("click"); */ }} disabled={gameState !== "betting" || !user}>Max</Button> {/* Changed to secondary variant */}
+                <Button variant="outline" size="sm" className="flex-1 bg-secondary hover:bg-secondary/80 text-secondary-foreground" onClick={() => { setBetAmount(Math.max(1, Math.floor(betAmount / 2))); /* Removed: play("click"); */ }} disabled={gameState !== "betting"}>1/2</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-secondary hover:bg-secondary/80 text-secondary-foreground" onClick={() => { setBetAmount(betAmount * 2); /* Removed: play("click"); */ }} disabled={gameState !== "betting"}>2x</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-secondary hover:bg-secondary/80 text-secondary-foreground" onClick={() => { user && setBetAmount(user.balance); /* Removed: play("click"); */ }} disabled={gameState !== "betting" || !user}>Max</Button>
               </div>
             </div>
             <div className="flex gap-2 w-full md:w-auto mt-4 md:mt-0">
               {gameState === "betting" && (
-                <Button onClick={() => { dealInitialCards(); /* Removed: play("click"); */ }} className="flex-1 text-lg py-6 bg-primary hover:bg-primary/90 text-primary-foreground" disabled={!user}> {/* Changed to primary variant */}
+                <Button onClick={() => { dealInitialCards(); /* Removed: play("click"); */ }} className="flex-1 text-lg py-6 bg-primary hover:bg-primary/90 text-primary-foreground" disabled={!user}>
                   Deal
                 </Button>
               )}
@@ -461,22 +460,22 @@ const BlackjackGame = () => {
                     <XCircle className="mr-2 h-5 w-5" /> Stand
                   </Button>
                   {/* Placeholder for Double and Split */}
-                  <Button variant="outline" className="flex-1 text-lg py-6 bg-secondary hover:bg-secondary/80 text-secondary-foreground" disabled> {/* Changed to secondary variant */}
+                  <Button variant="outline" className="flex-1 text-lg py-6 bg-secondary hover:bg-secondary/80 text-secondary-foreground" disabled>
                     Double
                   </Button>
-                  <Button variant="outline" className="flex-1 text-lg py-6 bg-secondary hover:bg-secondary/80 text-secondary-foreground" disabled> {/* Changed to secondary variant */}
+                  <Button variant="outline" className="flex-1 text-lg py-6 bg-secondary hover:bg-secondary/80 text-secondary-foreground" disabled>
                     Split
                   </Button>
                 </>
               )}
             </div>
           </div>
-          {!user && <p className="text-center text-sm text-destructive">Login to play</p>} {/* Changed to text-destructive */}
+          {!user && <p className="text-center text-sm text-destructive">Login to play</p>}
 
-          <Separator className="bg-border" /> {/* Changed to bg-border */}
+          <Separator className="bg-border" />
 
           {/* Recent Games History */}
-          <h3 className="text-xl font-semibold flex items-center gap-2 text-foreground"> {/* Changed to text-foreground */}
+          <h3 className="text-xl font-semibold flex items-center gap-2 text-foreground">
             <History className="h-5 w-5" /> Recent Games
           </h3>
           <ScrollArea className="h-48 w-full rounded-md border border-gray-700 p-4 bg-gray-900">
@@ -489,10 +488,10 @@ const BlackjackGame = () => {
                     key={index}
                     className={`flex justify-between items-center text-sm ${
                       result.outcome === "win"
-                        ? "text-primary" // Changed to text-primary
+                        ? "text-primary"
                         : result.outcome === "lose"
-                        ? "text-destructive" // Changed to text-destructive
-                        : "text-muted-foreground" // Changed to text-muted-foreground
+                        ? "text-destructive"
+                        : "text-muted-foreground"
                     }`}
                   >
                     <span>
