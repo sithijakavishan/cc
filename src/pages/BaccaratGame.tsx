@@ -118,6 +118,7 @@ const BaccaratGame = () => {
               onClick={() => handlePlaceBetZone("player")}
             >
               Player
+              <span className="text-sm font-normal mt-1">1:1</span>
               <span className="text-sm font-normal mt-1">{bets.player.toLocaleString()} $FUN</span>
             </div>
 
@@ -131,6 +132,7 @@ const BaccaratGame = () => {
               onClick={() => handlePlaceBetZone("tie")}
             >
               Tie
+              <span className="text-sm font-normal mt-1">8:1</span>
               <span className="text-sm font-normal mt-1">{bets.tie.toLocaleString()} $FUN</span>
             </div>
 
@@ -144,6 +146,7 @@ const BaccaratGame = () => {
               onClick={() => handlePlaceBetZone("banker")}
             >
               Banker
+              <span className="text-sm font-normal mt-1">0.95:1</span>
               <span className="text-sm font-normal mt-1">{bets.banker.toLocaleString()} $FUN</span>
             </div>
           </div>
