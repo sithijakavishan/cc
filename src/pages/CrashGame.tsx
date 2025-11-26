@@ -92,13 +92,9 @@ const CrashGame = () => {
     });
   }
 
-  // Static Multiplier Labels for Y-axis
-  const multiplierLabels = [
-    { mult: 1, label: "1x" },
-    { mult: 2, label: "2x" },
-    { mult: 5, label: "5x" },
-    { mult: 10, label: "10x" },
-  ];
+  // Coordinates for the traveling dot and text
+  const lastPointX = multiplierHistory.length > 0 ? mapIndexToX(multiplierHistory.length - 1) : 0;
+  const lastPointY = multiplierHistory.length > 0 ? mapMultiplierToY(currentMultiplier) : 0;
 
   return (
     <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
@@ -215,6 +211,28 @@ const CrashGame = () => {
                   />
                 )}
 
+                {/* Traveling dot and multiplier text */}
+                {multiplierHistory.length > 0 && gameState === "running" && (
+                  <>
+                    <circle
+                      cx={lastPointX}
+                      cy={lastPointY}
+                      r="2"
+                      fill="rgb(74, 222, 128)" // Green dot
+                    />
+                    <text
+                      x={lastPointX + 3} // Offset slightly to the right
+                      y={lastPointY - 3} // Offset slightly above
+                      fill="rgb(74, 222, 128)" // Green text
+                      fontSize="4"
+                      textAnchor="start"
+                      alignmentBaseline="middle"
+                    >
+                      {currentMultiplier.toFixed(2)}x
+                    </text>
+                  </>
+                )}
+
                 {/* Time Axis Labels */}
                 {dynamicTimeLabels.map((label, index) => (
                   <text
@@ -228,24 +246,9 @@ const CrashGame = () => {
                     {label.time}
                   </text>
                 ))}
-
-                {/* Multiplier Axis Labels (Y-axis) */}
-                {multiplierLabels.map((label, index) => (
-                  <text
-                    key={`y-label-${index}`}
-                    x="3" // Position near the left edge
-                    y={mapMultiplierToY(label.mult)}
-                    fill="rgb(156, 163, 175)" // Tailwind gray-400
-                    fontSize="3"
-                    textAnchor="start"
-                    alignmentBaseline="middle"
-                  >
-                    {label.label}
-                  </text>
-                ))}
               </svg>
 
-              {/* Current Multiplier Display */}
+              {/* Current Multiplier Display (central, larger) */}
               <div className="absolute text-center z-20" style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}>
                 <p className="text-6xl font-extrabold leading-none">
                   <span className={cn(
