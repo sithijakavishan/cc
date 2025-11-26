@@ -50,45 +50,37 @@ export const stakeOriginals = [
   {
     id: "blackjack",
     name: "Blackjack",
-    image: "/placeholder.svg", // Replace with actual image path
+    image: "/game-previews/blackjack-preview.png", // Updated image path
     players: "100+ playing",
     path: "/blackjack",
-    gradient: "from-green-400 to-emerald-600",
   },
   {
     id: "mines",
     name: "Mines",
-    image: "/placeholder.svg", // Replace with actual image path
+    image: "/game-previews/mines-preview.png", // Updated image path
     players: "80+ playing",
     path: "/mines",
-    gradient: "from-yellow-400 to-orange-600",
   },
   {
     id: "baccarat",
     name: "Baccarat",
-    image: "/placeholder.svg", // Replace with actual image path
+    image: "/game-previews/baccarat-preview.png", // Updated image path
     players: "60+ playing",
     path: "/baccarat",
-    gradient: "from-red-400 to-purple-600",
   },
   {
     id: "plinko",
     name: "Plinko",
-    image: "/placeholder.svg", // Replace with actual image path
+    image: "/game-previews/plinko-preview.png", // Updated image path
     players: "120+ playing",
     path: "/plinko",
-    gradient: "from-purple-400 to-pink-600",
   },
-  // Removed Dice game
-  // Removed Limbo game
-  // Removed Roulette game
   {
     id: "crash",
     name: "Crash",
-    image: "/placeholder.svg",
+    image: "/game-previews/crash-preview.png", // Updated image path
     players: "150+ playing",
     path: "/crash",
-    gradient: "from-pink-400 to-red-600",
   },
 ];
 
