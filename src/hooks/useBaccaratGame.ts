@@ -89,7 +89,6 @@ export const useBaccaratGame = () => {
     console.log("Last Bets:", lastBets);
     console.log("Global House Edge:", globalSettings.globalHouseEdge);
 
-    let balanceChange = 0;
     let messageText = "";
     let winningHandType: BetType;
 
@@ -105,14 +104,8 @@ export const useBaccaratGame = () => {
     }
     console.log("Determined Winning Hand Type:", winningHandType);
 
-    // First, deduct all initial bets from balanceChange
-    balanceChange -= lastBets.player;
-    balanceChange -= lastBets.banker;
-    balanceChange -= lastBets.tie;
-    console.log("Balance change after initial bet deduction:", balanceChange);
-
-    // Calculate gross winnings before applying house edge
-    let grossWinnings = 0;
+    const totalInitialBet = lastBets.player + lastBets.banker + lastBets.tie;
+    let grossWinnings = 0; // This will be the total amount returned, including original bet
 
     if (winningHandType === "player") {
       if (lastBets.player > 0) grossWinnings += lastBets.player * 2; // Player bet wins 1:1 (original bet + 1x profit)
@@ -129,8 +122,6 @@ export const useBaccaratGame = () => {
     }
     console.log("Gross Winnings (before house edge):", grossWinnings);
 
-    // Apply global house edge only to the profit portion of the winnings
-    const totalInitialBet = lastBets.player + lastBets.banker + lastBets.tie;
     let netProfitBeforeEdge = grossWinnings - totalInitialBet;
     console.log("Net Profit Before Edge:", netProfitBeforeEdge);
 
@@ -140,24 +131,24 @@ export const useBaccaratGame = () => {
       console.log("Net Profit After House Edge:", netProfitBeforeEdge);
     }
     
-    balanceChange = totalInitialBet + netProfitBeforeEdge; // Recalculate balanceChange based on adjusted profit
-    console.log("Final Balance Change (amount to add/subtract from user balance):", balanceChange);
+    const finalNetChange = netProfitBeforeEdge; // This is the actual profit/loss
+    console.log("Final Net Change (profit/loss to add to user balance):", finalNetChange);
 
-    updateBalance(balanceChange);
+    updateBalance(finalNetChange); // Pass the actual net change to updateBalance
 
     setMessage(messageText);
     setGameState("gameOver");
 
     let outcome: "win" | "lose" | "push";
-    if (balanceChange > totalInitialBet) outcome = "win"; // Player made a profit
-    else if (balanceChange < totalInitialBet) outcome = "lose"; // Player lost money
-    else outcome = "push"; // Player broke even (total returned equals total bet)
+    if (finalNetChange > 0) outcome = "win"; // Player made a profit
+    else if (finalNetChange < 0) outcome = "lose"; // Player lost money
+    else outcome = "push"; // Player broke even
     console.log("Game Outcome:", outcome);
 
-    addGameResult(outcome, balanceChange - totalInitialBet, winningHandType, totalInitialBet); // Payout is net profit/loss
+    addGameResult(outcome, finalNetChange, winningHandType, totalInitialBet);
 
     setLastGameOutcome(outcome);
-    setLastGamePayout(balanceChange - totalInitialBet); // Payout is the net change
+    setLastGamePayout(finalNetChange); // Payout is the net change
     setLastGameBetAmount(totalInitialBet); // This is the total initial bet
     setLastGameMessage(messageText);
 
@@ -165,7 +156,7 @@ export const useBaccaratGame = () => {
       setShowOutcomeDisplay(true);
     }, 1500);
     console.log("--- End Determine Winner Debug ---");
-  }, [lastBets, updateBalance, globalSettings.globalHouseEdge, setGameState, addGameResult, lastGameBetAmount]);
+  }, [lastBets, updateBalance, globalSettings.globalHouseEdge, setGameState, addGameResult]);
 
   const resolveGame = useCallback(async (pHand: GameCard[], bHand: GameCard[], currentDeck: GameCard[]) => {
     let tempPlayerHand = [...pHand];
@@ -308,7 +299,7 @@ export const useBaccaratGame = () => {
     }
 
     setLastBets(bets);
-    updateBalance(-currentTotalBet);
+    updateBalance(-currentTotalBet); // Deduct total bet upfront
     setLastGameBetAmount(currentTotalBet);
     dealCards();
   };
