@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, Settings, Gem, WalletCards, Bomb, Play, Dice5, Diamond } from "lucide-react";
+import { LayoutDashboard, Users, Settings, Gem, WalletCards, Bomb, Play, Diamond } from "lucide-react";
 
 export const sidebarNavItems = [
   {
@@ -9,11 +9,7 @@ export const sidebarNavItems = [
         href: "/",
         icon: LayoutDashboard,
       },
-      {
-        name: "Promotions",
-        href: "/promotions",
-        icon: Gem,
-      },
+      // Removed Promotions tab
     ],
   },
   {
@@ -83,22 +79,8 @@ export const stakeOriginals = [
     path: "/plinko",
     gradient: "from-purple-400 to-pink-600",
   },
-  {
-    id: "dice",
-    name: "Dice",
-    image: "/placeholder.svg",
-    players: "90+ playing",
-    path: "/dice",
-    gradient: "from-blue-400 to-indigo-600",
-  },
-  {
-    id: "limbo",
-    name: "Limbo",
-    image: "/placeholder.svg",
-    players: "75+ playing",
-    path: "/limbo",
-    gradient: "from-cyan-400 to-blue-600",
-  },
+  // Removed Dice game
+  // Removed Limbo game
   {
     id: "roulette",
     name: "Roulette",
@@ -118,48 +100,7 @@ export const stakeOriginals = [
 ];
 
 export const slotsGames = [
-  {
-    id: "sweet-bonanza",
-    name: "Sweet Bonanza",
-    image: "/placeholder.svg",
-    players: "200+ playing",
-    path: "/slots/sweet-bonanza",
-  },
-  {
-    id: "gates-of-olympus",
-    name: "Gates of Olympus",
-    image: "/placeholder.svg",
-    players: "180+ playing",
-    path: "/slots/gates-of-olympus",
-  },
-  {
-    id: "wanted-dead-or-a-wild",
-    name: "Wanted Dead or a Wild",
-    image: "/placeholder.svg",
-    players: "150+ playing",
-    path: "/slots/wanted-dead-or-a-wild",
-  },
-  {
-    id: "sugar-rush",
-    name: "Sugar Rush",
-    image: "/placeholder.svg",
-    players: "130+ playing",
-    path: "/slots/sugar-rush",
-  },
-  {
-    id: "the-dog-house",
-    name: "The Dog House",
-    image: "/placeholder.svg",
-    players: "110+ playing",
-    path: "/slots/the-dog-house",
-  },
-  {
-    id: "fruit-party",
-    name: "Fruit Party",
-    image: "/placeholder.svg",
-    players: "90+ playing",
-    path: "/slots/fruit-party",
-  },
+  // All slots games removed
 ];
 
 export const providers = [
