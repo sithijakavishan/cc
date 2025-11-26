@@ -136,18 +136,29 @@ const BlackjackGame = () => {
   const endGame = useCallback((outcome: "win" | "lose" | "push", basePayout: number, finalMessage: string) => {
     setGameState("gameOver");
     let balanceChange = 0;
-    const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
+    const houseEdge = globalSettings.globalHouseEdge; // Get the current house edge
+    const houseEdgeFactor = 1 - (houseEdge / 100);
+
+    console.log(`--- Game End Debug ---`);
+    console.log(`Outcome: ${outcome}`);
+    console.log(`Bet Amount: ${lastGameBetAmount}`);
+    console.log(`Global House Edge: ${houseEdge}%`);
+    console.log(`Base Payout (before house edge): ${basePayout}`);
 
     if (outcome === "win") {
       const actualPayout = basePayout * houseEdgeFactor;
       balanceChange = actualPayout - lastGameBetAmount; // Use lastGameBetAmount for correct deduction
       toast.success(`${finalMessage} Gained ${balanceChange.toLocaleString()} $FUN.`);
+      console.log(`Actual Payout (after house edge): ${actualPayout}`);
+      console.log(`Net Balance Change (Profit): ${balanceChange}`);
     } else if (outcome === "lose") {
       balanceChange = -lastGameBetAmount; // Use lastGameBetAmount for correct deduction
       toast.error(`${finalMessage} Lost ${lastGameBetAmount.toLocaleString()} $FUN.`);
+      console.log(`Net Balance Change (Loss): ${balanceChange}`);
     } else { // push
-      balanceChange = 0;
+      balanceChange = 0; // This is correct for a push, bet is returned, net change is 0
       toast.info(`${finalMessage} Your bet is returned.`);
+      console.log(`Net Balance Change (Push): ${balanceChange}`);
     }
     updateBalance(balanceChange);
 
@@ -167,7 +178,8 @@ const BlackjackGame = () => {
     
     // Show outcome display immediately
     setShowOutcomeDisplay(true);
-  }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount]);
+    console.log(`--- End Debug ---`);
+  }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount, playerHand]);
 
   const resolveGame = useCallback((finalDealerHand: GameCard[]) => {
     const playerValue = calculateHandValue(playerHand);
@@ -366,6 +378,11 @@ const BlackjackGame = () => {
         <div className="text-center text-2xl font-bold text-primary animate-fade-in z-20 py-4">
           {message}
         </div>
+        {globalSettings.globalHouseEdge >= 50 && (
+            <p className="text-center text-red-500 font-bold mb-4">
+                ⚠️ Warning: Global House Edge is set very high ({globalSettings.globalHouseEdge}%). This will significantly reduce payouts.
+            </p>
+        )}
         <CardContent className="flex flex-col gap-6 p-6 h-full">
           <div className="relative w-full flex-grow max-h-[60vh] min-h-[300px] bg-gradient-to-br from-green-800 to-green-950 rounded-lg shadow-inner flex flex-col justify-between items-center p-4 border border-green-700">
             {/* Table Oval */}
