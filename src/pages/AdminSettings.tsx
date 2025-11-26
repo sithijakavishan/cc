@@ -65,7 +65,7 @@ const AdminSettings = () => {
     } else if (data) {
       const usersWithEmail = data.map(profile => ({
         ...profile,
-        email: profile.email?.email || "N/A"
+        email: (profile.email as { email: string } | null)?.email || "N/A" // Explicitly type profile.email
       }));
       setAllUsers(usersWithEmail as UserProfile[]);
     }
@@ -142,7 +142,7 @@ const AdminSettings = () => {
       toast.error("Please select a game and result for RNG override.");
       return;
     }
-    toast.success(`Simulated RNG Override for ${gameOptions.find(g => g.id === rngOverrideGame)?.label} set to "${rngOverrideResult}".`);
+    toast.success(`Simulated RNG Override for ${gameOptions.find(g => g.value === rngOverrideGame)?.label} set to "${rngOverrideResult}".`);
     console.log(`RNG Override for ${rngOverrideGame}: ${rngOverrideResult}`);
   };
 
@@ -151,7 +151,7 @@ const AdminSettings = () => {
       toast.error("Please select a game and a valid multiplier value.");
       return;
     }
-    toast.success(`Simulated Payout Multiplier for ${gameOptions.find(g => g.id === payoutMultiplierGame)?.label} set to ${payoutMultiplierValue}x.`);
+    toast.success(`Simulated Payout Multiplier for ${gameOptions.find(g => g.value === payoutMultiplierGame)?.label} set to ${payoutMultiplierValue}x.`);
     console.log(`Payout Multiplier for ${payoutMultiplierGame}: ${payoutMultiplierValue}x`);
   };
 
@@ -318,7 +318,7 @@ const AdminSettings = () => {
                   </SelectTrigger>
                   <SelectContent>
                     {gameOptions.map((game) => (
-                      <SelectItem key={game.value} value={game.id}>
+                      <SelectItem key={game.value} value={game.value}>
                         {game.label}
                       </SelectItem>
                     ))}
@@ -347,7 +347,7 @@ const AdminSettings = () => {
                 </SelectTrigger>
                 <SelectContent>
                   {gameOptions.map((game) => (
-                    <SelectItem key={game.value} value={game.id}>
+                    <SelectItem key={game.value} value={game.value}>
                         {game.label}
                     </SelectItem>
                   ))}

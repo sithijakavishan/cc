@@ -35,7 +35,7 @@ const AdminUsers = () => {
     } else if (data) {
       const usersWithEmail = data.map(profile => ({
         ...profile,
-        email: profile.email?.email || "N/A" // Extract email from auth_users join
+        email: (profile.email as { email: string } | null)?.email || "N/A" // Explicitly type profile.email
       }));
       setUsers(usersWithEmail as UserProfile[]);
     }

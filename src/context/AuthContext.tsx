@@ -67,9 +67,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         toast.error("Failed to load user profile.");
         setUser(null);
       } else if (profileData) {
+        // Explicitly type profileData.email to help TypeScript
+        const emailData = profileData.email as { email: string } | null;
         setUser({
           id: profileData.id,
-          email: profileData.email?.email || authUser.email || "N/A", // Prioritize joined email, fallback to authUser.email
+          email: emailData?.email || authUser.email || "N/A", // Prioritize joined email, fallback to authUser.email
           role: profileData.role,
           balance: profileData.balance,
           status: profileData.status,
