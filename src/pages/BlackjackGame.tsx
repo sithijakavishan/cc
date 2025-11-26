@@ -12,7 +12,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 // Removed: import { useSound } from "@/context/SoundContext";
-import GameOutcomeDisplay from "@/components/GameOutcomeOutcomeDisplay"; // Import the new component
+import GameOutcomeDisplay from "@/components/GameOutcomeDisplay"; // Import the new component
 
 interface GameCard {
   suit: string;
@@ -385,7 +385,7 @@ const BlackjackGame = () => {
 
             {/* Dealer's Hand */}
             <div className="flex flex-col items-center space-y-2 z-10">
-              <h3 className="text-sm font-semibold text-transparent bg-clip-text bg-gradient-to-r from-red-300 to-orange-400"> {/* Changed text-base to text-sm */}
+              <h3 className="text-sm font-semibold text-transparent bg-clip-text bg-gradient-to-r from-red-300 to-orange-400">
                 Dealer ({gameState === "gameOver" ? dealerFullValue : dealerVisibleValue})
               </h3>
               <div className="flex gap-2 justify-center">
@@ -416,7 +416,7 @@ const BlackjackGame = () => {
                   />
                 ))}
               </div>
-              <h3 className="text-sm font-semibold text-transparent bg-clip-text bg-gradient-to-r from-blue-300 to-purple-400">Your Hand ({playerValue})</h3> {/* Changed text-base to text-sm */}
+              <h3 className="text-sm font-semibold text-transparent bg-clip-text bg-gradient-to-r from-blue-300 to-purple-400">Your Hand ({playerValue})</h3>
             </div>
 
             {/* Deck (simulated) */}
