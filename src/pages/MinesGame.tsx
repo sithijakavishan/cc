@@ -90,9 +90,7 @@ const MinesGame = () => {
     for (let i = 0; i < safeClicks; i++) {
       multiplier *= (totalTiles - i) / (totalTiles - totalMines - i);
     }
-    // Apply a scaling factor to reduce the multiplier, ensuring it's at least 1x if safeClicks > 0
-    const scaledMultiplier = Math.max(1, multiplier * 0.8); // Scale down by 20%
-    return scaledMultiplier;
+    return multiplier;
   }, []);
 
   useEffect(() => {
@@ -179,8 +177,9 @@ const MinesGame = () => {
       setCellsClickedCount((prev) => prev + 1);
       // Multiplier will be updated by useEffect
       
-      // Revert the house edge increase for Mines, use global house edge
-      const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
+      // Apply an increased house edge specifically for Mines
+      const effectiveHouseEdge = Math.min(100, globalSettings.globalHouseEdge * 1.5); // Increase house edge for Mines
+      const houseEdgeFactor = 1 - (effectiveHouseEdge / 100);
       const potentialWinningsAfterEdge = (betAmount * calculatePotentialMultiplier(cellsClickedCount + 1, GRID_SIZE, numberOfMines[0])) * houseEdgeFactor;
 
       toast.success(`Safe! Potential winnings: ${potentialWinningsAfterEdge.toLocaleString()} $FUN`);
@@ -191,8 +190,9 @@ const MinesGame = () => {
       if (revealedSafeCells === (GRID_SIZE - numberOfMines[0])) {
         // All safe cells revealed, auto cash out
         const finalMultiplier = calculatePotentialMultiplier(revealedSafeCells, GRID_SIZE, numberOfMines[0]);
-        // Revert the house edge increase for Mines, use global house edge
-        const houseEdgeFactorForCashOut = 1 - (globalSettings.globalHouseEdge / 100);
+        // Apply an increased house edge specifically for Mines
+        const effectiveHouseEdgeForCashOut = Math.min(100, globalSettings.globalHouseEdge * 1.5); // Increase house edge for Mines
+        const houseEdgeFactorForCashOut = 1 - (effectiveHouseEdgeForCashOut / 100);
         const winnings = betAmount * finalMultiplier * houseEdgeFactorForCashOut;
         updateBalance(winnings);
         setGameState("gameOver");
@@ -218,8 +218,9 @@ const MinesGame = () => {
       return;
     }
     const finalMultiplier = calculatePotentialMultiplier(cellsClickedCount, GRID_SIZE, numberOfMines[0]);
-    // Revert the house edge increase for Mines, use global house edge
-    const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
+    // Apply an increased house edge specifically for Mines
+    const effectiveHouseEdge = Math.min(100, globalSettings.globalHouseEdge * 1.5); // Increase house edge for Mines
+    const houseEdgeFactor = 1 - (effectiveHouseEdge / 100);
     const winnings = betAmount * finalMultiplier * houseEdgeFactor;
     updateBalance(winnings);
     setGameState("gameOver");
@@ -272,8 +273,9 @@ const MinesGame = () => {
     setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
   };
 
-  // Revert the house edge increase for Mines for display purposes
-  const houseEdgeFactorForDisplay = 1 - (globalSettings.globalHouseEdge / 100);
+  // Apply an increased house edge specifically for Mines for display purposes
+  const effectiveHouseEdgeForDisplay = Math.min(100, globalSettings.globalHouseEdge * 1.5);
+  const houseEdgeFactorForDisplay = 1 - (effectiveHouseEdgeForDisplay / 100);
   const potentialWinnings = betAmount * currentMultiplier * houseEdgeFactorForDisplay;
 
   return (
