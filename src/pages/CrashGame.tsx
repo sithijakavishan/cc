@@ -142,18 +142,18 @@ const CrashGame = () => {
               {/* Rocket Icon */}
               <Rocket
                 className={cn(
-                  "absolute h-24 w-24 text-blue-400 transition-transform duration-100 ease-linear",
+                  "absolute h-24 w-24 text-blue-400 transition-transform duration-100 ease-linear top-1/3 left-1/2 -translate-x-1/2", // Adjusted positioning
                   gameState === "running" && "animate-bounce-up",
                   gameState === "crashed" && "animate-shake"
                 )}
                 style={{
-                  transform: `translateY(-${(currentMultiplier - 1) * 10}px) rotate(-45deg)`,
+                  transform: `translate(-50%, -50%) translateY(-${(currentMultiplier - 1) * 10}px) rotate(-45deg)`, // Combined transforms
                   opacity: gameState === "crashed" ? 0.5 : 1,
                 }}
               />
 
               {/* Multiplier Display */}
-              <div className="absolute text-center">
+              <div className="absolute text-center top-2/3 left-1/2 -translate-x-1/2 -translate-y-1/2"> {/* Adjusted positioning */}
                 <p className="text-6xl font-extrabold leading-none">
                   <span className={cn(
                     "transition-colors duration-200",
