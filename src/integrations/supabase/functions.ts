@@ -14,7 +14,7 @@ export const invokeEdgeFunction = async <T>(options: InvokeFunctionOptions): Pro
       body,
       headers: {
         'Content-Type': 'application/json',
-        ...headers,
+        ...(headers as Record<string, string>), // Explicitly cast to resolve type error
       },
     });
 
