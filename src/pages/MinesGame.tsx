@@ -413,7 +413,7 @@ const MinesGame = () => {
                   <Button
                     key={cell.id}
                     className={cn(
-                      "relative flex items-center justify-center text-2xl font-bold rounded-sm transition-all duration-150 overflow-hidden aspect-square",
+                      "relative flex items-center justify-center text-2xl font-bold transition-all duration-150 overflow-hidden aspect-square", // Removed rounded-sm
                       // Default unrevealed state
                       !cell.isRevealed && "bg-minesTile hover:bg-minesTile-hover", // Custom dark blue, no border
                       // Revealed safe cell (gem)
