@@ -29,8 +29,6 @@ const CrashGame = () => {
     lastGameMessage,
     showOutcomeDisplay,
     multiplierHistory,
-    MAX_TRAIL_POINTS,
-    isShaking, // Get shake state from hook
     setBetAmount,
     startGame,
     cashOut,
@@ -104,7 +102,7 @@ const CrashGame = () => {
 
   return (
     <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
-      <Card className={cn("w-full max-w-4xl bg-gray-800 border-gray-700 shadow-2xl", isShaking && "animate-shake")}>
+      <Card className="w-full max-w-4xl bg-gray-800 border-gray-700 shadow-2xl">
         <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4">
           <CardTitle className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-600">
             Crash
