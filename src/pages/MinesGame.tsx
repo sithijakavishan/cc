@@ -277,7 +277,7 @@ const MinesGame = () => {
             Click cells to reveal multipliers and cash out before hitting a mine!
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col lg:flex-row gap-6 p-6 h-full">
+        <CardContent className="flex flex-col lg:flex-row gap-6 p-4 h-full"> {/* Changed p-6 to p-4 */}
           {/* Left Column: Controls and History */}
           <div className="w-full lg:w-1/3 space-y-6 bg-gray-900 p-4 rounded-lg border border-gray-700">
             <div className="flex justify-center gap-2 mb-4">
@@ -378,7 +378,7 @@ const MinesGame = () => {
                 <h3 className="text-xl font-semibold flex items-center gap-2 text-gray-200">
                     <History className="h-5 w-5" /> Recent Games
                 </h3>
-                <ScrollArea className="h-48 w-full rounded-md border border-gray-700 p-4 bg-gray-900">
+                <ScrollArea className="h-40 w-full rounded-md border border-gray-700 p-4 bg-gray-900"> {/* Changed h-48 to h-40 */}
                     {gameResults.length === 0 ? (
                         <p className="text-center text-muted-foreground">No recent games.</p>
                     ) : (
@@ -413,7 +413,7 @@ const MinesGame = () => {
                   <Button
                     key={cell.id}
                     className={cn(
-                      "relative flex items-center justify-center text-2xl font-bold transition-all duration-150 overflow-hidden aspect-square w-full h-full", // Added w-full h-full
+                      "relative flex items-center justify-center text-2xl font-bold transition-all duration-150 overflow-hidden aspect-square w-full h-full",
                       // Default unrevealed state
                       !cell.isRevealed && "bg-minesTile hover:bg-minesTile-hover", // Custom dark blue, no border
                       // Revealed safe cell (gem)
