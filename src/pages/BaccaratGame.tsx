@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
-import { History, Crown, XCircle, Hand, Info, Gem, Undo2, RefreshCcw } from "lucide-react";
+import { History, Crown, XCircle, Hand, Info, Gem, Undo2, RefreshCcw, ChevronRight } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -52,7 +52,7 @@ const createDeck = (): GameCard[] => {
 const shuffleDeck = (deck: GameCard[]): GameCard[] => {
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [deck[i], deck[j]] = [deck[j], deck[i]];
+    [deck[i], deck[j]] = [deck[j], array[i]];
   }
   return deck;
 };
@@ -116,9 +116,9 @@ const BaccaratGame = () => {
     setMessage("Place your bet!");
     setAnimatePlayerCardIndex(null);
     setAnimateBankerCardIndex(null);
-    setLastGameOutcome(null);
+    setLastGameOutcome(null); // Reset outcome display
     setLastGameMessage("");
-    setShowOutcomeDisplay(false);
+    setShowOutcomeDisplay(false); // Reset outcome display visibility
     setBetAmount(selectedChipValue); // Reset bet amount to selected chip value
   }, [selectedChipValue]);
 
@@ -162,7 +162,7 @@ const BaccaratGame = () => {
       toast.info("Shuffling the deck!");
     }
 
-    updateBalance(-betAmount);
+    updateBalance(-betAmount); // Deduct bet immediately
     setLastGameBetAmount(betAmount); // Store the bet amount for outcome display
     setGameState("dealing");
     setMessage("Dealing cards...");
@@ -413,6 +413,10 @@ const BaccaratGame = () => {
       {/* Right Main Game Area - Table */}
       <div className="flex-grow flex flex-col bg-background p-4">
         <div className="relative flex-grow bg-[#1a222c] rounded-lg shadow-inner flex flex-col items-center justify-between p-6 overflow-hidden">
+          {/* DEBUG: Add a visible element */}
+          <div className="w-40 h-40 bg-yellow-500 text-black flex items-center justify-center z-50">
+            DEBUG TEXT
+          </div>
           {/* Game Message */}
           <div className="absolute top-8 left-1/2 -translate-x-1/2 text-center text-2xl font-bold text-yellow-400 animate-fade-in z-30">
             {message}
