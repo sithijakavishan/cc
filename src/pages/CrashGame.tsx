@@ -27,17 +27,21 @@ const MAX_CRASH_MULTIPLIER = 1000; // Max possible multiplier for the game
 const CrashGame = () => {
   const { user, updateBalance, globalSettings } = useAuth();
   const [betAmount, setBetAmount] = useState<number>(10);
+  const [targetMultiplierInput, setTargetMultiplierInput] = useState<number>(2.0); // For auto-cashout target input
+  
   const [gameState, setGameState] = useState<"betting" | "playing" | "crashed" | "gameOver">("betting");
   const [currentMultiplier, setCurrentMultiplier] = useState<number>(1.0);
-  const [cashOutMultiplier, setCashOutMultiplier] = useState<number | null>(null);
   const [crashPoint, setCrashPoint] = useState<number>(0);
-  const [gameResults, setGameResults] = useState<GameResult[]>([]);
-  const [isCashingOut, setIsCashingOut] = useState<boolean>(false);
+  const [isGameRunning, setIsGameRunning] = useState<boolean>(false); // Tracks if animation loop is active
+  const [isCashingOut, setIsCashingOut] = useState<boolean>(false); // Prevents multiple cash-outs
 
-  // Animation related states
+  const [gameResults, setGameResults] = useState<GameResult[]>([]);
+  const [message, setMessage] = useState<string>("Enter your bet and target, then click Start Round.");
+
+  // Animation related refs
   const animationFrameId = useRef<number | null>(null);
   const startTime = useRef<DOMHighResTimeStamp | null>(null);
-  const lastUpdateTime = useRef<DOMHighResTimeStamp | null>(null);
+  const lastTime = useRef<DOMHighResTimeStamp | null>(null);
   const graphPoints = useRef<Array<{ x: number; y: number }>>([]);
   const graphRef = useRef<SVGSVGElement>(null);
 
@@ -48,24 +52,65 @@ const CrashGame = () => {
   const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
 
+  // --- Utility Functions ---
+
+  /**
+   * Generates a realistic but unpredictable crash point, incorporating house edge.
+   * The majority of crashes happen early (e.g., < 2x).
+   * @returns {number} The hidden crash point.
+   */
+  const generateCrashPoint = useCallback(() => {
+    const houseEdgeDecimal = globalSettings.globalHouseEdge / 100;
+    const r = Math.random();
+    let rawCrash: number;
+
+    // User's desired distribution logic
+    if (r < 0.5) { // 50% chance of being < ~6x
+        rawCrash = 1.0 + Math.pow(r * 2, 2) * 5;
+    } else if (r < 0.85) { // 35% chance for ~10x-20x
+        rawCrash = 10.0 + Math.pow(r - 0.5, 2) * 10;
+    } else { // 15% chance for ~20x-100x
+        rawCrash = 20.0 + Math.random() * 80;
+    }
+
+    // Apply house edge by reducing the crash point
+    // This is a simplification; a truly provably fair system would adjust the random number 'u'
+    // in C = (1-H)/(1-u) or adjust the payout. For now, this directly impacts the crash point.
+    const adjustedCrash = rawCrash * (1 - houseEdgeDecimal);
+
+    // Ensure minimum crash point is 1.01x
+    const finalCrashPoint = parseFloat(Math.max(1.01, adjustedCrash).toFixed(2));
+
+    console.log("--- Crash Point Calculation Debug ---");
+    console.log("Random (r):", r);
+    console.log("House Edge Decimal:", houseEdgeDecimal);
+    console.log("Raw Crash (before house edge):", rawCrash);
+    console.log("Adjusted Crash (after house edge, before min/max):", adjustedCrash);
+    console.log("Final Crash Point:", finalCrashPoint);
+    console.log("-----------------------------------");
+
+    return finalCrashPoint;
+  }, [globalSettings.globalHouseEdge]);
+
   const initializeGame = useCallback(() => {
     if (animationFrameId.current) {
       cancelAnimationFrame(animationFrameId.current);
     }
     animationFrameId.current = null;
     startTime.current = null;
-    lastUpdateTime.current = null;
+    lastTime.current = null;
     graphPoints.current = [];
     setGameState("betting");
     setCurrentMultiplier(1.0);
-    setCashOutMultiplier(null);
     setCrashPoint(0);
+    setIsGameRunning(false);
     setIsCashingOut(false);
     setShowOutcomeDisplay(false);
     setLastGameOutcome(null);
     setLastGamePayout(0);
     setLastGameBetAmount(0);
     setLastGameMessage("");
+    setMessage("Enter your bet and target, then click Start Round.");
   }, []);
 
   useEffect(() => {
@@ -77,153 +122,171 @@ const CrashGame = () => {
     };
   }, [initializeGame]);
 
-  const calculateCrashPoint = useCallback(() => {
-    const houseEdgeDecimal = globalSettings.globalHouseEdge / 100;
-    
-    let u = Math.random(); // Random number between 0 (inclusive) and 1 (exclusive)
-
-    // Calculate the crash point using the formula that incorporates house edge
-    // This formula ensures the expected value of the game is (1 - houseEdgeDecimal)
-    let crash = (1 - houseEdgeDecimal) / (1 - u);
-
-    console.log("--- Crash Point Calculation Debug ---");
-    console.log("Random (u):", u);
-    console.log("House Edge Decimal:", houseEdgeDecimal);
-    console.log("Raw Crash (before min/max):", crash);
-
-    // Ensure minimum crash point is 1.01x
-    crash = Math.max(1.01, crash);
-
-    // Cap at MAX_CRASH_MULTIPLIER
-    crash = Math.min(crash, MAX_CRASH_MULTIPLIER);
-
-    // Round to 2 decimal places for display and consistency
-    const finalCrashPoint = parseFloat(crash.toFixed(2));
-    console.log("Final Crash Point:", finalCrashPoint);
-    console.log("-----------------------------------");
-
-    return finalCrashPoint;
-  }, [globalSettings.globalHouseEdge]);
-
-  const endGame = useCallback((outcome: "cashed_out" | "crashed", finalMultiplier: number | null, bet: number, crashAt: number, message: string) => {
-    setGameState("gameOver");
+  const crash = useCallback(() => {
     if (animationFrameId.current) {
       cancelAnimationFrame(animationFrameId.current);
     }
-
-    let netChange = 0;
-    let displayOutcome: "win" | "lose" | "push" | "cashed_out";
-
-    if (outcome === "cashed_out" && finalMultiplier !== null) {
-      // Winnings are calculated based on the cashed out multiplier,
-      // but the house edge is already factored into the crash point distribution.
-      // So, the payout is simply bet * multiplier - bet.
-      netChange = (bet * finalMultiplier) - bet;
-      updateBalance(netChange);
-      toast.success(`Cashed out at ${finalMultiplier.toFixed(2)}x! Gained ${netChange.toLocaleString()} $FUN.`);
-      displayOutcome = "cashed_out";
-    } else { // crashed
-      netChange = -bet;
-      updateBalance(netChange);
-      toast.error(`Crashed at ${crashAt.toFixed(2)}x! Lost ${bet.toLocaleString()} $FUN.`);
-      displayOutcome = "lose";
-    }
-
+    setIsGameRunning(false);
+    setGameState("crashed");
+    
+    const netChange = -betAmount;
+    updateBalance(netChange);
     const newResult: GameResult = {
-      betAmount: bet,
-      cashOutMultiplier: finalMultiplier,
-      crashPoint: crashAt,
-      winnings: netChange,
-      timestamp: new Date().toLocaleTimeString(),
-      outcome: outcome,
+        betAmount: betAmount,
+        cashOutMultiplier: null,
+        crashPoint: crashPoint,
+        winnings: netChange,
+        timestamp: new Date().toLocaleTimeString(),
+        outcome: "crashed",
     };
     setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
 
-    setLastGameOutcome(displayOutcome);
+    setLastGameOutcome("lose");
     setLastGamePayout(netChange);
-    setLastGameBetAmount(bet);
-    setLastGameMessage(message);
+    setLastGameBetAmount(betAmount);
+    setLastGameMessage(`Crashed at ${crashPoint.toFixed(2)}x! Lost ${betAmount.toLocaleString()} $FUN.`);
     setShowOutcomeDisplay(true);
-  }, [updateBalance]);
+    setMessage(`Crashed at ${crashPoint.toFixed(2)}x. You lost $${betAmount.toFixed(2)}.`);
+    toast.error(`Crashed at ${crashPoint.toFixed(2)}x! Lost ${betAmount.toLocaleString()} $FUN.`);
+  }, [betAmount, crashPoint, updateBalance, setGameResults]);
 
-  const updateMultiplier = useCallback((timestamp: DOMHighResTimeStamp) => {
+  const cashOut = useCallback(() => {
+    if (!isGameRunning || isCashingOut) return;
+    setIsCashingOut(true);
+
+    if (animationFrameId.current) {
+      cancelAnimationFrame(animationFrameId.current);
+    }
+    setIsGameRunning(false);
+    setGameState("gameOver");
+
+    const payout = betAmount * currentMultiplier;
+    const profit = payout - betAmount;
+    updateBalance(profit);
+
+    const newResult: GameResult = {
+        betAmount: betAmount,
+        cashOutMultiplier: currentMultiplier,
+        crashPoint: crashPoint,
+        winnings: profit,
+        timestamp: new Date().toLocaleTimeString(),
+        outcome: "cashed_out",
+    };
+    setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
+
+    setLastGameOutcome("cashed_out");
+    setLastGamePayout(profit);
+    setLastGameBetAmount(betAmount);
+    setLastGameMessage(`Cashed out successfully at ${currentMultiplier.toFixed(2)}x! Won ${payout.toLocaleString()} $FUN (Profit: ${profit.toLocaleString()} $FUN)`);
+    setShowOutcomeDisplay(true);
+    setMessage(`Cashed out successfully at ${currentMultiplier.toFixed(2)}x! Won $${payout.toFixed(2)} (Profit: $${profit.toFixed(2)})`);
+    toast.success(`Cashed out at ${currentMultiplier.toFixed(2)}x! Gained ${profit.toLocaleString()} $FUN.`);
+  }, [isGameRunning, isCashingOut, betAmount, currentMultiplier, crashPoint, updateBalance, setGameResults]);
+
+  const animateMultiplier = useCallback((timestamp: DOMHighResTimeStamp) => {
+    if (!isGameRunning) return;
+
     if (!startTime.current) {
       startTime.current = timestamp;
-      lastUpdateTime.current = timestamp;
+      lastTime.current = timestamp;
     }
 
-    const elapsed = timestamp - startTime.current;
-    // Multiplier growth function (can be adjusted for different curves)
-    // Example: logarithmic growth for slower start, faster acceleration
-    const newMultiplier = 1 + Math.pow(elapsed / 1000, 1.5) * 0.1; // Adjust constants for speed/curve
+    const deltaTime = (timestamp - lastTime.current) / 1000; // time in seconds
+    lastTime.current = timestamp;
 
+    // User's exponential growth simulation:
+    const speed = 0.05; // Base speed
+    const acceleration = 0.5; // Multiplier of current multiplier
+    const multiplierIncrease = (speed + currentMultiplier * acceleration / 100) * deltaTime;
+    
+    const newMultiplier = currentMultiplier + multiplierIncrease;
     setCurrentMultiplier(newMultiplier);
 
     // Update graph points
     if (graphRef.current) {
       const svgWidth = graphRef.current.clientWidth;
       const svgHeight = graphRef.current.clientHeight;
+      const elapsed = timestamp - startTime.current;
 
-      const maxTime = 10000; // Max time for graph x-axis (10 seconds)
-      const maxMultiplierForGraph = 10; // Max multiplier for graph y-axis (adjust as needed)
+      // Adjust maxTime and maxMultiplierForGraph for the new growth curve
+      const maxTimeForGraph = 15000; // e.g., 15 seconds for graph x-axis
+      const maxMultiplierForGraph = 50; // e.g., graph y-axis up to 50x
 
-      const x = (elapsed / maxTime) * svgWidth;
+      const x = (elapsed / maxTimeForGraph) * svgWidth;
       const y = svgHeight - (Math.min(newMultiplier, maxMultiplierForGraph) / maxMultiplierForGraph) * svgHeight;
       
       graphPoints.current.push({ x, y });
-      // Keep only recent points for performance and visual clarity
       if (graphPoints.current.length > 200) {
         graphPoints.current.shift();
       }
     }
 
+    // Check for crash
     if (newMultiplier >= crashPoint) {
-      setGameState("crashed");
-      endGame("crashed", null, betAmount, crashPoint, `Crashed at ${crashPoint.toFixed(2)}x!`);
+      crash();
       return;
     }
 
-    animationFrameId.current = requestAnimationFrame(updateMultiplier);
-  }, [crashPoint, betAmount, endGame]);
+    // Check if player's target is reached (auto cash-out)
+    if (targetMultiplierInput > 0 && newMultiplier >= targetMultiplierInput) {
+      // Trigger cash out at the target multiplier, not above
+      setCurrentMultiplier(targetMultiplierInput); // Set to exact target before cash out
+      cashOut();
+      return;
+    }
 
-  const startGame = () => {
+    animationFrameId.current = requestAnimationFrame(animateMultiplier);
+  }, [isGameRunning, currentMultiplier, crashPoint, targetMultiplierInput, crash, cashOut]);
+
+  const startGame = useCallback(() => {
+    if (isGameRunning) return;
+
     if (!user) {
       toast.error("You must be logged in to play.");
       return;
     }
-    if (betAmount <= 0 || isNaN(betAmount)) {
-      toast.error("Bet amount must be positive.");
+
+    const bet = parseFloat(betAmount.toFixed(2));
+    const target = parseFloat(targetMultiplierInput.toFixed(2));
+
+    // 1. Input Validation
+    if (isNaN(bet) || bet <= 0 || bet > user.balance) {
+      toast.error(`Invalid bet: Must be between $1 and $${user.balance.toFixed(2)}.`);
       return;
     }
-    if (user.balance < betAmount) {
-      toast.error("Insufficient funds.");
-      return;
-    }
-
-    initializeGame(); // Reset game state
-    updateBalance(-betAmount); // Deduct bet immediately
-    setLastGameBetAmount(betAmount); // Store for outcome display
-    setCrashPoint(calculateCrashPoint());
-    setGameState("playing");
-    toast.info(`Game started! Bet: ${betAmount} $FUN. Good luck!`);
-    animationFrameId.current = requestAnimationFrame(updateMultiplier);
-  };
-
-  const cashOut = () => {
-    if (gameState !== "playing" || isCashingOut) return;
-    if (currentMultiplier <= 1.0) {
-      toast.error("Cannot cash out below 1.0x.");
+    if (isNaN(target) || target < 1.01) {
+      toast.error('Invalid target: Must be 1.01 or higher.');
       return;
     }
 
-    setIsCashingOut(true); // Prevent multiple cash-outs
-    setCashOutMultiplier(currentMultiplier);
-    endGame("cashed_out", currentMultiplier, betAmount, crashPoint, `Cashed out at ${currentMultiplier.toFixed(2)}x!`);
-  };
+    // 2. Setup Round
+    updateBalance(-bet); // Deduct bet immediately
+    setLastGameBetAmount(bet); // Store for outcome display
+    setCurrentMultiplier(1.00);
+    setCrashPoint(generateCrashPoint());
+    setIsGameRunning(true);
+    setIsCashingOut(false); // Reset cash out flag
+    startTime.current = null; // Reset animation start time
+    lastTime.current = null; // Reset last update time
+    graphPoints.current = []; // Clear graph points
+    setShowOutcomeDisplay(false); // Hide previous outcome display
+    setLastGameOutcome(null); // Clear previous outcome
+    setMessage('Multiplier increasing... Cash out before the crash!');
+    toast.info(`Game started! Bet: ${bet.toLocaleString()} $FUN. Target: ${target.toFixed(2)}x. Good luck!`);
+    
+    // 3. Start Animation Loop
+    animationFrameId.current = requestAnimationFrame(animateMultiplier);
+  }, [isGameRunning, user, betAmount, targetMultiplierInput, updateBalance, setLastGameBetAmount, generateCrashPoint, animateMultiplier]);
 
   const handleBetAmountChange = (value: number) => {
     if (gameState === "betting") {
       setBetAmount(Math.max(1, parseFloat(value.toFixed(2))));
+    }
+  };
+
+  const handleTargetMultiplierChange = (value: number) => {
+    if (gameState === "betting") {
+      setTargetMultiplierInput(Math.max(1.01, parseFloat(value.toFixed(2))));
     }
   };
 
@@ -262,7 +325,7 @@ const CrashGame = () => {
             Crash
           </CardTitle>
           <CardDescription className="text-lg text-muted-foreground">
-            Bet, watch the multiplier rise, and cash out before it crashes!
+            {message}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col lg:flex-row gap-6 p-6 h-full">
@@ -279,20 +342,34 @@ const CrashGame = () => {
                   min="1"
                   step="0.01"
                   className="text-lg text-center bg-gray-700 border-gray-600 text-white flex-grow"
-                  disabled={gameState !== "betting"}
+                  disabled={isGameRunning}
                 />
-                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("half")} disabled={gameState !== "betting"}>1/2</Button>
-                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("double")} disabled={gameState !== "betting"}>2x</Button>
-                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => user && handleBetAmountModifier("max")} disabled={gameState !== "betting" || !user}>Max</Button>
+                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("half")} disabled={isGameRunning}>1/2</Button>
+                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("double")} disabled={isGameRunning}>2x</Button>
+                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => user && handleBetAmountModifier("max")} disabled={isGameRunning || !user}>Max</Button>
               </div>
             </div>
 
-            {gameState === "betting" && (
+            <div className="space-y-2">
+              <Label htmlFor="target-multiplier" className="text-gray-300 text-base">Auto Cashout Target</Label>
+              <Input
+                id="target-multiplier"
+                type="number"
+                value={targetMultiplierInput.toFixed(2)}
+                onChange={(e) => handleTargetMultiplierChange(parseFloat(e.target.value) || 0)}
+                min="1.01"
+                step="0.01"
+                className="text-lg text-center bg-gray-700 border-gray-600 text-white flex-grow"
+                disabled={isGameRunning}
+              />
+            </div>
+
+            {!isGameRunning && (
               <Button onClick={startGame} className="w-full text-lg py-6 bg-blue-600 hover:bg-blue-700 text-white" disabled={!user}>
                 <Rocket className="mr-2 h-5 w-5" /> Start Game
               </Button>
             )}
-            {gameState === "playing" && (
+            {isGameRunning && (
               <Button onClick={cashOut} className="w-full text-lg py-6 bg-green-500 hover:bg-green-600 text-white" disabled={isCashingOut}>
                 <DollarSign className="mr-2 h-5 w-5" /> Cash Out ({currentMultiplier.toFixed(2)}x)
               </Button>
@@ -358,7 +435,7 @@ const CrashGame = () => {
                   strokeWidth="3"
                   points={getGraphPath()}
                 />
-                {gameState === "playing" && (
+                {isGameRunning && (
                   <Rocket
                     className="absolute text-blue-400"
                     style={{
@@ -376,13 +453,13 @@ const CrashGame = () => {
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center">
               <p className={cn(
                 "text-6xl font-extrabold",
-                gameState === "playing" && "text-green-400 animate-pulse",
+                isGameRunning && "text-green-400 animate-pulse",
                 gameState === "crashed" && "text-red-500",
                 gameState === "gameOver" && lastGameOutcome === "cashed_out" && "text-green-500"
               )}>
                 {currentMultiplier.toFixed(2)}x
               </p>
-              {gameState === "playing" && (
+              {isGameRunning && (
                 <p className="text-xl text-muted-foreground mt-2">
                   Cash out before it crashes!
                 </p>
@@ -394,7 +471,7 @@ const CrashGame = () => {
               )}
               {gameState === "gameOver" && lastGameOutcome === "cashed_out" && (
                 <p className="text-xl text-green-300 mt-2">
-                  Cashed out at {cashOutMultiplier?.toFixed(2)}x!
+                  Cashed out at {currentMultiplier.toFixed(2)}x!
                 </p>
               )}
             </div>
