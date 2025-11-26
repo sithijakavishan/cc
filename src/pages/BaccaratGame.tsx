@@ -11,7 +11,7 @@ import { History, Crown, XCircle, Hand, Info, Gem } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { useSound } from "@/context/SoundContext"; // Import the new useSound hook
+// Removed: import { useSound } from "@/context/SoundContext";
 import GameOutcomeDisplay from "@/components/GameOutcomeDisplay"; // Import the new component
 
 interface GameCard {
@@ -89,7 +89,7 @@ const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCar
 
 const BaccaratGame = () => {
   const { user, updateBalance } = useAuth();
-  const { play } = useSound(); // Use the new useSound hook
+  // Removed: const { play } = useSound();
   const [deck, setDeck] = useState<GameCard[]>([]);
   const [playerHand, setPlayerHand] = useState<GameCard[]>([]);
   const [bankerHand, setBankerHand] = useState<GameCard[]>([]);
@@ -121,8 +121,8 @@ const BaccaratGame = () => {
     setLastGameOutcome(null); // Reset outcome display
     setLastGameMessage("");
     setShowOutcomeDisplay(false); // Reset outcome display visibility
-    play("shuffle"); // Play sound
-  }, [play]);
+    // Removed: play("shuffle"); // Play sound
+  }, []);
 
   useEffect(() => {
     initializeGame();
@@ -145,11 +145,11 @@ const BaccaratGame = () => {
     if (deck.length < 10) { // Reshuffle if deck is low
       setDeck(createDeck());
       toast.info("Shuffling the deck!");
-      play("shuffle"); // Play sound
+      // Removed: play("shuffle"); // Play sound
     }
 
     updateBalance(-betAmount); // Deduct bet immediately
-    play("chip"); // Sound for placing bet
+    // Removed: play("chip"); // Sound for placing bet
 
     setGameState("dealing");
     setMessage("Dealing cards...");
@@ -163,26 +163,26 @@ const BaccaratGame = () => {
         newPlayerHand.push(newDeck.pop()!);
         setPlayerHand([...newPlayerHand]);
         setAnimatePlayerCardIndex(0);
-        play("deal"); // Play sound
+        // Removed: play("deal"); // Play sound
     }, 500);
     setTimeout(() => {
         newBankerHand.push(newDeck.pop()!);
         setBankerHand([...newBankerHand]);
         setAnimateBankerCardIndex(0);
-        play("deal"); // Play sound
+        // Removed: play("deal"); // Play sound
     }, 1000);
     setTimeout(() => {
         newPlayerHand.push(newDeck.pop()!);
         setPlayerHand([...newPlayerHand]);
         setAnimatePlayerCardIndex(1);
-        play("deal"); // Play sound
+        // Removed: play("deal"); // Play sound
     }, 1500);
     setTimeout(() => {
         newBankerHand.push(newDeck.pop()!);
         setBankerHand([...newBankerHand]);
         setAnimateBankerCardIndex(1);
         setDeck(newDeck);
-        play("deal"); // Play sound
+        // Removed: play("deal"); // Play sound
 
         // Reset animation indices after initial deal
         setTimeout(() => {
@@ -219,7 +219,7 @@ const BaccaratGame = () => {
                 finalPlayerHand.push(deckAfterDraws.pop()!);
                 setPlayerHand([...finalPlayerHand]);
                 setAnimatePlayerCardIndex(2);
-                play("deal"); // Play sound
+                // Removed: play("deal"); // Play sound
             }, delay);
             playerDrewThird = true;
             delay += 500; // Animation duration
@@ -243,7 +243,7 @@ const BaccaratGame = () => {
                 finalBankerHand.push(deckAfterDraws.pop()!);
                 setBankerHand([...finalBankerHand]);
                 setAnimateBankerCardIndex(2);
-                play("deal"); // Play sound
+                // Removed: play("deal"); // Play sound
             }, delay);
             bankerDrewThird = true;
             delay += 500; // Animation duration
@@ -255,7 +255,7 @@ const BaccaratGame = () => {
 
     // After all potential draws and animations, determine the winner
     setTimeout(() => determineWinner(finalPlayerHand, finalBankerHand), delay + 1000); // Add a final delay before determining winner
-  }, [betAmount, betOn, updateBalance, play]);
+  }, [betAmount, betOn, updateBalance]);
 
   const determineWinner = useCallback((pHand: GameCard[], bHand: GameCard[]) => {
     const playerFinalValue = calculateBaccaratHandValue(pHand);
@@ -273,13 +273,13 @@ const BaccaratGame = () => {
         payout = betAmount * 9; // Tie bet typically pays 8:1 or 9:1
         netPayout = payout - betAmount;
         toast.success(`You bet on Tie and WON ${payout.toLocaleString()} $FUN!`);
-        play("win"); // Play sound
+        // Removed: play("win"); // Play sound
       } else {
         outcome = "push"; // Main bet is returned
         payout = betAmount;
         netPayout = 0;
         toast.info(`It's a Tie! Your bet is returned.`);
-        play("stand"); // Neutral sound for push
+        // Removed: play("stand"); // Neutral sound for push
       }
     } else if (playerFinalValue > bankerFinalValue) {
       messageText = "Player Wins!";
@@ -288,11 +288,11 @@ const BaccaratGame = () => {
         payout = betAmount * 2; // Player bet pays 1:1
         netPayout = payout - betAmount;
         toast.success(`You bet on Player and WON ${payout.toLocaleString()} $FUN!`);
-        play("win"); // Play sound
+        // Removed: play("win"); // Play sound
       } else {
         netPayout = -betAmount;
         toast.error(`You bet on ${betOn.charAt(0).toUpperCase() + betOn.slice(1)} and LOST ${betAmount.toLocaleString()} $FUN.`);
-        play("lose"); // Play sound
+        // Removed: play("lose"); // Play sound
       }
     } else { // bankerFinalValue > playerFinalValue
       messageText = "Banker Wins!";
@@ -301,11 +301,11 @@ const BaccaratGame = () => {
         payout = betAmount * 1.95; // Banker bet pays 1:1 minus 5% commission (simulated)
         netPayout = payout - betAmount;
         toast.success(`You bet on Banker and WON ${payout.toLocaleString()} $FUN!`);
-        play("win"); // Play sound
+        // Removed: play("win"); // Play sound
       } else {
         netPayout = -betAmount;
         toast.error(`You bet on ${betOn.charAt(0).toUpperCase() + betOn.slice(1)} and LOST ${betAmount.toLocaleString()} $FUN.`);
-        play("lose"); // Play sound
+        // Removed: play("lose"); // Play sound
       }
     }
 
@@ -332,7 +332,7 @@ const BaccaratGame = () => {
     setTimeout(() => {
       setShowOutcomeDisplay(true);
     }, 1500); // 1.5 second delay
-  }, [betAmount, betOn, updateBalance, play]);
+  }, [betAmount, betOn, updateBalance]);
 
   const playerValue = calculateBaccaratHandValue(playerHand);
   const bankerValue = calculateBaccaratHandValue(bankerHand);
@@ -419,16 +419,16 @@ const BaccaratGame = () => {
                 disabled={gameState !== "betting"}
               />
               <div className="flex gap-2 mt-2">
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { setBetAmount(Math.max(1, Math.floor(betAmount / 2))); play("click"); }} disabled={gameState !== "betting"}>1/2</Button>
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { setBetAmount(betAmount * 2); play("click"); }} disabled={gameState !== "betting"}>2x</Button>
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { user && setBetAmount(user.balance); play("click"); }} disabled={gameState !== "betting" || !user}>Max</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { setBetAmount(Math.max(1, Math.floor(betAmount / 2))); /* Removed: play("click"); */ }} disabled={gameState !== "betting"}>1/2</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { setBetAmount(betAmount * 2); /* Removed: play("click"); */ }} disabled={gameState !== "betting"}>2x</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { user && setBetAmount(user.balance); /* Removed: play("click"); */ }} disabled={gameState !== "betting" || !user}>Max</Button>
               </div>
             </div>
             <div className="flex gap-2 w-full md:w-auto mt-4 md:mt-0">
               <Button
                 variant={betOn === "player" ? "default" : "outline"}
                 className={cn("flex-1 text-lg py-6", betOn === "player" ? "bg-blue-600 hover:bg-blue-700 text-white" : "bg-gray-600 hover:bg-gray-500 text-white")}
-                onClick={() => { setBetOn("player"); play("click"); }}
+                onClick={() => { setBetOn("player"); /* Removed: play("click"); */ }}
                 disabled={gameState !== "betting"}
               >
                 Player (1:1)
@@ -436,7 +436,7 @@ const BaccaratGame = () => {
               <Button
                 variant={betOn === "banker" ? "default" : "outline"}
                 className={cn("flex-1 text-lg py-6", betOn === "banker" ? "bg-red-600 hover:bg-red-700 text-white" : "bg-gray-600 hover:bg-gray-500 text-white")}
-                onClick={() => { setBetOn("banker"); play("click"); }}
+                onClick={() => { setBetOn("banker"); /* Removed: play("click"); */ }}
                 disabled={gameState !== "betting"}
               >
                 Banker (0.95:1)
@@ -444,7 +444,7 @@ const BaccaratGame = () => {
               <Button
                 variant={betOn === "tie" ? "default" : "outline"}
                 className={cn("flex-1 text-lg py-6", betOn === "tie" ? "bg-green-600 hover:bg-green-700 text-white" : "bg-gray-600 hover:bg-gray-500 text-white")}
-                onClick={() => { setBetOn("tie"); play("click"); }}
+                onClick={() => { setBetOn("tie"); /* Removed: play("click"); */ }}
                 disabled={gameState !== "betting"}
               >
                 Tie (8:1)
@@ -452,7 +452,7 @@ const BaccaratGame = () => {
             </div>
             <div className="flex gap-2 w-full md:w-auto">
               {gameState === "betting" && (
-                <Button onClick={() => { dealCards(); play("click"); }} className="flex-1 text-lg py-6 bg-purple-600 hover:bg-purple-700 text-white" disabled={!user}>
+                <Button onClick={() => { dealCards(); /* Removed: play("click"); */ }} className="flex-1 text-lg py-6 bg-purple-600 hover:bg-purple-700 text-white" disabled={!user}>
                   Deal
                 </Button>
               )}
