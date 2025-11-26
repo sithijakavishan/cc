@@ -67,7 +67,7 @@ const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCar
   <div
     className={cn(
       "relative w-16 h-24 md:w-20 md:h-28 lg:w-24 lg:h-32 bg-white rounded-lg shadow-md flex flex-col items-center justify-center text-lg md:text-xl lg:text-2xl font-bold border border-gray-300",
-      hidden && "bg-blue-800 text-blue-800 border-blue-900", // Card back style
+      hidden && "card-back-pattern", // Use the new pattern class
       className
     )}
     style={{
@@ -82,7 +82,8 @@ const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCar
         <span className="text-3xl md:text-4xl lg:text-5xl">{card.suit}</span>
       </>
     ) : (
-      <span className="text-white text-4xl font-serif italic">FUN</span> // Simple card back text
+      // Removed the "FUN" text for hidden cards
+      null
     )}
   </div>
 );
@@ -397,8 +398,8 @@ const BaccaratGame = () => {
 
             {/* Deck (simulated) */}
             <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col items-center space-y-1">
-                <div className="w-16 h-24 md:w-20 md:h-28 lg:w-24 lg:h-32 bg-blue-800 rounded-lg shadow-md border border-blue-900 flex items-center justify-center text-white text-xl font-serif italic">
-                    FUN
+                <div className="w-16 h-24 md:w-20 md:h-28 lg:w-24 lg:h-32 rounded-lg shadow-md border card-back-pattern">
+                    {/* Removed 'FUN' text */}
                 </div>
                 <span className="text-sm text-gray-400">Deck ({deck.length})</span>
             </div>

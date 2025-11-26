@@ -75,7 +75,7 @@ const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCar
   <div
     className={cn(
       "relative w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-white rounded-lg shadow-md flex flex-col items-center justify-center text-sm md:text-base lg:text-lg font-bold border border-gray-300", // Smaller card size and text
-      hidden && "bg-gray-600 text-gray-600 border-gray-700", // Card back style, changed to gray
+      hidden && "card-back-pattern", // Use the new pattern class
       className
     )}
     style={{
@@ -90,7 +90,8 @@ const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCar
         <span className="text-xl md:text-2xl lg:text-3xl">{card.suit}</span> {/* Smaller suit text */}
       </>
     ) : (
-      <span className="text-white text-2xl font-serif italic">FUN</span> // Simple card back text, smaller
+      // Removed the "FUN" text for hidden cards
+      null
     )}
   </div>
 );
@@ -438,8 +439,8 @@ const BlackjackGame = () => {
 
             {/* Deck (simulated) */}
             <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col items-center space-y-1">
-                <div className="w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-gray-600 rounded-lg shadow-md border border-gray-700 flex items-center justify-center text-white text-2xl font-serif italic">
-                    FUN
+                <div className="w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 rounded-lg shadow-md border card-back-pattern">
+                    {/* Removed 'FUN' text */}
                 </div>
             </div>
           </div>
