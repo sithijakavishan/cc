@@ -55,27 +55,60 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const fetchUserProfile = useCallback(async () => {
     const { data: { user: authUser } } = await supabase.auth.getUser();
     if (authUser) {
-      const { data: profile, error } = await supabase
+      // Attempt to fetch profile with email from auth.users via join
+      const { data: profileData, error } = await supabase
         .from("profiles")
-        .select("id, first_name, last_name, avatar_url, balance, role, status")
+        .select("id, first_name, last_name, avatar_url, balance, role, status, email:auth_users(email)")
         .eq("id", authUser.id)
         .single();
 
-      if (error) {
+      if (error && error.code !== 'PGRST116') { // PGRST116 means 'no rows found'
         console.error("Error fetching profile:", error);
         toast.error("Failed to load user profile.");
         setUser(null);
-      } else if (profile) {
+      } else if (profileData) {
         setUser({
-          id: profile.id,
-          email: authUser.email || "N/A",
-          role: profile.role,
-          balance: profile.balance,
-          status: profile.status,
-          first_name: profile.first_name,
-          last_name: profile.last_name,
-          avatar_url: profile.avatar_url,
+          id: profileData.id,
+          email: profileData.email?.email || authUser.email || "N/A", // Prioritize joined email, fallback to authUser.email
+          role: profileData.role,
+          balance: profileData.balance,
+          status: profileData.status,
+          first_name: profileData.first_name,
+          last_name: profileData.last_name,
+          avatar_url: profileData.avatar_url,
         });
+      } else if (!profileData && error?.code === 'PGRST116') { // No profile found, create one
+        console.warn(`Profile not found for user ${authUser.id}. Creating a default profile.`);
+        const { data: newProfile, error: createError } = await supabase
+          .from("profiles")
+          .insert({
+            id: authUser.id,
+            first_name: authUser.user_metadata?.first_name || null,
+            last_name: authUser.user_metadata?.last_name || null,
+            balance: 1000, // Default balance
+            role: "player", // Default role
+            status: "active", // Default status
+          })
+          .select("id, first_name, last_name, avatar_url, balance, role, status")
+          .single();
+
+        if (createError) {
+          console.error("Error creating default profile:", createError);
+          toast.error("Failed to create default user profile.");
+          setUser(null);
+        } else if (newProfile) {
+          toast.success("Default profile created for your account.");
+          setUser({
+            id: newProfile.id,
+            email: authUser.email || "N/A",
+            role: newProfile.role,
+            balance: newProfile.balance,
+            status: newProfile.status,
+            first_name: newProfile.first_name,
+            last_name: newProfile.last_name,
+            avatar_url: newProfile.avatar_url,
+          });
+        }
       }
     } else {
       setUser(null);
