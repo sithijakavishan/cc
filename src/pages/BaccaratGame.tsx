@@ -45,7 +45,7 @@ const BaccaratGame = () => {
   const bankerValue = calculateBaccaratHandValue(bankerHand);
 
   return (
-    <div className="flex min-h-[calc(100vh-64px)]">
+    <div className="flex flex-grow"> {/* Changed from min-h-[calc(100vh-64px)] to flex-grow */}
       <GameControlsSidebar
         betAmount={betAmount}
         setBetAmount={setBetAmount}
