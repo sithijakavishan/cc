@@ -161,7 +161,7 @@ const BaccaratGame = () => {
     const playerFinalValue = calculateBaccaratHandValue(pHand);
     const bankerFinalValue = calculateBaccaratHandValue(bHand);
 
-    let totalWinnings = 0;
+    let balanceChange = 0; // Initialize balance change to 0
     let messageText = "";
     let winningBetType: "player" | "banker" | "tie" | null = null;
 
@@ -176,41 +176,46 @@ const BaccaratGame = () => {
       messageText = "Banker Wins!";
     }
 
-    // Calculate total winnings based on the winningBetType and player's lastBets
-    if (lastBets.player > 0) {
-      if (winningBetType === "player") totalWinnings += lastBets.player * 2; // Player bet wins 1:1
-      else if (winningBetType === "tie") totalWinnings += lastBets.player; // Player bet pushes (returns original bet)
-    }
-    if (lastBets.banker > 0) {
-      if (winningBetType === "banker") totalWinnings += lastBets.banker * 1.95; // Banker bet wins 1:1 minus 5% commission
-      else if (winningBetType === "tie") totalWinnings += lastBets.banker; // Banker bet pushes (returns original bet)
-    }
-    if (lastBets.tie > 0) {
-      if (winningBetType === "tie") totalWinnings += lastBets.tie * 9; // Tie bet wins 8:1
+    // First, deduct all initial bets from balanceChange
+    balanceChange -= lastBets.player;
+    balanceChange -= lastBets.banker;
+    balanceChange -= lastBets.tie;
+
+    // Then, add back winnings/pushes based on the winningBetType
+    if (winningBetType === "player") {
+      if (lastBets.player > 0) balanceChange += lastBets.player * 2; // Player bet wins 1:1 (original bet + 1x profit)
+      // Banker and Tie bets are lost, already deducted
+    } else if (winningBetType === "banker") {
+      if (lastBets.banker > 0) balanceChange += lastBets.banker * 1.95; // Banker bet wins 1:1 (original bet + 0.95x profit)
+      // Player and Tie bets are lost, already deducted
+    } else { // winningBetType === "tie"
+      if (lastBets.player > 0) balanceChange += lastBets.player * 1; // Player bet pushes (original bet returned)
+      if (lastBets.banker > 0) balanceChange += lastBets.banker * 1; // Banker bet pushes (original bet returned)
+      if (lastBets.tie > 0) balanceChange += lastBets.tie * 9;    // Tie bet wins 8:1 (original bet + 8x profit)
     }
 
-    const netPayout = totalWinnings - lastGameBetAmount;
-    updateBalance(netPayout);
+    updateBalance(balanceChange);
 
     setMessage(messageText);
     setGameState("gameOver");
 
     let outcome: "win" | "lose" | "push";
-    if (netPayout > 0) outcome = "win";
-    else if (netPayout < 0) outcome = "lose";
+    if (balanceChange > 0) outcome = "win";
+    else if (balanceChange < 0) outcome = "lose";
     else outcome = "push";
 
-    addGameResult(outcome, netPayout, currentBetOn || "player", lastGameBetAmount);
+    // Use the actual winningBetType for the game result history
+    addGameResult(outcome, balanceChange, winningBetType || "player", lastGameBetAmount);
 
     setLastGameOutcome(outcome);
-    setLastGamePayout(netPayout);
-    setLastGameBetAmount(lastGameBetAmount);
+    setLastGamePayout(balanceChange); // Payout is the net change
+    setLastGameBetAmount(lastGameBetAmount); // This is the total initial bet
     setLastGameMessage(messageText);
 
     setTimeout(() => {
       setShowOutcomeDisplay(true);
     }, 1500);
-  }, [lastBets, lastGameBetAmount, currentBetOn, updateBalance, setGameState, addGameResult]);
+  }, [lastBets, lastGameBetAmount, updateBalance, setGameState, addGameResult]);
 
   const resolveGame = useCallback(async (pHand: GameCard[], bHand: GameCard[], currentDeck: GameCard[]) => {
     let tempPlayerHand = [...pHand];
