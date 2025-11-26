@@ -40,7 +40,7 @@ interface ProfileWithAuthEmail {
   balance: number;
   role: "player" | "admin";
   status: "active" | "banned";
-  email: { email: string } | null; // This is the key part for the joined email
+  email: { email: string }[] | null; // Changed to array of objects
 }
 
 interface AuthContextType {
@@ -81,7 +81,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       } else if (profileData) {
         setUser({
           id: profileData.id,
-          email: profileData.email?.email || authUser.email || "N/A", // Access .email property
+          email: profileData.email?.[0]?.email || authUser.email || "N/A", // Access .email property from array
           role: profileData.role,
           balance: profileData.balance,
           status: profileData.status,

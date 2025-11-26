@@ -24,7 +24,7 @@ interface RawProfileData {
   balance: number;
   role: "player" | "admin";
   status: "active" | "banned";
-  email: { email: string } | null; // This is the joined email structure
+  email: { email: string }[] | null; // Changed to array of objects
 }
 
 const AdminUsers = () => {
@@ -48,7 +48,7 @@ const AdminUsers = () => {
     } else if (data) {
       const usersWithEmail: UserProfile[] = data.map(profile => ({
         id: profile.id,
-        email: profile.email?.email || "N/A", // Access .email property
+        email: profile.email?.[0]?.email || "N/A", // Access .email property from array
         role: profile.role,
         balance: profile.balance,
         status: profile.status,
