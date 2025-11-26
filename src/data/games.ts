@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, Settings, Gem, WalletCards, Bomb, Play, Diamond } from "lucide-react";
+import { LayoutDashboard, Users, Settings, Gem, WalletCards, Bomb, Play, Diamond, Rocket } from "lucide-react"; // Import Rocket icon
 
 export const sidebarNavItems = [
   {
@@ -39,6 +39,11 @@ export const sidebarNavItems = [
         name: "Plinko",
         href: "/plinko",
         icon: Play,
+      },
+      {
+        name: "Crash", // Add Crash to sidebar
+        href: "/crash",
+        icon: Rocket,
       },
       // Add more casino games here
     ],

@@ -18,6 +18,7 @@ import MinesGame from "./pages/MinesGame";
 import BaccaratGame from "./pages/BaccaratGame";
 import PlinkoGame from "./pages/PlinkoGame";
 import GamesPage from "./pages/GamesPage"; 
+import CrashGame from "./pages/CrashGame"; // Import CrashGame
 import React from "react";
 
 // Removed: import GameLayout from "./components/GameLayout"; // No longer needed
@@ -43,7 +44,8 @@ const App = () => {
                   <Route path="blackjack" element={<BlackjackGame />} />
                   <Route path="mines" element={<MinesGame />} />
                   <Route path="plinko" element={<PlinkoGame />} />
-                  <Route path="baccarat" element={<BaccaratGame />} /> {/* Moved Baccarat here */}
+                  <Route path="baccarat" element={<BaccaratGame />} />
+                  <Route path="crash" element={<CrashGame />} /> {/* Add CrashGame route */}
                   {/* Add other player games here */}
                 </Route>
                 {/* Admin Protected Routes */}
