@@ -80,12 +80,16 @@ const CrashGame = () => {
   const calculateCrashPoint = useCallback(() => {
     const houseEdgeDecimal = globalSettings.globalHouseEdge / 100;
     
-    // Generate a random number adjusted for the house edge
-    // This ensures the expected value of the game aligns with the RTP (1 - houseEdge)
-    const randomAdjusted = Math.random() * (1 - houseEdgeDecimal);
-    
-    // Calculate the crash point using the adjusted random number
-    let crash = 1 / (1 - randomAdjusted);
+    let u = Math.random(); // Random number between 0 (inclusive) and 1 (exclusive)
+
+    // Calculate the crash point using the formula that incorporates house edge
+    // This formula ensures the expected value of the game is (1 - houseEdgeDecimal)
+    let crash = (1 - houseEdgeDecimal) / (1 - u);
+
+    console.log("--- Crash Point Calculation Debug ---");
+    console.log("Random (u):", u);
+    console.log("House Edge Decimal:", houseEdgeDecimal);
+    console.log("Raw Crash (before min/max):", crash);
 
     // Ensure minimum crash point is 1.01x
     crash = Math.max(1.01, crash);
@@ -94,7 +98,11 @@ const CrashGame = () => {
     crash = Math.min(crash, MAX_CRASH_MULTIPLIER);
 
     // Round to 2 decimal places for display and consistency
-    return parseFloat(crash.toFixed(2));
+    const finalCrashPoint = parseFloat(crash.toFixed(2));
+    console.log("Final Crash Point:", finalCrashPoint);
+    console.log("-----------------------------------");
+
+    return finalCrashPoint;
   }, [globalSettings.globalHouseEdge]);
 
   const endGame = useCallback((outcome: "cashed_out" | "crashed", finalMultiplier: number | null, bet: number, crashAt: number, message: string) => {
@@ -136,7 +144,7 @@ const CrashGame = () => {
     setLastGameBetAmount(bet);
     setLastGameMessage(message);
     setShowOutcomeDisplay(true);
-  }, [updateBalance]); // Removed globalSettings.globalHouseEdge from dependencies as it's used in calculateCrashPoint
+  }, [updateBalance]);
 
   const updateMultiplier = useCallback((timestamp: DOMHighResTimeStamp) => {
     if (!startTime.current) {
