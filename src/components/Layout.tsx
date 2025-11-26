@@ -1,33 +1,74 @@
 "use client";
 
 import React from "react";
-import { Outlet, useLocation } from "react-router-dom";
-import MainSidebar from "./MainSidebar"; // Import the new MainSidebar
+import { Outlet, useLocation, Link } from "react-router-dom";
+import MainSidebar from "./MainSidebar";
+import BetSlip from "./BetSlip"; // Import the new BetSlip component
 import { MadeWithDyad } from "./made-with-dyad";
-import { cn } from "@/lib/utils"; // Import cn for conditional classNames
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/context/AuthContext";
+import { Search } from "lucide-react";
 
 const Layout = () => {
   const location = useLocation();
+  const { user, logout } = useAuth();
   const isAdminRoute = location.pathname.startsWith("/admin");
 
-  return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
-      {/* No Navbar here */}
-      <div className="flex flex-grow"> {/* Flex container for sidebar and main content */}
-        {!isAdminRoute && <MainSidebar />} {/* Render MainSidebar only if not on an admin route */}
-        <main className={cn(
-          "flex-grow p-4",
-          !isAdminRoute && "ml-0 lg:ml-0" // Adjust margin if MainSidebar is present
-        )}>
+  if (isAdminRoute) {
+    return (
+      <div className="flex min-h-screen bg-background text-foreground">
+        <MainSidebar /> {/* AdminSidebar is rendered by AdminLayout */}
+        <main className="flex-grow p-6">
           <Outlet />
         </main>
       </div>
-      <footer className="bg-primary text-primary-foreground p-4 text-center text-sm">
-        <p className="mb-2">
-          This is a simulation for entertainment and testing. No real value. Not a gambling site.
-        </p>
-        <MadeWithDyad />
-      </footer>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex bg-background text-foreground">
+      <MainSidebar /> {/* Left fixed sidebar */}
+
+      <div className="flex flex-col flex-grow"> {/* Main content area wrapper */}
+        {/* Top bar for search, sign in/register */}
+        <header className="flex items-center justify-between p-4 bg-card border-b border-border">
+          <div className="relative flex-grow max-w-md mr-4">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search your game"
+              className="w-full pl-9 bg-input border-border text-foreground placeholder:text-muted-foreground focus:border-primary"
+            />
+          </div>
+          <div className="flex items-center space-x-2">
+            {!user ? (
+              <>
+                <Link to="/login">
+                  <Button variant="outline" className="bg-transparent border-border text-foreground hover:bg-secondary">Sign In</Button>
+                </Link>
+                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">Register</Button>
+              </>
+            ) : (
+              // User is logged in, display user info or a simplified menu here if needed
+              // For now, the user dropdown is in MainSidebar, so we'll keep this area minimal
+              <span className="text-muted-foreground text-sm">Welcome, {user.email.split('@')[0]}!</span>
+            )}
+          </div>
+        </header>
+
+        <main className="flex-grow p-6 overflow-y-auto bg-background">
+          <Outlet /> {/* This will render Index.tsx or other main content */}
+        </main>
+
+        <footer className="bg-card text-muted-foreground p-4 text-center text-sm border-t border-border">
+          <p className="mb-2">
+            This is a simulation for entertainment and testing. No real value. Not a gambling site.
+          </p>
+          <MadeWithDyad />
+        </footer>
+      </div>
+
+      <BetSlip /> {/* Right fixed sidebar */}
     </div>
   );
 };
