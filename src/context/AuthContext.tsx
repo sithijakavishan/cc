@@ -49,7 +49,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true); // Set to true initially
   const [gameSettings, setGameSettings] = useState<GameSetting[]>([]);
 
   const fetchUserProfile = useCallback(async () => {
@@ -96,26 +96,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      async (event, currentSession) => {
-        setSession(currentSession);
-        setLoading(true);
-        await fetchUserProfile();
-        await fetchGameSettings();
-        setLoading(false);
-      }
-    );
-
-    // Initial load
+    // Initial load function
     const loadInitialData = async () => {
-      setLoading(true);
+      // loading is already true from initial state
       const { data: { session: initialSession } } = await supabase.auth.getSession();
       setSession(initialSession);
       await fetchUserProfile();
       await fetchGameSettings();
-      setLoading(false);
+      setLoading(false); // End loading after initial check
     };
     loadInitialData();
+
+    // Listener for subsequent auth state changes
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      async (event, currentSession) => {
+        // Only update session and refetch profile/settings.
+        // The main 'loading' state is for the initial app load.
+        // Individual actions (login/logout) will manage their own loading states or rely on the global 'loading' being false.
+        setSession(currentSession);
+        await fetchUserProfile();
+        await fetchGameSettings();
+      }
+    );
 
     return () => {
       authListener.subscription.unsubscribe();
@@ -123,27 +125,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [fetchUserProfile, fetchGameSettings]);
 
   const login = useCallback(async (email: string, password: string) => {
-    setLoading(true);
+    // This loading state is specific to the login action
+    const loginToastId = toast.loading("Logging in...");
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
-      toast.error(`Login failed: ${error.message}`);
+      toast.error(`Login failed: ${error.message}`, { id: loginToastId });
     } else {
-      toast.success("Logged in successfully!");
+      toast.success("Logged in successfully!", { id: loginToastId });
     }
-    setLoading(false);
   }, []);
 
   const logout = useCallback(async () => {
-    setLoading(true);
+    const logoutToastId = toast.loading("Logging out...");
     const { error } = await supabase.auth.signOut();
     if (error) {
-      toast.error(`Logout failed: ${error.message}`);
+      toast.error(`Logout failed: ${error.message}`, { id: logoutToastId });
     } else {
-      toast.info("You have been logged out.");
+      toast.info("You have been logged out.", { id: logoutToastId });
       setUser(null);
       setSession(null);
     }
-    setLoading(false);
   }, []);
 
   const updateBalance = useCallback(async (amount: number): Promise<boolean> => {
