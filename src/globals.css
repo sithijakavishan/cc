@@ -181,3 +181,31 @@
   );
   border-color: hsl(var(--card-back-blue-dark));
 }
+
+/* Crash Game Animations */
+@keyframes bounce-up {
+  0%, 100% { transform: translate3d(-50%, calc(-50% - var(--rocket-offset-y)), 0) rotate(-45deg); }
+  50% { transform: translate3d(-50%, calc(-50% - var(--rocket-offset-y) - 5px), 0) rotate(-45deg); } /* Slight bounce up */
+}
+
+@keyframes shake {
+  0%, 100% { transform: translate3d(-50%, calc(-50% - var(--rocket-offset-y)), 0) rotate(-45deg); }
+  10%, 30%, 50%, 70%, 90% { transform: translate3d(calc(-50% + 2px), calc(-50% - var(--rocket-offset-y) + 2px), 0) rotate(-48deg); }
+  20%, 40%, 60%, 80% { transform: translate3d(calc(-50% - 2px), calc(-50% - var(--rocket-offset-y) - 2px), 0) rotate(-42deg); }
+}
+
+/* Smoke Trail Animations */
+@keyframes smoke-puff {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.8) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5) translateY(20px); /* Move down and expand */
+  }
+}
+
+.animate-smoke-puff {
+  animation: smoke-puff 1s ease-out forwards;
+}
