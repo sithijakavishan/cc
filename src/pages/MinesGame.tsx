@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,7 +27,7 @@ interface GameResult {
   mines: number;
   cellsClicked: number;
   outcome: "cashed_out" | "hit_mine";
-  winnings: number;
+  winnings: number; // This now represents net profit/loss
   timestamp: string;
 }
 
@@ -163,7 +163,7 @@ const MinesGame = () => {
       revealAllCells(); // Reveal all cells
       const messageText = `BOOM! You hit a mine and lost ${betAmount.toLocaleString()} $FUN.`;
       toast.error(messageText);
-      addGameResult("hit_mine", 0);
+      addGameResult("hit_mine", -betAmount); // Pass -betAmount for a loss
       setLastGameOutcome("lose");
       setLastGamePayout(-betAmount);
       setLastGameBetAmount(betAmount);
@@ -183,15 +183,15 @@ const MinesGame = () => {
         // All safe cells revealed, auto cash out
         const finalMultiplier = calculatePotentialMultiplier(revealedSafeCells, GRID_SIZE, numberOfMines[0]);
         const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
-        const winnings = betAmount * finalMultiplier * houseEdgeFactor;
-        updateBalance(winnings);
+        const totalWinnings = betAmount * finalMultiplier * houseEdgeFactor;
+        updateBalance(totalWinnings);
         setGameState("gameOver");
         revealAllCells(); // Reveal all cells
-        const messageText = `All safe cells revealed! Auto-cashed out ${winnings.toLocaleString()} $FUN.`;
+        const messageText = `All safe cells revealed! Auto-cashed out ${totalWinnings.toLocaleString()} $FUN.`;
         toast.success(messageText);
-        addGameResult("cashed_out", winnings);
+        addGameResult("cashed_out", totalWinnings - betAmount); // Pass net profit
         setLastGameOutcome("cashed_out");
-        setLastGamePayout(winnings - betAmount);
+        setLastGamePayout(totalWinnings - betAmount);
         setLastGameBetAmount(betAmount);
         setLastGameMessage(messageText);
         // Removed: play("cashOut"); // Play sound for cash out
@@ -207,15 +207,15 @@ const MinesGame = () => {
     }
     const finalMultiplier = calculatePotentialMultiplier(cellsClickedCount, GRID_SIZE, numberOfMines[0]);
     const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
-    const winnings = betAmount * finalMultiplier * houseEdgeFactor;
-    updateBalance(winnings);
+    const totalWinnings = betAmount * finalMultiplier * houseEdgeFactor;
+    updateBalance(totalWinnings);
     setGameState("gameOver");
     revealAllCells(); // Reveal all cells
-    const messageText = `Cashed out! You won ${winnings.toLocaleString()} $FUN.`;
+    const messageText = `Cashed out! You won ${totalWinnings.toLocaleString()} $FUN.`;
     toast.success(messageText);
-    addGameResult("cashed_out", winnings);
+    addGameResult("cashed_out", totalWinnings - betAmount); // Pass net profit
     setLastGameOutcome("cashed_out");
-    setLastGamePayout(winnings - betAmount);
+    setLastGamePayout(totalWinnings - betAmount);
     setLastGameBetAmount(betAmount);
     setLastGameMessage(messageText);
     // Removed: play("cashOut"); // Play sound for cash out
@@ -251,7 +251,7 @@ const MinesGame = () => {
       mines: numberOfMines[0],
       cellsClicked: cellsClickedCount,
       outcome,
-      winnings,
+      winnings, // This is now the net profit/loss
       timestamp: new Date().toLocaleTimeString(),
     };
     setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
