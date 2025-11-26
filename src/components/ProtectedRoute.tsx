@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Navigate, Outlet } from "react-router-dom";
-import { useSupabaseAuth } from "@/context/SupabaseAuthProvider"; // Use SupabaseAuth
+import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 
 interface ProtectedRouteProps {
@@ -10,18 +10,14 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
-  const { supabaseUser, profile, loading } = useSupabaseAuth();
+  const { user } = useAuth();
 
-  if (loading) {
-    return <div className="flex items-center justify-center min-h-screen text-xl">Loading user data...</div>;
-  }
-
-  if (!supabaseUser || !profile) {
+  if (!user) {
     toast.error("You need to log in to access this page.");
     return <Navigate to="/login" replace />;
   }
 
-  if (allowedRoles && !allowedRoles.includes(profile.role)) {
+  if (allowedRoles && !allowedRoles.includes(user.role)) {
     toast.error("You do not have permission to access this page.");
     return <Navigate to="/" replace />;
   }

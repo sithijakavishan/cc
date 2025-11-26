@@ -1,74 +1,64 @@
 "use client";
 
-import React from "react"; // Removed useEffect as it's no longer needed
-import { useNavigate } from "react-router-dom"; // useNavigate is still needed for the component, but not directly used in this file after removing useEffect
-import { Auth } from "@supabase/auth-ui-react";
-import { ThemeSupa } from "@supabase/auth-ui-shared";
-import { supabase } from "@/integrations/supabase/client";
-import { useSupabaseAuth } from "@/context/SupabaseAuthProvider";
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const Login = () => {
-  const { supabaseUser, loading } = useSupabaseAuth();
-  const navigate = useNavigate(); // Keep navigate, though not directly used here anymore
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const { login } = useAuth();
+  const navigate = useNavigate();
 
-  // The useEffect for redirecting is removed.
-  // The SupabaseAuthProvider now handles all authentication-based redirects.
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[calc(100vh-64px)]">
-        <p className="text-xl text-muted-foreground">Loading authentication...</p>
-      </div>
-    );
-  }
-
-  // If supabaseUser is already present and not loading, it means the SupabaseAuthProvider
-  // has already redirected the user away from /login, so this component won't be rendered.
-  // This check is technically redundant here but harmless.
-  if (supabaseUser) {
-    return null; 
-  }
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    login(email, password);
+    navigate("/"); // Redirect to home after simulated login
+  };
 
   return (
-    <div className="flex items-center justify-center min-h-[calc(100vh-64px)]">
+    <div className="flex items-center justify-center min-h-[calc(100vh-64px)]"> {/* Adjusted height: removed 72px for navbar */}
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-2xl">Login / Sign Up</CardTitle>
+          <CardTitle className="text-2xl">Login</CardTitle>
           <CardDescription>
-            Access the FUN Casino with your Supabase account.
+            Enter your credentials to access the FUN Casino.
+            <br />
+            <span className="font-semibold">Try:</span> admin@example.com / password <br />
+            <span className="font-semibold">Or:</span> player@example.com / password
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Auth
-            supabaseClient={supabase}
-            providers={[]} // No third-party providers for now
-            appearance={{
-              theme: ThemeSupa,
-              variables: {
-                default: {
-                  colors: {
-                    brand: 'hsl(var(--primary))',
-                    brandAccent: 'hsl(var(--primary-foreground))',
-                    inputBackground: 'hsl(var(--input))',
-                    inputBorder: 'hsl(var(--border))',
-                    inputBorderHover: 'hsl(var(--ring))',
-                    inputBorderFocus: 'hsl(var(--ring))',
-                    inputText: 'hsl(var(--foreground))',
-                    defaultButtonBackground: 'hsl(var(--secondary))',
-                    defaultButtonBackgroundHover: 'hsl(var(--secondary-foreground))',
-                    defaultButtonBorder: 'hsl(var(--border))',
-                    defaultButtonText: 'hsl(var(--secondary-foreground))',
-                    dividerBackground: 'hsl(var(--border))',
-                    anchorText: 'hsl(var(--primary))',
-                    anchorTextHover: 'hsl(var(--primary-foreground))',
-                  },
-                },
-              },
-            }}
-            theme="dark" // Use dark theme to match app
-            redirectTo={window.location.origin + "/"} // Redirect to home after auth
-          />
+          <form onSubmit={handleSubmit} className="grid gap-4">
+            <div className="grid gap-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="m@example.com"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+            <Button type="submit" className="w-full">
+              Login
+            </Button>
+          </form>
         </CardContent>
       </Card>
     </div>
