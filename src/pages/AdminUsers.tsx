@@ -15,6 +15,18 @@ interface UserProfile {
   status: "active" | "banned";
 }
 
+// New interface for the raw data returned from Supabase with joined email
+interface RawProfileData {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  avatar_url: string | null;
+  balance: number;
+  role: "player" | "admin";
+  status: "active" | "banned";
+  email: { email: string } | null; // This is the joined email structure
+}
+
 const AdminUsers = () => {
   const { user: currentUser, loading } = useAuth(); // Get current user from AuthContext
   const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
@@ -26,18 +38,24 @@ const AdminUsers = () => {
     setFetchingUsers(true);
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, first_name, last_name, avatar_url, balance, role, status, email:auth_users(email)");
+      .select("id, first_name, last_name, avatar_url, balance, role, status, email:auth_users(email)")
+      .returns<RawProfileData[]>(); // Explicitly type the returned data
 
     if (error) {
       console.error("Error fetching users:", error);
       toast.error("Failed to load users.");
       setUsers([]);
     } else if (data) {
-      const usersWithEmail = data.map(profile => ({
-        ...profile,
-        email: (profile.email as { email: string } | null)?.email || "N/A" // Explicitly type profile.email
+      const usersWithEmail: UserProfile[] = data.map(profile => ({
+        id: profile.id,
+        email: profile.email?.email || "N/A", // Access .email property
+        role: profile.role,
+        balance: profile.balance,
+        status: profile.status,
+        // first_name, last_name, avatar_url are not part of UserProfile in this file,
+        // but are fetched. If needed, UserProfile should be updated.
       }));
-      setUsers(usersWithEmail as UserProfile[]);
+      setUsers(usersWithEmail);
     }
     setFetchingUsers(false);
   }, []);

@@ -31,6 +31,18 @@ interface GameSetting {
   max_bet: number;
 }
 
+// New interface to correctly type the joined email from auth.users
+interface ProfileWithAuthEmail {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  avatar_url: string | null;
+  balance: number;
+  role: "player" | "admin";
+  status: "active" | "banned";
+  email: { email: string } | null; // This is the key part for the joined email
+}
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
@@ -60,18 +72,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         .from("profiles")
         .select("id, first_name, last_name, avatar_url, balance, role, status, email:auth_users(email)")
         .eq("id", authUser.id)
-        .single();
+        .single<ProfileWithAuthEmail>(); // Explicitly type the returned data
 
       if (error && error.code !== 'PGRST116') { // PGRST116 means 'no rows found'
         console.error("Error fetching profile:", error);
         toast.error("Failed to load user profile.");
         setUser(null);
       } else if (profileData) {
-        // Explicitly type profileData.email to help TypeScript
-        const emailData = profileData.email as { email: string } | null;
         setUser({
           id: profileData.id,
-          email: emailData?.email || authUser.email || "N/A", // Prioritize joined email, fallback to authUser.email
+          email: profileData.email?.email || authUser.email || "N/A", // Access .email property
           role: profileData.role,
           balance: profileData.balance,
           status: profileData.status,

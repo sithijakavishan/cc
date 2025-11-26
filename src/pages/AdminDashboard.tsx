@@ -15,6 +15,15 @@ interface UserProfile {
   status: "active" | "banned";
 }
 
+// New interface for the raw data returned from Supabase with joined email
+interface RawProfileData {
+  id: string;
+  role: "player" | "admin";
+  balance: number;
+  status: "active" | "banned";
+  email: { email: string } | null; // This is the joined email structure
+}
+
 const AdminDashboard = () => {
   const { user: currentUser, loading } = useAuth();
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
@@ -24,18 +33,22 @@ const AdminDashboard = () => {
     setFetchingUsers(true);
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, email:auth_users(email), role, balance, status");
+      .select("id, email:auth_users(email), role, balance, status")
+      .returns<RawProfileData[]>(); // Explicitly type the returned data
 
     if (error) {
       console.error("Error fetching all users:", error);
       toast.error("Failed to load all user data for dashboard.");
       setAllUsers([]);
     } else if (data) {
-      const usersWithEmail = data.map(profile => ({
-        ...profile,
-        email: (profile.email as { email: string } | null)?.email || "N/A" // Explicitly type profile.email
+      const usersWithEmail: UserProfile[] = data.map(profile => ({
+        id: profile.id,
+        email: profile.email?.email || "N/A", // Access .email property
+        role: profile.role,
+        balance: profile.balance,
+        status: profile.status,
       }));
-      setAllUsers(usersWithEmail as UserProfile[]);
+      setAllUsers(usersWithEmail);
     }
     setFetchingUsers(false);
   };
