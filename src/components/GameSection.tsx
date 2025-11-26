@@ -10,9 +10,10 @@ interface GameSectionProps {
   games: Array<{
     id: string;
     name: string;
+    image: string;
     players: string;
     path: string;
-    gradient: string; // Made gradient required
+    gradient?: string;
   }>;
   link?: string; // Optional link to view all games in this section
 }

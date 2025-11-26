@@ -8,233 +8,242 @@ import React, {
   useCallback,
   useEffect,
 } from "react";
-import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
-import { Session } from "@supabase/supabase-js";
+import { toast } from "sonner"; // Using sonner for toasts
 
 interface User {
   id: string;
   email: string;
   role: "player" | "admin";
   balance: number;
-  status: "active" | "banned";
-  first_name?: string;
-  last_name?: string;
-  avatar_url?: string;
+  status: "active" | "banned"; // Added user status
 }
 
-interface GameSetting {
-  id: string;
-  name: string;
-  house_edge: number;
-  min_bet: number;
-  max_bet: number;
-}
-
-// Updated interface to reflect the direct selection from 'profiles' table
-interface Profile {
-  id: string;
-  first_name: string | null;
-  last_name: string | null;
-  avatar_url: string | null;
-  balance: number;
-  role: "player" | "admin";
-  status: "active" | "banned";
+interface GlobalGameSettings {
+  globalHouseEdge: number; // Percentage, e.g., 2 for 2%
+  // Add other global settings here as needed, e.g., rngOverride, payoutMultipliers
 }
 
 interface AuthContextType {
   user: User | null;
-  session: Session | null;
-  loading: boolean;
-  gameSettings: GameSetting[];
-  login: (email: string, password: string) => Promise<void>;
-  logout: () => Promise<void>;
-  updateBalance: (amount: number) => Promise<boolean>;
-  fetchUserProfile: () => Promise<void>;
-  fetchGameSettings: () => Promise<void>;
-  // Admin functions will be moved to specific admin components or edge functions
+  users: User[]; // Added to manage all users
+  globalSettings: GlobalGameSettings; // New: Global game settings
+  login: (email: string, password: string) => void;
+  logout: () => void;
+  updateBalance: (amount: number) => void; // For the currently logged-in user
+  getUsers: () => User[];
+  addUser: (email: string, role: "player" | "admin", initialBalance: number, status: "active" | "banned") => boolean;
+  updateUser: (id: string, email: string, role: "player" | "admin", balance: number, status: "active" | "banned") => boolean;
+  deleteUser: (id: string) => boolean;
+  adjustUserBalance: (id: string, amount: number, reason: string) => boolean;
+  updateUserStatus: (id: string, status: "active" | "banned") => boolean; // New function to update status
+  updateGlobalHouseEdge: (edge: number) => void; // New: Function to update global house edge
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const LOCAL_STORAGE_USERS_KEY = "fun_casino_users";
+const LOCAL_STORAGE_CURRENT_USER_KEY = "fun_casino_current_user";
+const LOCAL_STORAGE_GLOBAL_SETTINGS_KEY = "fun_casino_global_settings"; // New: Key for global settings
+
+const generateUniqueId = () => Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true); // Set to true initially
-  const [gameSettings, setGameSettings] = useState<GameSetting[]>([]);
-
-  const fetchUserProfile = useCallback(async () => {
-    const { data: { user: authUser } } = await supabase.auth.getUser();
-    if (authUser) {
-      // Attempt to fetch profile without joining auth.users for email
-      const { data: profileData, error } = await supabase
-        .from("profiles")
-        .select("id, first_name, last_name, avatar_url, balance, role, status")
-        .eq("id", authUser.id)
-        .single<Profile>(); // Use the simplified Profile interface
-
-      if (error && error.code !== 'PGRST116') { // PGRST116 means 'no rows found'
-        console.error("Error fetching profile:", error);
-        toast.error("Failed to load user profile.");
-        setUser(null);
-      } else if (profileData) {
-        setUser({
-          id: profileData.id,
-          email: authUser.email || "N/A", // Get email directly from authUser
-          role: profileData.role,
-          balance: profileData.balance,
-          status: profileData.status,
-          first_name: profileData.first_name,
-          last_name: profileData.last_name,
-          avatar_url: profileData.avatar_url,
-        });
-      } else if (!profileData && error?.code === 'PGRST116') { // No profile found, create one
-        console.warn(`Profile not found for user ${authUser.id}. Creating a default profile.`);
-        const { data: newProfile, error: createError } = await supabase
-          .from("profiles")
-          .insert({
-            id: authUser.id,
-            first_name: authUser.user_metadata?.first_name || null,
-            last_name: authUser.user_metadata?.last_name || null,
-            balance: 1000, // Default balance
-            role: "player", // Default role
-            status: "active", // Default status
-          })
-          .select("id, first_name, last_name, avatar_url, balance, role, status")
-          .single();
-
-        if (createError) {
-          console.error("Error creating default profile:", createError);
-          toast.error("Failed to create default user profile.");
-          setUser(null);
-        } else if (newProfile) {
-          toast.success("Default profile created for your account.");
-          setUser({
-            id: newProfile.id,
-            email: authUser.email || "N/A",
-            role: newProfile.role,
-            balance: newProfile.balance,
-            status: newProfile.status,
-            first_name: newProfile.first_name,
-            last_name: newProfile.last_name,
-            avatar_url: newProfile.avatar_url,
-          });
-        }
-      }
-    } else {
-      setUser(null);
+  const [users, setUsers] = useState<User[]>(() => {
+    const storedUsers = localStorage.getItem(LOCAL_STORAGE_USERS_KEY);
+    if (storedUsers) {
+      return JSON.parse(storedUsers);
     }
-  }, []);
+    // Initialize with default admin and player if no users exist
+    return [
+      { id: generateUniqueId(), email: "admin@example.com", role: "admin", balance: 100000, status: "active" },
+      { id: generateUniqueId(), email: "player@example.com", role: "player", balance: 1000, status: "active" },
+    ];
+  });
 
-  const fetchGameSettings = useCallback(async () => {
-    const { data, error } = await supabase
-      .from("games")
-      .select("*");
+  const [user, setUser] = useState<User | null>(() => {
+    const storedCurrentUser = localStorage.getItem(LOCAL_STORAGE_CURRENT_USER_KEY);
+    return storedCurrentUser ? JSON.parse(storedCurrentUser) : null;
+  });
 
-    if (error) {
-      console.error("Error fetching game settings:", error);
-      toast.error("Failed to load game settings.");
-    } else if (data) {
-      setGameSettings(data);
+  const [globalSettings, setGlobalSettings] = useState<GlobalGameSettings>(() => {
+    const storedSettings = localStorage.getItem(LOCAL_STORAGE_GLOBAL_SETTINGS_KEY);
+    if (storedSettings) {
+      return JSON.parse(storedSettings);
     }
-  }, []);
+    return { globalHouseEdge: 2 }; // Default global house edge 2%
+  });
 
+  // Persist users to localStorage whenever the users state changes
   useEffect(() => {
-    // Initial load function
-    const loadInitialData = async () => {
-      // loading is already true from initial state
-      const { data: { session: initialSession } } = await supabase.auth.getSession();
-      setSession(initialSession);
-      await fetchUserProfile();
-      await fetchGameSettings();
-      setLoading(false); // End loading after initial check
-    };
-    loadInitialData();
+    localStorage.setItem(LOCAL_STORAGE_USERS_KEY, JSON.stringify(users));
+  }, [users]);
 
-    // Listener for subsequent auth state changes
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      async (event, currentSession) => {
-        // Only update session and refetch profile/settings.
-        // The main 'loading' state is for the initial app load.
-        // Individual actions (login/logout) will manage their own loading states or rely on the global 'loading' being false.
-        setSession(currentSession);
-        await fetchUserProfile();
-        await fetchGameSettings();
-      }
-    );
-
-    return () => {
-      authListener.subscription.unsubscribe();
-    };
-  }, [fetchUserProfile, fetchGameSettings]);
-
-  const login = useCallback(async (email: string, password: string) => {
-    // This loading state is specific to the login action
-    const loginToastId = toast.loading("Logging in...");
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      toast.error(`Login failed: ${error.message}`, { id: loginToastId });
+  // Persist current user to localStorage whenever the user state changes
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem(LOCAL_STORAGE_CURRENT_USER_KEY, JSON.stringify(user));
     } else {
-      toast.success("Logged in successfully!", { id: loginToastId });
+      localStorage.removeItem(LOCAL_STORAGE_CURRENT_USER_KEY);
     }
-  }, []);
-
-  const logout = useCallback(async () => {
-    const logoutToastId = toast.loading("Logging out...");
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      toast.error(`Logout failed: ${error.message}`, { id: logoutToastId });
-    } else {
-      toast.info("You have been logged out.", { id: logoutToastId });
-      setUser(null);
-      setSession(null);
-    }
-  }, []);
-
-  const updateBalance = useCallback(async (amount: number): Promise<boolean> => {
-    if (!user) {
-      toast.error("You must be logged in to update balance.");
-      return false;
-    }
-
-    const newBalance = user.balance + amount;
-    if (newBalance < 0) {
-      toast.error("Insufficient funds.");
-      return false;
-    }
-
-    const { data, error } = await supabase
-      .from("profiles")
-      .update({ balance: newBalance })
-      .eq("id", user.id)
-      .select("balance")
-      .single();
-
-    if (error) {
-      console.error("Error updating balance:", error);
-      toast.error("Failed to update balance.");
-      return false;
-    }
-
-    if (data) {
-      setUser((prevUser) => prevUser ? { ...prevUser, balance: data.balance } : null);
-      return true;
-    }
-    return false;
   }, [user]);
+
+  // Persist global settings to localStorage whenever the globalSettings state changes
+  useEffect(() => {
+    localStorage.setItem(LOCAL_STORAGE_GLOBAL_SETTINGS_KEY, JSON.stringify(globalSettings));
+  }, [globalSettings]);
+
+  const login = useCallback((email: string, password: string) => {
+    // In a real app, you'd verify credentials securely.
+    // For simulation, we just check email and a hardcoded password.
+    const foundUser = users.find(u => u.email === email && password === "password"); // Simplified password check
+
+    if (foundUser) {
+      if (foundUser.status === "banned") {
+        toast.error("Your account has been banned.");
+        return false;
+      }
+      setUser(foundUser);
+      toast.success(`Welcome, ${foundUser.email}!`);
+      return true;
+    } else {
+      toast.error("Simulated login failed: Invalid credentials");
+      return false;
+    }
+  }, [users]);
+
+  const logout = useCallback(() => {
+    setUser(null);
+    toast.info("You have been logged out.");
+  }, []);
+
+  const updateBalance = useCallback((amount: number) => {
+    setUser((prevUser) => {
+      if (!prevUser) return null;
+      const newBalance = prevUser.balance + amount;
+      if (newBalance < 0) {
+        toast.error("Insufficient funds.");
+        return prevUser; // Prevent negative balance for current user
+      }
+      // Also update the user in the global users list
+      setUsers(currentUsers =>
+        currentUsers.map(u =>
+          u.id === prevUser.id ? { ...u, balance: newBalance } : u
+        )
+      );
+      return { ...prevUser, balance: newBalance };
+    });
+  }, []);
+
+  const getUsers = useCallback(() => {
+    return users;
+  }, [users]);
+
+  const addUser = useCallback((email: string, role: "player" | "admin", initialBalance: number, status: "active" | "banned") => {
+    if (users.some(u => u.email === email)) {
+      toast.error("User with this email already exists.");
+      return false;
+    }
+    const newUser: User = {
+      id: generateUniqueId(),
+      email,
+      role,
+      balance: initialBalance,
+      status,
+    };
+    setUsers(prevUsers => [...prevUsers, newUser]);
+    toast.success(`User ${email} created successfully.`);
+    return true;
+  }, [users]);
+
+  const updateUser = useCallback((id: string, email: string, role: "player" | "admin", balance: number, status: "active" | "banned") => {
+    const userExists = users.some(u => u.email === email && u.id !== id);
+    if (userExists) {
+      toast.error("Another user with this email already exists.");
+      return false;
+    }
+
+    setUsers(prevUsers =>
+      prevUsers.map(u =>
+        u.id === id ? { ...u, email, role, balance, status } : u
+      )
+    );
+    // If the updated user is the currently logged-in user, update their state too
+    setUser(prevUser => (prevUser && prevUser.id === id) ? { ...prevUser, email, role, balance, status } : prevUser);
+    toast.success(`User ${email} updated successfully.`);
+    return true;
+  }, [users]);
+
+  const deleteUser = useCallback((id: string) => {
+    if (user && user.id === id) {
+      toast.error("Cannot delete the currently logged-in user.");
+      return false;
+    }
+    setUsers(prevUsers => prevUsers.filter(u => u.id !== id));
+    toast.success("User deleted successfully.");
+    return true;
+  }, [users, user]);
+
+  const adjustUserBalance = useCallback((id: string, amount: number, reason: string) => {
+    setUsers(prevUsers =>
+      prevUsers.map(u => {
+        if (u.id === id) {
+          const newBalance = u.balance + amount;
+          if (newBalance < 0) {
+            toast.error(`Cannot set negative balance for user ${u.email}.`);
+            return u; // Prevent negative balance
+          }
+          // Log the action (simulated)
+          console.log(`Admin action: User ${u.email} balance adjusted by ${amount} for reason: ${reason}. New balance: ${newBalance}`);
+          toast.success(`Balance for ${u.email} adjusted by ${amount}.`);
+          // If the adjusted user is the currently logged-in user, update their state too
+          if (user && user.id === id) {
+            setUser(prevUser => (prevUser ? { ...prevUser, balance: newBalance } : null));
+          }
+          return { ...u, balance: newBalance };
+        }
+        return u;
+      })
+    );
+    return true;
+  }, [user]);
+
+  const updateUserStatus = useCallback((id: string, newStatus: "active" | "banned") => {
+    if (user && user.id === id && newStatus === "banned") {
+      toast.error("Cannot ban the currently logged-in user.");
+      return false;
+    }
+    setUsers(prevUsers =>
+      prevUsers.map(u =>
+        u.id === id ? { ...u, status: newStatus } : u
+      )
+    );
+    // If the updated user is the currently logged-in user, update their state too
+    setUser(prevUser => (prevUser && prevUser.id === id) ? { ...prevUser, status: newStatus } : prevUser);
+    toast.success(`User status for ${users.find(u => u.id === id)?.email} updated to ${newStatus}.`);
+    return true;
+  }, [users, user]);
+
+  const updateGlobalHouseEdge = useCallback((edge: number) => {
+    setGlobalSettings(prevSettings => ({ ...prevSettings, globalHouseEdge: edge }));
+    toast.success(`Global House Edge set to ${edge}%.`);
+  }, []);
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        session,
-        loading,
-        gameSettings,
+        users,
+        globalSettings, // Provide global settings
         login,
         logout,
         updateBalance,
-        fetchUserProfile,
-        fetchGameSettings,
+        getUsers,
+        addUser,
+        updateUser,
+        deleteUser,
+        adjustUserBalance,
+        updateUserStatus,
+        updateGlobalHouseEdge, // Provide update function
       }}
     >
       {children}

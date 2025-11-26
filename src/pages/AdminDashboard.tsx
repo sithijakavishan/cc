@@ -1,77 +1,17 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/context/AuthContext";
-import { Users } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
-
-interface UserProfile {
-  id: string;
-  email: string;
-  role: "player" | "admin";
-  balance: number;
-  status: "active" | "banned";
-}
-
-// New interface for the raw data returned from Supabase with joined email
-interface RawProfileData {
-  id: string;
-  role: "player" | "admin";
-  balance: number;
-  status: "active" | "banned";
-  email: { email: string }[] | null; // Changed to array of objects
-}
+import { Users } from "lucide-react"; // Import Users icon
 
 const AdminDashboard = () => {
-  const { user: currentUser, loading } = useAuth();
-  const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
-  const [fetchingUsers, setFetchingUsers] = useState(true);
+  const { users } = useAuth();
 
-  const fetchAllUsers = async () => {
-    setFetchingUsers(true);
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("id, email:auth_users(email), role, balance, status")
-      .returns<RawProfileData[]>(); // Explicitly type the returned data
-
-    if (error) {
-      console.error("Error fetching all users:", error);
-      toast.error("Failed to load all user data for dashboard.");
-      setAllUsers([]);
-    } else if (data) {
-      const usersWithEmail: UserProfile[] = data.map(profile => ({
-        id: profile.id,
-        email: profile.email?.[0]?.email || "N/A", // Access .email property from array
-        role: profile.role,
-        balance: profile.balance,
-        status: profile.status,
-      }));
-      setAllUsers(usersWithEmail);
-    }
-    setFetchingUsers(false);
-  };
-
-  useEffect(() => {
-    if (!loading && currentUser && currentUser.role === "admin") {
-      fetchAllUsers();
-    }
-  }, [loading, currentUser]);
-
-  const totalUsers = allUsers.length;
-  const totalBalance = allUsers.reduce((sum, user) => sum + user.balance, 0);
-  const adminUsers = allUsers.filter(user => user.role === "admin").length;
-  const playerUsers = allUsers.filter(user => user.role === "player").length;
-
-  if (loading || fetchingUsers) {
-    return (
-      <div className="space-y-6">
-        <h1 className="text-3xl font-bold">Admin Dashboard</h1>
-        <p>Loading dashboard data...</p>
-      </div>
-    );
-  }
+  const totalUsers = users.length;
+  const totalBalance = users.reduce((sum, user) => sum + user.balance, 0);
+  const adminUsers = users.filter(user => user.role === "admin").length;
+  const playerUsers = users.filter(user => user.role === "player").length;
 
   return (
     <div className="space-y-6">
@@ -101,6 +41,7 @@ const AdminDashboard = () => {
             </p>
           </CardContent>
         </Card>
+        {/* Add more cards for simulated metrics like active sessions, daily volume, profit margin */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Active Sessions (Simulated)</CardTitle>
@@ -126,6 +67,7 @@ const AdminDashboard = () => {
           </CardContent>
         </Card>
       </div>
+      {/* More dashboard content can go here */}
     </div>
   );
 };

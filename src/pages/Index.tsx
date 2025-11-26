@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import GameSection from "@/components/GameSection";
+import ProviderLogos from "@/components/ProviderLogos";
 import { stakeOriginals } from "@/data/games"; // Only import stakeOriginals now
 
 const Index = () => {
