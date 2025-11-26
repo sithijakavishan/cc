@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Bomb, Gem, WalletCards, Play, Diamond as DiamondIcon, Heart } from 'lucide-react'; // Removed Rocket icon
+import { Bomb, Gem, WalletCards, Play, Diamond as DiamondIcon, Heart, Rocket, LineChart } from 'lucide-react'; // Added Rocket and LineChart icons
 import { cn } from '@/lib/utils';
 
 interface GameVisualsProps {
@@ -61,6 +61,14 @@ const GameVisuals = ({ gameId }: GameVisualsProps) => {
           {/* Simple pegs */}
           <Circle className={cn(baseIconClasses, "h-4 w-4 top-1/4 right-1/4 text-white")} />
           <Circle className={cn(baseIconClasses, "h-4 w-4 bottom-1/4 left-1/4 text-white")} />
+        </>
+      );
+    case 'crash': // New case for Crash game
+      return (
+        <>
+          <Rocket className={cn(baseIconClasses, "h-24 w-24 top-4 left-4 rotate-12 text-blue-400")} />
+          <LineChart className={cn(baseIconClasses, "h-20 w-20 bottom-4 right-4 -rotate-12 text-cyan-300")} />
+          <Rocket className={cn(baseIconClasses, "h-16 w-16 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rotate-6 text-blue-400")} />
         </>
       );
     default:

@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, Settings, Gem, WalletCards, Bomb, Play, Diamond } from "lucide-react"; // Removed Rocket icon
+import { LayoutDashboard, Users, Settings, Gem, WalletCards, Bomb, Play, Diamond, Rocket } from "lucide-react"; // Added Rocket icon
 
 export const sidebarNavItems = [
   {
@@ -39,7 +39,11 @@ export const sidebarNavItems = [
         href: "/plinko",
         icon: Play,
       },
-      // Removed Crash from sidebar
+      {
+        name: "Crash", // Added Crash to sidebar
+        href: "/crash",
+        icon: Rocket,
+      },
     ],
   },
 ];
@@ -77,5 +81,12 @@ export const stakeOriginals = [
     path: "/plinko",
     gradient: "from-purple-500 to-pink-700",
   },
-  // Removed Crash from stake originals
+  {
+    id: "crash", // Added Crash to stake originals
+    name: "Crash",
+    image: "/game-previews/crash-preview.png", // Placeholder image
+    players: "150+ playing",
+    path: "/crash",
+    gradient: "from-blue-500 to-cyan-700",
+  },
 ];
