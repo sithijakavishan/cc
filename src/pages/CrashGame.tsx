@@ -147,13 +147,15 @@ const CrashGame = () => {
                   gameState === "crashed" && "animate-shake"
                 )}
                 style={{
-                  transform: `translateY(-${(currentMultiplier - 1) * 10}px) rotate(-45deg)`,
+                  top: '30%', // Position rocket higher
+                  left: '50%',
+                  transform: `translate(-50%, -50%) translateY(-${(currentMultiplier - 1) * 10}px) rotate(-45deg)`,
                   opacity: gameState === "crashed" ? 0.5 : 1,
                 }}
               />
 
               {/* Multiplier Display */}
-              <div className="absolute text-center">
+              <div className="absolute text-center" style={{ top: '60%', left: '50%', transform: 'translate(-50%, -50%)' }}> {/* Position multiplier lower */}
                 <p className="text-6xl font-extrabold leading-none">
                   <span className={cn(
                     "transition-colors duration-200",
