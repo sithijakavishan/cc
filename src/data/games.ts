@@ -50,37 +50,42 @@ export const stakeOriginals = [
   {
     id: "blackjack",
     name: "Blackjack",
-    image: "/game-previews/blackjack-preview.png", // Updated image path
+    image: "/game-previews/blackjack-preview.png", // This image path is no longer used for display, but kept for consistency if needed elsewhere.
     players: "100+ playing",
     path: "/blackjack",
+    gradient: "from-green-500 to-emerald-700",
   },
   {
     id: "mines",
     name: "Mines",
-    image: "/game-previews/mines-preview.png", // Updated image path
+    image: "/game-previews/mines-preview.png", // This image path is no longer used for display.
     players: "80+ playing",
     path: "/mines",
+    gradient: "from-yellow-500 to-orange-700",
   },
   {
     id: "baccarat",
     name: "Baccarat",
-    image: "/game-previews/baccarat-preview.png", // Updated image path
+    image: "/game-previews/baccarat-preview.png", // This image path is no longer used for display.
     players: "60+ playing",
     path: "/baccarat",
+    gradient: "from-red-500 to-purple-700",
   },
   {
     id: "plinko",
     name: "Plinko",
-    image: "/game-previews/plinko-preview.png", // Updated image path
+    image: "/game-previews/plinko-preview.png", // This image path is no longer used for display.
     players: "120+ playing",
     path: "/plinko",
+    gradient: "from-purple-500 to-pink-700",
   },
   {
     id: "crash",
     name: "Crash",
-    image: "/game-previews/crash-preview.png", // Updated image path
+    image: "/game-previews/crash-preview.png", // This image path is no longer used for display.
     players: "150+ playing",
     path: "/crash",
+    gradient: "from-blue-500 to-indigo-700",
   },
 ];
 

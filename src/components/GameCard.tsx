@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Users } from "lucide-react";
@@ -9,19 +9,14 @@ interface GameCardProps {
   game: {
     id: string;
     name: string;
-    image: string;
+    // Removed 'image' property as it's no longer used for display
     players: string;
     path: string;
+    gradient: string; // Added gradient property
   };
 }
 
 const GameCard = ({ game }: GameCardProps) => {
-  const [imageError, setImageError] = useState(false);
-
-  const handleImageError = () => {
-    setImageError(true);
-  };
-
   return (
     <Link to={game.path} className="block">
       <div className={cn(
@@ -29,20 +24,8 @@ const GameCard = ({ game }: GameCardProps) => {
         "bg-card border border-border hover:border-primary hover:shadow-xl",
         "transform hover:-translate-y-1"
       )}>
-        {/* Game Image Background */}
-        {!imageError && game.image ? (
-          <img
-            src={game.image}
-            alt={game.name}
-            className="absolute inset-0 object-cover w-full h-full"
-            onError={handleImageError}
-          />
-        ) : (
-          // Fallback if image fails or is not provided
-          <div className="absolute inset-0 flex items-center justify-center bg-secondary">
-            <span className="text-foreground text-xl font-bold opacity-70">{game.name}</span>
-          </div>
-        )}
+        {/* Game Gradient Background */}
+        <div className={cn("absolute inset-0 bg-gradient-to-br", game.gradient)}></div>
 
         {/* Dark Overlay for Text Readability */}
         <div className="absolute inset-0 bg-black/30"></div>
