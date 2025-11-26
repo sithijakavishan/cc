@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Bomb, Gem, WalletCards, Play, Rocket, TrendingUp, Circle } from 'lucide-react';
+import { Bomb, Gem, WalletCards, Play, Rocket, TrendingUp, Circle, Sparkles, Diamond as DiamondIcon } from 'lucide-react'; // Added Sparkles and DiamondIcon
 import { cn } from '@/lib/utils';
 
 interface GameVisualsProps {
@@ -32,9 +32,17 @@ const GameVisuals = ({ gameId }: GameVisualsProps) => {
     case 'baccarat':
       return (
         <>
-          <Gem className={cn(baseIconClasses, "h-24 w-24 top-4 left-4 rotate-12 text-purple-300")} />
-          <div className={cn(baseIconClasses, "w-16 h-24 bg-white/10 rounded-md border border-white/20 flex items-center justify-center text-4xl font-bold text-white top-1/2 left-1/4 -translate-x-1/2 -translate-y-1/2 -rotate-6")}>9</div>
-          <div className={cn(baseIconClasses, "w-16 h-24 bg-white/10 rounded-md border border-white/20 flex items-center justify-center text-4xl font-bold text-white top-1/2 right-1/4 -translate-x-1/2 -translate-y-1/2 rotate-6")}>0</div>
+          {/* More distinct playing cards */}
+          <div className={cn(baseIconClasses, "w-20 h-28 bg-white/15 rounded-lg border border-white/20 flex flex-col items-center justify-center text-5xl font-bold text-white top-8 left-8 -rotate-12")}>
+            <span className="text-red-400">9</span>
+            <DiamondIcon className="h-8 w-8 text-red-400" />
+          </div>
+          <div className={cn(baseIconClasses, "w-20 h-28 bg-white/15 rounded-lg border border-white/20 flex flex-col items-center justify-center text-5xl font-bold text-white bottom-8 right-8 rotate-12")}>
+            <span className="text-black">0</span>
+            <Circle className="h-8 w-8 text-black" />
+          </div>
+          {/* Subtle chip */}
+          <div className={cn(baseIconClasses, "w-12 h-12 bg-gray-400/10 rounded-full border border-gray-300/20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2")} />
         </>
       );
     case 'plinko':
@@ -50,8 +58,13 @@ const GameVisuals = ({ gameId }: GameVisualsProps) => {
     case 'crash':
       return (
         <>
-          <TrendingUp className={cn(baseIconClasses, "h-24 w-24 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rotate-45 text-green-400")} />
-          <Rocket className={cn(baseIconClasses, "h-16 w-16 bottom-4 right-4 -rotate-12 text-blue-400")} />
+          {/* Dynamic line graph */}
+          <svg className={cn(baseIconClasses, "w-full h-full top-0 left-0")} viewBox="0 0 100 100" preserveAspectRatio="none">
+            <polyline points="0,100 20,70 40,80 60,50 80,60 100,20" fill="none" stroke="currentColor" strokeWidth="2" className="text-green-400" />
+          </svg>
+          <Rocket className={cn(baseIconClasses, "h-24 w-24 bottom-4 right-4 -rotate-12 text-blue-400")} />
+          <Sparkles className={cn(baseIconClasses, "h-16 w-16 top-1/4 left-1/4 rotate-45 text-yellow-300")} />
+          <Sparkles className={cn(baseIconClasses, "h-12 w-12 bottom-1/4 left-1/2 -rotate-30 text-orange-300")} />
         </>
       );
     default:
