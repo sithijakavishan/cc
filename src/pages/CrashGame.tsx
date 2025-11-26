@@ -80,17 +80,39 @@ const CrashGame = () => {
       ` L ${mapIndexToX(0)},90 Z` // Go to bottom-left and close
     : "";
 
-  // Dynamic Time Labels
+  // Dynamic Time Labels for X-axis
   const graphDurationSeconds = (MAX_TRAIL_POINTS * TRAIL_INTERVAL_MS) / 1000;
   const dynamicTimeLabels = [];
   const numXLabels = 4; // e.g., 0s, 0.5s, 1s, 1.5s
+
+  let currentDisplayTime = 0;
+  if (gameState === "running" && multiplierHistory.length > 0) {
+    currentDisplayTime = (multiplierHistory.length - 1) * TRAIL_INTERVAL_MS / 1000;
+  } else if (gameState === "crashed" || gameState === "cashed_out") {
+    currentDisplayTime = (multiplierHistory.length - 1) * TRAIL_INTERVAL_MS / 1000;
+  }
+
+  const windowStartTime = Math.max(0, currentDisplayTime - graphDurationSeconds);
+
   for (let i = 0; i < numXLabels; i++) {
-    const time = (i / (numXLabels - 1)) * graphDurationSeconds;
+    const relativeTimeWithinWindow = (i / (numXLabels - 1)) * graphDurationSeconds;
+    const absoluteTimeForLabel = windowStartTime + relativeTimeWithinWindow;
+    
     dynamicTimeLabels.push({
-      time: `${time.toFixed(1)}s`,
-      x: (time / graphDurationSeconds) * 90 + 5,
+      time: `${absoluteTimeForLabel.toFixed(1)}s`,
+      x: (i / (numXLabels - 1)) * 90 + 5, // X position is fixed within the SVG viewbox
     });
   }
+
+  // Static Multiplier Labels for Y-axis
+  const multiplierLabels = [
+    { mult: 1, label: "1x" },
+    { mult: 2, label: "2x" },
+    { mult: 5, label: "5x" },
+    { mult: 10, label: "10x" },
+    { mult: 20, label: "20x" },
+    { mult: 50, label: "50x" },
+  ];
 
   // Coordinates for the traveling dot and text
   const lastPointX = multiplierHistory.length > 0 ? mapIndexToX(multiplierHistory.length - 1) : 0;
@@ -196,6 +218,43 @@ const CrashGame = () => {
                   </linearGradient>
                 </defs>
 
+                {/* Y-axis grid lines and labels */}
+                {multiplierLabels.map((label, index) => (
+                  <React.Fragment key={`y-axis-${index}`}>
+                    <line
+                      x1="5"
+                      y1={mapMultiplierToY(label.mult)}
+                      x2="95"
+                      y2={mapMultiplierToY(label.mult)}
+                      stroke="rgba(156, 163, 175, 0.2)" // Tailwind gray-400 with opacity
+                      strokeDasharray="1,1"
+                    />
+                    <text
+                      x="3" // Position near the left edge
+                      y={mapMultiplierToY(label.mult)}
+                      fill="rgb(156, 163, 175)" // Tailwind gray-400
+                      fontSize="3"
+                      textAnchor="end" // Align to the right of the x=3 position
+                      alignmentBaseline="middle"
+                    >
+                      {label.label}
+                    </text>
+                  </React.Fragment>
+                ))}
+
+                {/* X-axis grid lines */}
+                {dynamicTimeLabels.map((label, index) => (
+                  <line
+                    key={`x-axis-grid-${index}`}
+                    x1={label.x}
+                    y1="10" // Start from top of graph area
+                    x2={label.x}
+                    y2="90" // End at bottom of graph area
+                    stroke="rgba(156, 163, 175, 0.2)" // Tailwind gray-400 with opacity
+                    strokeDasharray="1,1"
+                  />
+                ))}
+
                 {/* Filled area below the line */}
                 {multiplierHistory.length > 0 && (
                   <path d={fillPathD} fill="url(#graphGradient)" />
@@ -236,7 +295,7 @@ const CrashGame = () => {
                 {/* Time Axis Labels */}
                 {dynamicTimeLabels.map((label, index) => (
                   <text
-                    key={index}
+                    key={`x-axis-label-${index}`}
                     x={label.x}
                     y="95" // Position near the bottom
                     fill="rgb(156, 163, 175)" // Tailwind gray-400
