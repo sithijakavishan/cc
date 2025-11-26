@@ -15,6 +15,9 @@ export interface GameResult {
 
 export type GameState = "betting" | "running" | "crashed" | "cashed_out";
 
+const TRAIL_INTERVAL_MS = 50; // Add a trail point every 50ms
+const MAX_TRAIL_POINTS = 30; // Keep a maximum of 30 trail points for the line
+
 export const useCrashGame = () => {
   const { user, updateBalance, globalSettings } = useAuth();
   const [betAmount, setBetAmount] = useState<number>(10);
@@ -32,12 +35,9 @@ export const useCrashGame = () => {
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
 
-  // Trail animation states
-  const [trailPoints, setTrailPoints] = useState<{ multiplier: number, id: number }[]>([]);
-  const trailIdCounter = useRef(0);
+  // Line trail states
+  const [multiplierHistory, setMultiplierHistory] = useState<number[]>([]);
   const lastTrailPointTime = useRef<DOMHighResTimeStamp | null>(null);
-  const TRAIL_INTERVAL_MS = 50; // Add a trail point every 50ms
-  const MAX_TRAIL_POINTS = 30; // Keep a maximum of 30 trail points
 
   const animationFrameId = useRef<number | null>(null);
   const startTime = useRef<DOMHighResTimeStamp | null>(null);
@@ -57,8 +57,7 @@ export const useCrashGame = () => {
     setLastGameBetAmount(0);
     setLastGameMessage("");
     setShowOutcomeDisplay(false);
-    setTrailPoints([]); // Reset trail points
-    trailIdCounter.current = 0;
+    setMultiplierHistory([]); // Reset multiplier history
     lastTrailPointTime.current = null;
   }, []);
 
@@ -72,11 +71,7 @@ export const useCrashGame = () => {
   }, [resetGame]);
 
   const generateCrashPoint = useCallback(() => {
-    // A simple way to generate a crash point, ensuring it's at least 1.01x
-    // More complex algorithms can be used for a more realistic distribution
-    const randomValue = Math.random(); // 0 to 1
-    // This formula makes lower multipliers more common, higher multipliers less common
-    // Adjust the 0.02 and 1000 for desired distribution (e.g., 0.01 and 2000 for higher max)
+    const randomValue = Math.random();
     const rawCrashPoint = Math.max(1.01, 1 + Math.log(randomValue) / -0.02); 
     return parseFloat(rawCrashPoint.toFixed(2));
   }, []);
@@ -140,8 +135,7 @@ export const useCrashGame = () => {
     setCashedOutMultiplier(null);
     setMessage("Game is running... Cash out before it crashes!");
     startTime.current = performance.now();
-    setTrailPoints([]); // Clear trail on new game start
-    trailIdCounter.current = 0;
+    setMultiplierHistory([1.0]); // Start history with initial multiplier
     lastTrailPointTime.current = performance.now(); // Initialize for trail
 
     const animateMultiplier = (timestamp: DOMHighResTimeStamp) => {
@@ -165,12 +159,11 @@ export const useCrashGame = () => {
 
       setCurrentMultiplier(parseFloat(newMultiplier.toFixed(2)));
 
-      // Add trail point
+      // Add trail point to history
       if (lastTrailPointTime.current === null || timestamp - lastTrailPointTime.current > TRAIL_INTERVAL_MS) {
-        setTrailPoints(prev => {
-          const newTrailPoint = { multiplier: newMultiplier, id: trailIdCounter.current++ };
-          const updatedTrail = [...prev, newTrailPoint];
-          return updatedTrail.slice(-MAX_TRAIL_POINTS); // Keep only the last MAX_TRAIL_POINTS
+        setMultiplierHistory(prev => {
+          const updatedHistory = [...prev, newMultiplier];
+          return updatedHistory.slice(-MAX_TRAIL_POINTS); // Keep only the last MAX_TRAIL_POINTS
         });
         lastTrailPointTime.current = timestamp;
       }
@@ -179,7 +172,7 @@ export const useCrashGame = () => {
     };
 
     animationFrameId.current = requestAnimationFrame(animateMultiplier);
-  }, [user, betAmount, updateBalance, generateCrashPoint, endGame]);
+  }, [user, betAmount, updateBalance, generateCrashPoint, endGame, currentMultiplier]);
 
   const cashOut = useCallback(() => {
     if (gameState !== "running") return;
@@ -204,7 +197,8 @@ export const useCrashGame = () => {
     lastGameBetAmount,
     lastGameMessage,
     showOutcomeDisplay,
-    trailPoints, // Expose trailPoints
+    multiplierHistory, // Expose multiplierHistory
+    MAX_TRAIL_POINTS, // Expose MAX_TRAIL_POINTS
     // Actions
     setBetAmount,
     startGame,

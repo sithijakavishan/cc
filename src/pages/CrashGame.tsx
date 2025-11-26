@@ -28,7 +28,8 @@ const CrashGame = () => {
     lastGameBetAmount,
     lastGameMessage,
     showOutcomeDisplay,
-    trailPoints, // Get trailPoints from hook
+    multiplierHistory, // Get multiplierHistory from hook
+    MAX_TRAIL_POINTS, // Get MAX_TRAIL_POINTS from hook
     setBetAmount,
     startGame,
     cashOut,
@@ -47,8 +48,6 @@ const CrashGame = () => {
     if (multiplier < 10) return "text-red-400";
     return "text-purple-400";
   };
-
-  const MAX_TRAIL_POINTS = 30; // Must match the value in useCrashGame.ts
 
   return (
     <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
@@ -142,27 +141,27 @@ const CrashGame = () => {
           {/* Right Column: Game Display */}
           <div className="flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner relative overflow-hidden flex-grow">
             <div className="relative w-full aspect-square flex items-center justify-center">
-              {/* Trail elements */}
-              {trailPoints.map((point, index) => {
-                const opacity = (index / MAX_TRAIL_POINTS) * 0.7; // Fades from 0 to 0.7
-                const size = (index / MAX_TRAIL_POINTS) * 12; // Grows from 0 to 12px (w-3 h-3)
-
-                return (
-                  <div
-                    key={point.id}
-                    className="absolute bg-blue-300 rounded-full z-0" // Lower z-index
-                    style={{
-                      top: '30%', // Base top for rocket
-                      left: '50%',
-                      transform: `translate(-50%, -50%) translateY(-${(point.multiplier - 1) * 10}px)`,
-                      width: `${size}px`,
-                      height: `${size}px`,
-                      opacity: opacity,
-                      transition: 'all 0.05s linear', // Smooth transition for size/opacity changes
-                    }}
-                  />
-                );
-              })}
+              {/* SVG for the line trail */}
+              <svg className="absolute inset-0 w-full h-full z-0">
+                <defs>
+                  <linearGradient id="gradient-trail" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="rgba(74, 222, 128, 0)" /> {/* Green, fully transparent */}
+                    <stop offset="100%" stopColor="rgba(74, 222, 128, 1)" /> {/* Green, fully opaque */}
+                  </linearGradient>
+                </defs>
+                <polyline
+                  fill="none"
+                  stroke="url(#gradient-trail)"
+                  strokeWidth="4"
+                  points={multiplierHistory.map((mult, index) => {
+                    // Scale x from 10% to 90% of the SVG width
+                    const x = (index / (MAX_TRAIL_POINTS - 1)) * 80 + 10;
+                    // Scale y to match rocket's vertical movement: 1x at 30% top, moving up by 2% per 1x multiplier
+                    const y = 30 - (mult - 1) * 2;
+                    return `${x},${y}`;
+                  }).join(' ')}
+                />
+              </svg>
 
               {/* Rocket Icon */}
               <Rocket
@@ -172,7 +171,7 @@ const CrashGame = () => {
                   gameState === "crashed" && "animate-shake"
                 )}
                 style={{
-                  top: '30%', // Position rocket higher
+                  top: '30%', // Base top for rocket
                   left: '50%',
                   transform: `translate(-50%, -50%) translateY(-${(currentMultiplier - 1) * 10}px) rotate(-45deg)`,
                   opacity: gameState === "crashed" ? 0.5 : 1,
@@ -180,7 +179,7 @@ const CrashGame = () => {
               />
 
               {/* Multiplier Display */}
-              <div className="absolute text-center" style={{ top: '60%', left: '50%', transform: 'translate(-50%, -50%)' }}> {/* Position multiplier lower */}
+              <div className="absolute text-center z-20" style={{ top: '60%', left: '50%', transform: 'translate(-50%, -50%)' }}> {/* Position multiplier lower */}
                 <p className="text-6xl font-extrabold leading-none">
                   <span className={cn(
                     "transition-colors duration-200",
