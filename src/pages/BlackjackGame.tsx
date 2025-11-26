@@ -394,7 +394,10 @@ const BlackjackGame = () => {
                     key={index}
                     card={card}
                     hidden={gameState !== "gameOver" && index === 1}
-                    className={cn(animateDealerCardIndex === index && "animate-deal-dealer-card")}
+                    className={cn(
+                      "w-10 h-16 md:w-12 md:h-18 lg:w-14 lg:h-20 text-xs md:text-sm lg:text-base", // Smaller size for dealer cards
+                      animateDealerCardIndex === index && "animate-deal-dealer-card"
+                    )}
                     style={{ animationDelay: animateDealerCardIndex === index ? "0s" : undefined }}
                   />
                 ))}
