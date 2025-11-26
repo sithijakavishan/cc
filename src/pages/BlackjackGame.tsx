@@ -141,7 +141,8 @@ const BlackjackGame = () => {
 
     console.log(`--- Game End Debug ---`);
     console.log(`Outcome: ${outcome}`);
-    console.log(`Bet Amount: ${lastGameBetAmount}`);
+    console.log(`Bet Amount (from state): ${betAmount}`); // Log current betAmount state
+    console.log(`Last Game Bet Amount (for calculations): ${lastGameBetAmount}`);
     console.log(`Global House Edge: ${houseEdge}%`);
     console.log(`Base Payout (before house edge): ${basePayout}`);
 
@@ -179,7 +180,7 @@ const BlackjackGame = () => {
     // Show outcome display immediately
     setShowOutcomeDisplay(true);
     console.log(`--- End Debug ---`);
-  }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount, playerHand]);
+  }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount, playerHand, betAmount]); // Added betAmount to dependencies
 
   const resolveGame = useCallback((finalDealerHand: GameCard[]) => {
     const playerValue = calculateHandValue(playerHand);
@@ -255,6 +256,9 @@ const BlackjackGame = () => {
         toast.info("Shuffling the deck!");
     }
 
+    console.log(`--- Deal Initial Cards Debug ---`);
+    console.log(`Current betAmount state before deduction: ${betAmount}`);
+
     updateBalance(-betAmount); // Deduct initial bet immediately
     setLastGameBetAmount(betAmount); // Store initial bet for game resolution
 
@@ -312,15 +316,15 @@ const BlackjackGame = () => {
                       const fullDealerValue = calculateHandValue(newDealerHand);
                       if (fullDealerValue === 21) {
                           // Both have Blackjack, it's a push. Base payout is original bet returned.
-                          endGame("push", lastGameBetAmount, "Both have Blackjack! It's a push.");
+                          endGame("push", betAmount, "Both have Blackjack! It's a push."); // Use current betAmount for basePayout
                       } else {
                           // Player Blackjack, pays 3:2. Base payout is 2.5x original bet (original bet + 1.5x profit).
-                          endGame("win", lastGameBetAmount * 2.5, "Blackjack! You win with Blackjack!"); 
+                          endGame("win", betAmount * 2.5, "Blackjack! You win with Blackjack!"); // Use current betAmount for basePayout
                       }
                   }, 1500);
               } else {
                   // Player Blackjack, pays 3:2. Base payout is 2.5x original bet.
-                  endGame("win", lastGameBetAmount * 2.5, "Blackjack! You win with Blackjack!"); 
+                  endGame("win", betAmount * 2.5, "Blackjack! You win with Blackjack!"); // Use current betAmount for basePayout
               }
           }
         }, 500); // Allow animation to finish

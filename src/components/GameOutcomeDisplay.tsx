@@ -46,7 +46,7 @@ const GameOutcomeDisplay = ({
             <span>{betAmount.toLocaleString()} $FUN</span>
           </div>
           <div className="flex justify-between text-base font-bold">
-            <span>{isWin ? "Winnings:" : isLose ? "Losses:" : "Returned:"}</span>
+            <span>Net Change:</span> {/* Changed from Winnings/Losses/Returned to Net Change */}
             <span className={textColor}>
               {payout >= 0 ? `+${payout.toLocaleString()}` : payout.toLocaleString()} $FUN
             </span>
