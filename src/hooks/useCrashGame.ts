@@ -19,6 +19,10 @@ export const TRAIL_INTERVAL_MS = 50; // Add a trail point every 50ms
 export const MAX_TRAIL_POINTS = 30; // Keep a maximum of 30 trail points for the line
 // The total duration shown on the graph is MAX_TRAIL_POINTS * TRAIL_INTERVAL_MS (e.g., 30 * 50ms = 1500ms = 1.5 seconds)
 
+// Constant for exponential growth rate (A in e^(A*t))
+// This value is chosen so that at ~1 second (1000ms), the multiplier is around 2x, similar to previous linear growth.
+const EXPONENTIAL_GROWTH_RATE_A = 0.000693; // ln(2) / 1000
+
 export const useCrashGame = () => {
   const { user, updateBalance, globalSettings } = useAuth();
   const [betAmount, setBetAmount] = useState<number>(10);
@@ -40,6 +44,9 @@ export const useCrashGame = () => {
   const [multiplierHistory, setMultiplierHistory] = useState<number[]>([]);
   const lastTrailPointTime = useRef<DOMHighResTimeStamp | null>(null);
 
+  // Screen shake state
+  const [isShaking, setIsShaking] = useState(false);
+
   const animationFrameId = useRef<number | null>(null);
   const startTime = useRef<DOMHighResTimeStamp | null>(null);
 
@@ -60,6 +67,7 @@ export const useCrashGame = () => {
     setShowOutcomeDisplay(false);
     setMultiplierHistory([]); // Reset multiplier history
     lastTrailPointTime.current = null;
+    setIsShaking(false); // Reset shake state
   }, []);
 
   useEffect(() => {
@@ -94,6 +102,8 @@ export const useCrashGame = () => {
       netChange = -bet;
       updateBalance(netChange);
       toast.error(`Crashed at ${crashAt.toFixed(2)}x! Lost ${bet.toLocaleString()} $FUN.`);
+      setIsShaking(true); // Trigger screen shake on crash
+      setTimeout(() => setIsShaking(false), 500); // Stop shaking after 0.5s
     }
 
     const newResult: GameResult = {
@@ -138,18 +148,14 @@ export const useCrashGame = () => {
     startTime.current = performance.now();
     setMultiplierHistory([1.0]); // Start history with initial multiplier
     lastTrailPointTime.current = performance.now(); // Initialize for trail
+    setIsShaking(false); // Ensure not shaking at start
 
     const animateMultiplier = (timestamp: DOMHighResTimeStamp) => {
       if (!startTime.current) startTime.current = timestamp;
       const elapsed = timestamp - startTime.current;
 
-      // Adjust speed based on multiplier for a more dynamic feel
-      let speedFactor = 0.001; // Base speed
-      if (currentMultiplier >= 2) speedFactor = 0.0008;
-      if (currentMultiplier >= 5) speedFactor = 0.0006;
-      if (currentMultiplier >= 10) speedFactor = 0.0004;
-
-      const newMultiplier = 1 + elapsed * speedFactor; // Linear increase for simplicity
+      // Exponential multiplier growth: multiplier = e^(A * elapsed)
+      const newMultiplier = Math.exp(EXPONENTIAL_GROWTH_RATE_A * elapsed);
 
       if (newMultiplier >= newCrashPoint) {
         setCurrentMultiplier(newCrashPoint);
@@ -173,7 +179,7 @@ export const useCrashGame = () => {
     };
 
     animationFrameId.current = requestAnimationFrame(animateMultiplier);
-  }, [user, betAmount, updateBalance, generateCrashPoint, endGame, currentMultiplier]);
+  }, [user, betAmount, updateBalance, generateCrashPoint, endGame]);
 
   const cashOut = useCallback(() => {
     if (gameState !== "running") return;
@@ -200,6 +206,7 @@ export const useCrashGame = () => {
     showOutcomeDisplay,
     multiplierHistory, // Expose multiplierHistory
     MAX_TRAIL_POINTS, // Expose MAX_TRAIL_POINTS
+    isShaking, // Expose shake state
     // Actions
     setBetAmount,
     startGame,
