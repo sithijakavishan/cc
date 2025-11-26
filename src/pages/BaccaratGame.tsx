@@ -12,8 +12,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import GameOutcomeDisplay from "@/components/GameOutcomeDisplay";
-import CardDisplay from "@/components/CardDisplay"; // Import the new CardDisplay component
-import GameControlsSidebar from "@/components/GameControlsSidebar"; // Import the GameControlsSidebar
+import CardDisplay from "@/components/CardDisplay";
+import GameControlsSidebar from "@/components/GameControlsSidebar";
 
 interface GameCard {
   suit: string;
@@ -68,7 +68,7 @@ const BaccaratGame = () => {
   const [deck, setDeck] = useState<GameCard[]>([]);
   const [playerHand, setPlayerHand] = useState<GameCard[]>([]);
   const [bankerHand, setBankerHand] = useState<GameCard[]>([]);
-  const [message, setMessage] = useState<string>("Place your bet!");
+  const [message, setMessage] = useState<string>("Place your bets!");
   const [gameResults, setGameResults] = useState<GameResult[]>([]);
   const [bets, setBets] = useState<Record<"player" | "banker" | "tie", number>>({
     player: 0,
@@ -87,7 +87,6 @@ const BaccaratGame = () => {
   const [currentBetOn, setCurrentBetOn] = useState<"player" | "banker" | "tie" | null>(null);
   const [totalBet, setTotalBet] = useState<number>(0);
 
-
   // New state for animating individual cards
   const [animatePlayerCardIndex, setAnimatePlayerCardIndex] = useState<number | null>(null);
   const [animateBankerCardIndex, setAnimateBankerCardIndex] = useState<number | null>(null);
@@ -104,15 +103,15 @@ const BaccaratGame = () => {
     setPlayerHand([]);
     setBankerHand([]);
     setGameState("betting");
-    setMessage("Place your bet!");
+    setMessage("Place your bets!");
     setAnimatePlayerCardIndex(null);
     setAnimateBankerCardIndex(null);
     setLastGameOutcome(null);
     setLastGameMessage("");
     setShowOutcomeDisplay(false);
     setBets({ player: 0, banker: 0, tie: 0 });
-    setCurrentBetOn(null); // Use internal state
-    setTotalBet(0); // Use internal state
+    setCurrentBetOn(null);
+    setTotalBet(0);
   }, []);
 
   useEffect(() => {
@@ -121,7 +120,7 @@ const BaccaratGame = () => {
 
   useEffect(() => {
     const currentTotalBet = bets.player + bets.banker + bets.tie;
-    setTotalBet(currentTotalBet); // Update internal totalBet
+    setTotalBet(currentTotalBet);
   }, [bets]);
 
   const handlePlaceBetZone = (betType: "player" | "banker" | "tie") => {
@@ -143,7 +142,7 @@ const BaccaratGame = () => {
       ...prev,
       [betType]: prev[betType] + betAmount,
     }));
-    setCurrentBetOn(betType); // Highlight the last bet placed
+    setCurrentBetOn(betType);
     setMessage(`Bet placed on ${betType.charAt(0).toUpperCase() + betType.slice(1)}!`);
   };
 
@@ -162,12 +161,6 @@ const BaccaratGame = () => {
     const playerFinalValue = calculateBaccaratHandValue(pHand);
     const bankerFinalValue = calculateBaccaratHandValue(bHand);
 
-    console.log("--- determineWinner Debug ---");
-    console.log("Player Hand:", pHand, "Value:", playerFinalValue);
-    console.log("Banker Hand:", bHand, "Value:", bankerFinalValue);
-    console.log("Last Bets (from state):", lastBets);
-    console.log("Last Game Bet Amount (from state):", lastGameBetAmount);
-
     let totalWinnings = 0;
     let messageText = "";
     let winningBetType: "player" | "banker" | "tie" | null = null;
@@ -182,27 +175,21 @@ const BaccaratGame = () => {
       winningBetType = "banker";
       messageText = "Banker Wins!";
     }
-    console.log("Determined Winning Bet Type:", winningBetType);
 
     // Calculate total winnings based on the winningBetType and player's lastBets
-    if (winningBetType === "player") {
-      totalWinnings += lastBets.player * 2; // Player bet wins 1:1
-      console.log("Player wins. Winnings from Player bet:", lastBets.player * 2);
-    } else if (winningBetType === "banker") {
-      totalWinnings += lastBets.banker * 1.95; // Banker bet wins 1:1 (minus 5% commission)
-      console.log("Banker wins. Winnings from Banker bet:", lastBets.banker * 1.95);
-    } else if (winningBetType === "tie") {
-      totalWinnings += lastBets.player * 1; // Player bet pushes (returns original bet)
-      totalWinnings += lastBets.banker * 1; // Banker bet pushes (returns original bet)
-      totalWinnings += lastBets.tie * 9;    // Tie bet wins 8:1
-      console.log("Tie wins. Winnings from Player push:", lastBets.player * 1);
-      console.log("Tie wins. Winnings from Banker push:", lastBets.banker * 1);
-      console.log("Tie wins. Winnings from Tie bet:", lastBets.tie * 9);
+    if (lastBets.player > 0) {
+      if (winningBetType === "player") totalWinnings += lastBets.player * 2; // Player bet wins 1:1
+      else if (winningBetType === "tie") totalWinnings += lastBets.player; // Player bet pushes (returns original bet)
     }
-    console.log("Total Winnings (before net payout calculation):", totalWinnings);
+    if (lastBets.banker > 0) {
+      if (winningBetType === "banker") totalWinnings += lastBets.banker * 1.95; // Banker bet wins 1:1 minus 5% commission
+      else if (winningBetType === "tie") totalWinnings += lastBets.banker; // Banker bet pushes (returns original bet)
+    }
+    if (lastBets.tie > 0) {
+      if (winningBetType === "tie") totalWinnings += lastBets.tie * 9; // Tie bet wins 8:1
+    }
 
     const netPayout = totalWinnings - lastGameBetAmount;
-    console.log("Net Payout:", netPayout);
     updateBalance(netPayout);
 
     setMessage(messageText);
@@ -212,7 +199,6 @@ const BaccaratGame = () => {
     if (netPayout > 0) outcome = "win";
     else if (netPayout < 0) outcome = "lose";
     else outcome = "push";
-    console.log("Final Outcome:", outcome);
 
     addGameResult(outcome, netPayout, currentBetOn || "player", lastGameBetAmount);
 
@@ -224,7 +210,6 @@ const BaccaratGame = () => {
     setTimeout(() => {
       setShowOutcomeDisplay(true);
     }, 1500);
-    console.log("--- End determineWinner Debug ---");
   }, [lastBets, lastGameBetAmount, currentBetOn, updateBalance, setGameState, addGameResult]);
 
   const resolveGame = useCallback(async (pHand: GameCard[], bHand: GameCard[], currentDeck: GameCard[]) => {
@@ -244,12 +229,12 @@ const BaccaratGame = () => {
       msg: string
     ) => {
       setMessage(msg);
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Message display delay
+      await new Promise(resolve => setTimeout(resolve, 1000));
       const newCard = deck.pop()!;
       hand.push(newCard);
       handSetter([...hand]);
       animateIndexSetter(index);
-      await new Promise(resolve => setTimeout(resolve, 500)); // Card animation duration
+      await new Promise(resolve => setTimeout(resolve, 500));
       animateIndexSetter(null);
       return newCard;
     };
@@ -279,11 +264,10 @@ const BaccaratGame = () => {
         }
     }
 
-    setDeck(tempDeck); // Update deck after all draws
+    setDeck(tempDeck);
 
-    // After all potential draws and animations, determine the winner
-    await new Promise(resolve => setTimeout(resolve, 1000)); // Final pause before determining winner
-    determineWinner(tempPlayerHand, tempBankerHand); // Pass the final hands
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    determineWinner(tempPlayerHand, tempBankerHand);
   }, [setPlayerHand, setAnimatePlayerCardIndex, setBankerHand, setAnimateBankerCardIndex, setDeck, setMessage, determineWinner]);
 
 
@@ -300,7 +284,6 @@ const BaccaratGame = () => {
     const newPlayerHand: GameCard[] = [];
     const newBankerHand: GameCard[] = [];
 
-    // Deal initial two cards to Player and Banker with animations
     setTimeout(() => {
         newPlayerHand.push(newDeck.pop()!);
         setPlayerHand([...newPlayerHand]);
@@ -322,7 +305,6 @@ const BaccaratGame = () => {
         setAnimateBankerCardIndex(1);
         setDeck(newDeck);
 
-        // Reset animation indices after initial deal
         setTimeout(() => {
             setAnimatePlayerCardIndex(null);
             setAnimateBankerCardIndex(null);
@@ -331,7 +313,7 @@ const BaccaratGame = () => {
     }, 2000);
   };
 
-  const handleBetAndDeal = () => { // Renamed from onPlaceBetFromSidebar
+  const handleBetAndDeal = () => {
     const currentTotalBet = bets.player + bets.banker + bets.tie;
     if (currentTotalBet === 0) {
       toast.error("Please place a bet on Player, Banker, or Tie.");
@@ -342,24 +324,14 @@ const BaccaratGame = () => {
       return;
     }
 
-    setLastBets(bets); // Store bets for resolution
-    updateBalance(-currentTotalBet); // Deduct total bet immediately
-    setLastGameBetAmount(currentTotalBet); // Store total bet for outcome display
-
-    console.log("--- handleBetAndDeal Debug ---");
-    console.log("Bets before deal:", bets);
-    console.log("Last Bets set to:", bets);
-    console.log("Current Total Bet:", currentTotalBet);
-    console.log("Last Game Bet Amount set to:", currentTotalBet);
-    console.log("--- End handleBetAndDeal Debug ---");
-
+    setLastBets(bets);
+    updateBalance(-currentTotalBet);
+    setLastGameBetAmount(currentTotalBet);
     dealCards();
   };
 
   const onUndoBet = () => {
     if (gameState !== "betting") return;
-    // Simple undo: remove the last bet amount from the last bet type
-    // This is a simplified undo. A more robust system would track each chip placed.
     if (currentBetOn && bets[currentBetOn] > 0) {
       setBets(prev => ({
         ...prev,
@@ -382,11 +354,11 @@ const BaccaratGame = () => {
   const bankerValue = calculateBaccaratHandValue(bankerHand);
 
   return (
-    <div className="flex min-h-[calc(100vh-64px)]"> {/* Use flex to arrange sidebar and game content */}
+    <div className="flex min-h-[calc(100vh-64px)]">
       <GameControlsSidebar
         betAmount={betAmount}
         setBetAmount={setBetAmount}
-        onPlaceBet={handleBetAndDeal} // Pass the function to trigger deal
+        onPlaceBet={handleBetAndDeal}
         gameState={gameState}
         currentBetOn={currentBetOn}
         onUndoBet={onUndoBet}
@@ -395,15 +367,12 @@ const BaccaratGame = () => {
       />
       <div className="flex-grow flex flex-col items-center justify-center p-4 bg-background text-foreground">
         <div className="relative w-full max-w-6xl aspect-[16/9] bg-gradient-to-br from-gray-800 to-gray-950 rounded-lg shadow-2xl flex flex-col justify-between items-center p-4 border border-gray-700">
-          {/* Table Felt Background */}
           <div className="absolute inset-0 bg-gradient-to-br from-green-800 to-green-950 rounded-lg"></div>
 
-          {/* Game Message */}
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-3xl font-bold text-yellow-400 animate-fade-in z-30">
             {message}
           </div>
 
-          {/* Player Hand */}
           <div className="absolute top-1/4 left-1/4 -translate-x-1/2 flex flex-col items-center space-y-2 z-20">
             <div className="flex gap-2 justify-center">
               {playerHand.map((card, index) => (
@@ -421,7 +390,6 @@ const BaccaratGame = () => {
             </div>
           </div>
 
-          {/* Banker Hand */}
           <div className="absolute top-1/4 right-1/4 translate-x-1/2 flex flex-col items-center space-y-2 z-20">
             <div className="flex gap-2 justify-center">
               {bankerHand.map((card, index) => (
@@ -439,14 +407,12 @@ const BaccaratGame = () => {
             </div>
           </div>
 
-          {/* Multiplier Display (Placeholder for Baccarat) */}
           {gameState === "gameOver" && (
             <div className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-1/2 bg-green-600 text-white px-4 py-2 rounded-md font-bold text-2xl z-30 animate-fade-in">
               {lastGameOutcome === "win" ? `+${lastGamePayout.toLocaleString()} $FUN` : lastGameOutcome === "lose" ? `-${lastGameBetAmount.toLocaleString()} $FUN` : "Push"}
             </div>
           )}
 
-          {/* Betting Zones */}
           <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex gap-4 z-10">
             <div
               className={cn(
@@ -488,7 +454,6 @@ const BaccaratGame = () => {
             </div>
           </div>
 
-          {/* Deck (simulated) */}
           <div className="absolute top-4 right-4 flex flex-col items-center space-y-1 z-20">
             <div className="w-16 h-24 rounded-lg shadow-md border card-back-pattern"></div>
             <span className="text-sm text-gray-400">Deck ({deck.length})</span>
