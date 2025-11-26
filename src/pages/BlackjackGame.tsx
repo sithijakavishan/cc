@@ -48,11 +48,16 @@ const createDeck = (): GameCard[] => {
 };
 
 const shuffleDeck = (deck: GameCard[]): GameCard[] => {
-  for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [deck[i], deck[j]] = [deck[j], deck[i]];
+  const array = [...deck]; // Create a copy to avoid mutating the original deck reference directly
+  const randomBytes = new Uint32Array(array.length);
+  window.crypto.getRandomValues(randomBytes); // Fill with cryptographically strong random numbers
+
+  for (let i = array.length - 1; i > 0; i--) {
+    // Use the randomBytes to get a random index
+    const j = randomBytes[i] % (i + 1);
+    [array[i], array[j]] = [array[j], array[i]];
   }
-  return deck;
+  return array;
 };
 
 const calculateHandValue = (hand: GameCard[]): number => {
@@ -126,6 +131,7 @@ const BlackjackGame = () => {
     setLastGameMessage(""); // Reset outcome display message
     setShowOutcomeDisplay(false); // Reset outcome display visibility
     setLastGameBetAmount(0); // Reset total bet for the new game
+    toast.info("Using cryptographically stronger randomness for card shuffling (client-side).");
   }, []);
 
   useEffect(() => {
