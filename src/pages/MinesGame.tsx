@@ -264,11 +264,11 @@ const MinesGame = () => {
   };
 
   const potentialWinnings = betAmount * currentMultiplier * (1 - (globalSettings.globalHouseEdge / 100));
-  const nextMultiplier = calculatePotentialMultiplier(cellsClickedCount + 1, GRID_SIZE, numberOfMines[0]);
+  // const nextMultiplier = calculatePotentialMultiplier(cellsClickedCount + 1, GRID_SIZE, numberOfMines[0]); // Not used directly in render
 
   return (
     <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
-      <Card className="w-full max-w-6xl bg-gray-800 border-gray-700 shadow-2xl">
+      <Card className="w-full max-w-screen-xl bg-gray-800 border-gray-700 shadow-2xl">
         <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4">
           <CardTitle className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-600">
             Mines
@@ -277,9 +277,9 @@ const MinesGame = () => {
             Click cells to reveal multipliers and cash out before hitting a mine!
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6 h-full">
-          {/* Left Column: Controls */}
-          <div className="lg:col-span-1 space-y-6 bg-gray-900 p-4 rounded-lg border border-gray-700">
+        <CardContent className="flex flex-col lg:flex-row gap-6 p-6 h-full">
+          {/* Left Column: Controls and History */}
+          <div className="w-full lg:w-1/3 space-y-6 bg-gray-900 p-4 rounded-lg border border-gray-700">
             <div className="flex justify-center gap-2 mb-4">
               <Button variant="secondary" className="flex-1" disabled>Manual</Button>
               {/* Removed the "Auto" button */}
@@ -370,41 +370,76 @@ const MinesGame = () => {
               </>
             )}
             {!user && <p className="text-center text-sm text-red-500">Login to play</p>}
+
+            <Separator className="bg-gray-600" />
+
+            {/* Recent Games History */}
+            <div className="space-y-2">
+                <h3 className="text-xl font-semibold flex items-center gap-2 text-gray-200">
+                    <History className="h-5 w-5" /> Recent Games
+                </h3>
+                <ScrollArea className="h-48 w-full rounded-md border border-gray-700 p-4 bg-gray-900">
+                    {gameResults.length === 0 ? (
+                        <p className="text-center text-muted-foreground">No recent games.</p>
+                    ) : (
+                        <div className="space-y-2">
+                            {gameResults.map((result, index) => (
+                                <div
+                                    key={index}
+                                    className={`flex justify-between items-center text-sm ${
+                                        result.winnings >= 0 ? "text-green-500" : "text-red-500"
+                                    }`}
+                                >
+                                    <span>
+                                        {result.timestamp} - Bet: {result.betAmount.toLocaleString()} $FUN, Mines: {result.mines}
+                                    </span>
+                                    <span className="font-bold">
+                                        {result.winnings >= 0 ? `+${result.winnings.toLocaleString()}` : result.winnings.toLocaleString()} $FUN
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </ScrollArea>
+            </div>
           </div>
 
-          {/* Right Column: Game Grid */}
-          <div className="lg:col-span-2 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner flex-grow max-h-[80vh]">
-            <div className="grid grid-cols-5 gap-px p-1 bg-gray-900 rounded-lg shadow-inner w-full h-full">
-              {grid.map((cell) => (
-                <Button
-                  key={cell.id}
-                  className={cn(
-                    "relative flex items-center justify-center text-2xl font-bold rounded-sm transition-all duration-150 overflow-hidden aspect-square",
-                    // Default unrevealed state
-                    !cell.isRevealed && "bg-minesTile hover:bg-minesTile-hover", // Custom dark blue, no border
-                    // Revealed safe cell (gem)
-                    cell.isRevealed && !cell.hasMine && "bg-gradient-to-br from-green-500 to-emerald-700 text-white animate-scale-in", // Removed border
-                    // Revealed mine cell (clicked)
-                    cell.isRevealed && cell.hasMine && cell.isClicked && "bg-gradient-to-br from-red-600 to-red-800 text-white animate-scale-in", // Removed border
-                    // Revealed mine cell (game over, unclicked)
-                    gameState === "gameOver" && cell.hasMine && !cell.isClicked && "bg-gradient-to-br from-red-900 to-red-950 text-white opacity-80 animate-scale-in", // Removed border
-                    gameState === "playing" && cell.isClicked && "cursor-not-allowed",
-                    gameState === "playing" && !cell.isClicked && "cursor-pointer"
-                  )}
-                  onClick={() => handleCellClick(cell.id)}
-                  disabled={gameState !== "playing" || cell.isClicked}
-                >
-                  {cell.isRevealed ? (
-                    cell.hasMine ? (
-                      <Bomb className="h-1/2 w-1/2 text-red-300 drop-shadow-lg" />
+          {/* Right Column: Game Board and Live Info */}
+          <div className="flex-1 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner">
+            {/* Game Grid Container - ensures square aspect ratio and centers */}
+            <div className="relative w-full max-w-xl aspect-square flex flex-col items-center justify-center">
+              <div className="grid grid-cols-5 gap-px p-1 bg-gray-900 rounded-lg shadow-inner w-full h-full">
+                {grid.map((cell) => (
+                  <Button
+                    key={cell.id}
+                    className={cn(
+                      "relative flex items-center justify-center text-2xl font-bold rounded-sm transition-all duration-150 overflow-hidden aspect-square",
+                      // Default unrevealed state
+                      !cell.isRevealed && "bg-minesTile hover:bg-minesTile-hover", // Custom dark blue, no border
+                      // Revealed safe cell (gem)
+                      cell.isRevealed && !cell.hasMine && "bg-gradient-to-br from-green-500 to-emerald-700 text-white animate-scale-in", // Removed border
+                      // Revealed mine cell (clicked)
+                      cell.isRevealed && cell.hasMine && cell.isClicked && "bg-gradient-to-br from-red-600 to-red-800 text-white animate-scale-in", // Removed border
+                      // Revealed mine cell (game over, unclicked)
+                      gameState === "gameOver" && cell.hasMine && !cell.isClicked && "bg-gradient-to-br from-red-900 to-red-950 text-white opacity-80 animate-scale-in", // Removed border
+                      gameState === "playing" && cell.isClicked && "cursor-not-allowed",
+                      gameState === "playing" && !cell.isClicked && "cursor-pointer"
+                    )}
+                    onClick={() => handleCellClick(cell.id)}
+                    disabled={gameState !== "playing" || cell.isClicked}
+                  >
+                    {cell.isRevealed ? (
+                      cell.hasMine ? (
+                        <Bomb className="h-1/2 w-1/2 text-red-300 drop-shadow-lg" />
+                      ) : (
+                        <Gem className="h-1/2 w-1/2 text-yellow-300 drop-shadow-lg" />
+                      )
                     ) : (
-                      <Gem className="h-1/2 w-1/2 text-yellow-300 drop-shadow-lg" />
-                    )
-                  ) : (
-                    <span className="text-gray-400"></span> // Empty for unrevealed
-                  )}
-                </Button>
-              ))}
+                      <span className="text-gray-400"></span> // Empty for unrevealed
+                    )}
+                  </Button>
+                ))}
+              </div>
             </div>
             {gameState === "playing" && (
               <div className="mt-4 text-center">
