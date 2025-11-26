@@ -4,7 +4,7 @@ import React, { useState, useCallback, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Label } => "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 import { Bomb, Gem, Play, DollarSign, History, Sparkles } from "lucide-react";
@@ -266,8 +266,8 @@ const MinesGame = () => {
   const potentialWinnings = betAmount * currentMultiplier * (1 - (globalSettings.globalHouseEdge / 100));
 
   return (
-    <div className="flex flex-col items-center justify-center py-4 bg-gray-900 text-white">
-      <Card className="w-full max-w-4xl bg-gray-800 border-gray-700 shadow-2xl"> {/* Changed max-w-2xl to max-w-4xl */}
+    <div className="flex flex-col items-center justify-center py-2 bg-gray-900 text-white">
+      <Card className="w-full max-w-4xl bg-gray-800 border-gray-700 shadow-2xl">
         <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4">
           <CardTitle className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-600">
             Mines
@@ -276,9 +276,9 @@ const MinesGame = () => {
             Click cells to reveal multipliers and cash out before hitting a mine!
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col lg:flex-row gap-4 p-4 h-full">
+        <CardContent className="flex flex-col lg:flex-row gap-4 p-2 h-full">
           {/* Left Column: Controls and History */}
-          <div className="w-full lg:w-2/5 space-y-4 bg-gray-900 p-4 rounded-lg border border-gray-700"> {/* Changed lg:w-1/3 to lg:w-2/5 */}
+          <div className="w-full lg:w-2/5 space-y-4 bg-gray-900 p-4 rounded-lg border border-gray-700">
             <div className="flex justify-center gap-2 mb-4">
               <Button variant="secondary" className="flex-1" disabled>Manual</Button>
             </div>
@@ -398,7 +398,7 @@ const MinesGame = () => {
             </div>
           </div>
 
-          <div className="flex-1 lg:w-3/5 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner"> {/* Changed flex-1 to lg:w-3/5 */}
+          <div className="flex-1 lg:w-3/5 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner">
             <div className="relative w-full max-w-sm aspect-square flex flex-col items-center justify-center">
               <div className="grid grid-cols-5 gap-[2px] p-1 bg-gray-900 rounded-lg shadow-inner w-full h-full">
                 {grid.map((cell) => (
