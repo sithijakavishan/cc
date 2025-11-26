@@ -13,7 +13,7 @@ import { Slider } from "@/components/ui/slider";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import GameOutcomeDisplay from "@/components/GameOutcomeDisplay";
-import { playSound } from "@/utils/audio"; // Import playSound
+import { useSound } from "@/context/SoundContext"; // Import useSound
 
 interface Cell {
   id: number;
@@ -35,6 +35,7 @@ const GRID_SIZE = 25; // 5x5 grid
 
 const MinesGame = () => {
   const { user, updateBalance, globalSettings } = useAuth();
+  const { play } = useSound(); // Use useSound hook
   const [betAmount, setBetAmount] = useState<number>(10);
   const [numberOfMines, setNumberOfMines] = useState<number[]>([3]);
   const [grid, setGrid] = useState<Cell[]>([]);
@@ -113,7 +114,7 @@ const MinesGame = () => {
       if (modifier === "max") newAmount = user.balance;
       return parseFloat(newAmount.toFixed(2));
     });
-    playSound("click"); // Play sound on bet amount modification
+    play("click"); // Play sound on bet amount modification
   };
 
   const handleStartGame = () => {
@@ -143,7 +144,7 @@ const MinesGame = () => {
     setLastGameMessage("");
     setShowOutcomeDisplay(false);
     toast.info(`Game started! Bet: ${betAmount} $FUN, Mines: ${numberOfMines[0]}`);
-    playSound("chip"); // Play sound for starting game/placing bet
+    play("chip"); // Play sound for starting game/placing bet
   };
 
   const handleCellClick = (id: number) => {
@@ -167,7 +168,7 @@ const MinesGame = () => {
       setLastGamePayout(-betAmount);
       setLastGameBetAmount(betAmount);
       setLastGameMessage(messageText);
-      playSound("mineExplode"); // Play sound for mine hit
+      play("mineExplode"); // Play sound for mine hit
       setTimeout(() => {
         setShowOutcomeDisplay(true);
       }, 1500);
@@ -176,7 +177,7 @@ const MinesGame = () => {
       setCellsClickedCount((prev) => prev + 1);
       // Multiplier will be updated by useEffect
       toast.success(`Safe! Potential winnings: ${(betAmount * calculatePotentialMultiplier(cellsClickedCount + 1, GRID_SIZE, numberOfMines[0])).toLocaleString()} $FUN`);
-      playSound("gemReveal"); // Play sound for safe tile reveal
+      play("gemReveal"); // Play sound for safe tile reveal
 
       // Check if all safe cells are revealed
       const revealedSafeCells = newGrid.filter(cell => cell.isClicked && !cell.hasMine).length;
@@ -195,7 +196,7 @@ const MinesGame = () => {
         setLastGamePayout(winnings - betAmount);
         setLastGameBetAmount(betAmount);
         setLastGameMessage(messageText);
-        playSound("cashOut"); // Play sound for cash out
+        play("cashOut"); // Play sound for cash out
         setTimeout(() => {
           setShowOutcomeDisplay(true);
         }, 1500);
@@ -221,7 +222,7 @@ const MinesGame = () => {
     setLastGamePayout(winnings - betAmount);
     setLastGameBetAmount(betAmount);
     setLastGameMessage(messageText);
-    playSound("cashOut"); // Play sound for cash out
+    play("cashOut"); // Play sound for cash out
     setTimeout(() => {
       setShowOutcomeDisplay(true);
     }, 1500);
@@ -240,7 +241,7 @@ const MinesGame = () => {
     const randomIndex = Math.floor(Math.random() * unrevealedCells.length);
     const randomCellId = unrevealedCells[randomIndex].id;
     toast.info("Picking a random unrevealed tile...");
-    playSound("click"); // Play sound for picking random tile
+    play("click"); // Play sound for picking random tile
     handleCellClick(randomCellId);
   };
 
@@ -266,7 +267,7 @@ const MinesGame = () => {
   const nextMultiplier = calculatePotentialMultiplier(cellsClickedCount + 1, GRID_SIZE, numberOfMines[0]);
 
   return (
-    <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white"> {/* Adjusted height: removed 72px for navbar */}
+    <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
       <Card className="w-full max-w-6xl bg-gray-800 border-gray-700 shadow-2xl">
         <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4">
           <CardTitle className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-600">
@@ -326,7 +327,7 @@ const MinesGame = () => {
                   max={GRID_SIZE - 1}
                   step={1}
                   value={numberOfMines}
-                  onValueChange={(value) => { setNumberOfMines(value); playSound("click"); }}
+                  onValueChange={(value) => { setNumberOfMines(value); play("click"); }}
                   className="w-full"
                   disabled={gameState !== "betting"}
                 />
@@ -354,16 +355,16 @@ const MinesGame = () => {
             </div>
 
             {gameState === "betting" && (
-              <Button onClick={() => { handleStartGame(); playSound("click"); }} className="w-full text-lg py-6 bg-green-600 hover:bg-green-700 text-white" disabled={!user}>
+              <Button onClick={() => { handleStartGame(); play("click"); }} className="w-full text-lg py-6 bg-green-600 hover:bg-green-700 text-white" disabled={!user}>
                 <Play className="mr-2 h-5 w-5" /> Start Game
               </Button>
             )}
             {gameState === "playing" && (
               <>
-                <Button onClick={() => { handlePickRandomTile(); playSound("click"); }} className="w-full text-lg py-6 bg-gray-600 hover:bg-gray-500 text-white">
+                <Button onClick={() => { handlePickRandomTile(); play("click"); }} className="w-full text-lg py-6 bg-gray-600 hover:bg-gray-500 text-white">
                   <Sparkles className="mr-2 h-5 w-5" /> Pick random tile
                 </Button>
-                <Button onClick={() => { handleCashOut(); playSound("click"); }} className="w-full text-lg py-6 bg-green-500 hover:bg-green-600 text-white">
+                <Button onClick={() => { handleCashOut(); play("click"); }} className="w-full text-lg py-6 bg-green-500 hover:bg-green-600 text-white">
                   <DollarSign className="mr-2 h-5 w-5" /> Cashout ({potentialWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $FUN)
                 </Button>
               </>

@@ -12,7 +12,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
-import { playSound } from "@/utils/audio"; // Import playSound
+import { useSound } from "@/context/SoundContext"; // Import useSound
 
 // Pre-calculate factorials for Binomial coefficient (nCk)
 const factorialCache: number[] = [1];
@@ -99,6 +99,7 @@ const getMultipliers = (rows: number, risk: RiskLevel): number[] => {
 
 const PlinkoGame = () => {
   const { user, updateBalance, globalSettings } = useAuth();
+  const { play } = useSound(); // Use useSound hook
   const [betAmount, setBetAmount] = useState<number>(1);
   const [risk, setRisk] = useState<RiskLevel>("medium");
   const [rows, setRows] = useState<number[]>([10]);
@@ -173,8 +174,8 @@ const PlinkoGame = () => {
     animationFrameIds.current.forEach(id => cancelAnimationFrame(id));
     animationFrameIds.current.clear();
     setChipsInPlay(0); 
-    playSound("shuffle"); // Play sound for initializing/resetting game
-  }, []);
+    play("shuffle"); // Play sound for initializing/resetting game
+  }, [play]);
 
   useEffect(() => {
     if (boardRef.current) {
@@ -189,7 +190,7 @@ const PlinkoGame = () => {
 
   const handleQuickBet = (value: number) => {
       setBetAmount(value);
-      playSound("click"); // Play sound on quick bet
+      play("click"); // Play sound on quick bet
   };
 
   const handleBetAmountModifier = (modifier: "half" | "double" | "up" | "down") => {
@@ -201,7 +202,7 @@ const PlinkoGame = () => {
       if (modifier === "down") newAmount = Math.max(1, prev - 1);
       return newAmount;
     });
-    playSound("click"); // Play sound on bet amount modification
+    play("click"); // Play sound on bet amount modification
   };
 
   const addGameResult = (multiplier: number, totalWinnings: number, totalBet: number) => {
@@ -324,7 +325,7 @@ const PlinkoGame = () => {
             animationFrameIds.current.delete(chipId);
 
             const landedMultiplier = currentMultipliers[finalSlotIndex];
-            playSound("slotLand"); // Play sound when chip lands in a slot
+            play("slotLand"); // Play sound when chip lands in a slot
             
             setCurrentRunResults(prev => [...prev, { multiplier: landedMultiplier, index: finalSlotIndex, bet: betAmount }]);
             
@@ -356,7 +357,7 @@ const PlinkoGame = () => {
     updateBalance(-totalBet);
     setGameState("dropping");
     setMessage(`Dropped ${chipsToDrop} chips. Total bet: ${totalBet.toLocaleString()} $FUN.`);
-    playSound("chip"); // Play sound for placing bet
+    play("chip"); // Play sound for placing bet
 
     for (let i = 0; i < chipsToDrop; i++) {
         const chipId = chipIdCounter.current++;
@@ -364,7 +365,7 @@ const PlinkoGame = () => {
         setChipPositions(prev => [...prev, { id: chipId, x: boardRef.current!.offsetWidth / 2, y: 0 }]);
         
         simulateDrop(chipId, i);
-        playSound("chipDrop"); // Play sound for each chip drop
+        play("chipDrop"); // Play sound for each chip drop
         await new Promise(resolve => setTimeout(resolve, 100)); 
     }
   };
@@ -392,11 +393,11 @@ const PlinkoGame = () => {
         toast.success(messageText);
         
         if (netWinnings > 0) {
-            playSound("win"); // Play win sound for positive net winnings
+            play("win"); // Play win sound for positive net winnings
         } else if (netWinnings < 0) {
-            playSound("lose"); // Play lose sound for negative net winnings
+            play("lose"); // Play lose sound for negative net winnings
         } else {
-            playSound("stand"); // Neutral sound for break-even
+            play("stand"); // Neutral sound for break-even
         }
 
         const avgMultiplier = totalWinnings / totalBetMade;
@@ -412,7 +413,7 @@ const PlinkoGame = () => {
         setGameState("betting");
         setMessage("Place your bet and drop the chip!");
     }
-  }, [chipsInPlay, currentRunResults, betAmount, updateBalance, chipsToDropNextClick]);
+  }, [chipsInPlay, currentRunResults, betAmount, updateBalance, chipsToDropNextClick, play]);
 
 
   const renderPegs = () => {
@@ -438,7 +439,7 @@ const PlinkoGame = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white"> {/* Adjusted height: removed 72px for navbar */}
+    <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
       <Card className="w-full max-w-6xl bg-gray-800 border-gray-700 shadow-2xl">
         <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4">
           <CardTitle className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">
@@ -491,7 +492,7 @@ const PlinkoGame = () => {
               <div className="flex items-center gap-2">
                 <Button 
                     variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" 
-                    onClick={() => { setChipsToDropNextClick(Math.max(1, chipsToDropNextClick - 1)); playSound("click"); }} 
+                    onClick={() => { setChipsToDropNextClick(Math.max(1, chipsToDropNextClick - 1)); play("click"); }} 
                 >- 1</Button>
                 <Input
                   type="number"
@@ -504,11 +505,11 @@ const PlinkoGame = () => {
                 />
                 <Button 
                     variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" 
-                    onClick={() => { setChipsToDropNextClick(Math.min(5, chipsToDropNextClick + 1)); playSound("click"); }} 
+                    onClick={() => { setChipsToDropNextClick(Math.min(5, chipsToDropNextClick + 1)); play("click"); }} 
                 >+ 1</Button>
                 <Button 
                     variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white flex-1" 
-                    onClick={() => { setChipsToDropNextClick(5); playSound("click"); }} 
+                    onClick={() => { setChipsToDropNextClick(5); play("click"); }} 
                 >Max (5)</Button>
               </div>
             </div>
@@ -520,21 +521,21 @@ const PlinkoGame = () => {
                 <Button
                   variant={risk === "low" ? "default" : "outline"}
                   className={cn("flex-1", risk === "low" ? "bg-green-600 hover:bg-green-700" : "bg-gray-600 hover:bg-gray-500 text-white")}
-                  onClick={() => { setRisk("low"); playSound("click"); }}
+                  onClick={() => { setRisk("low"); play("click"); }}
                 >
                   Low
                 </Button>
                 <Button
                   variant={risk === "medium" ? "default" : "outline"}
                   className={cn("flex-1", risk === "medium" ? "bg-yellow-600 hover:bg-yellow-700" : "bg-gray-600 hover:bg-gray-500 text-white")}
-                  onClick={() => { setRisk("medium"); playSound("click"); }}
+                  onClick={() => { setRisk("medium"); play("click"); }}
                 >
                   Medium
                 </Button>
                 <Button
                   variant={risk === "high" ? "default" : "outline"}
                   className={cn("flex-1", risk === "high" ? "bg-red-600 hover:bg-red-700" : "bg-gray-600 hover:bg-gray-500 text-white")}
-                  onClick={() => { setRisk("high"); playSound("click"); }}
+                  onClick={() => { setRisk("high"); play("click"); }}
                 >
                   High
                 </Button>
@@ -549,14 +550,14 @@ const PlinkoGame = () => {
                 max={12} // CAPPED AT 12 ROWS
                 step={1}
                 value={rows}
-                onValueChange={(value) => { setRows(value); playSound("click"); }}
+                onValueChange={(value) => { setRows(value); play("click"); }}
                 className="w-full"
               />
             </div>
 
             {/* Bet Button */}
             <Button 
-                onClick={() => { handleDrop(); playSound("click"); }} 
+                onClick={() => { handleDrop(); play("click"); }} 
                 className="w-full text-lg py-6 bg-green-600 hover:bg-green-700 text-white" 
                 disabled={!user} 
             >

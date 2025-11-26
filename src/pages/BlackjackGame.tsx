@@ -11,7 +11,7 @@ import { History, Crown, XCircle, Hand, CheckCircle, Info } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { playSound } from "@/utils/audio"; // Import the audio utility
+import { useSound } from "@/context/SoundContext"; // Import the new useSound hook
 import GameOutcomeDisplay from "@/components/GameOutcomeDisplay"; // Import the new component
 
 interface GameCard {
@@ -93,6 +93,7 @@ const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCar
 
 const BlackjackGame = () => {
   const { user, updateBalance, globalSettings } = useAuth();
+  const { play } = useSound(); // Use the new useSound hook
   const [deck, setDeck] = useState<GameCard[]>([]);
   const [playerHand, setPlayerHand] = useState<GameCard[]>([]);
   const [dealerHand, setDealerHand] = useState<GameCard[]>([]);
@@ -124,8 +125,8 @@ const BlackjackGame = () => {
     setAnimateDealerCardIndex(null); // Reset animation indices
     setLastGameOutcome(null); // Reset outcome display
     setShowOutcomeDisplay(false); // Reset outcome display visibility
-    playSound("shuffle");
-  }, []);
+    play("shuffle"); // Play sound
+  }, [play]);
 
   useEffect(() => {
     initializeGame();
@@ -140,15 +141,15 @@ const BlackjackGame = () => {
       const actualPayout = basePayout * houseEdgeFactor;
       balanceChange = actualPayout - betAmount;
       toast.success(`You ${outcome}! Gained ${balanceChange.toLocaleString()} $FUN.`);
-      playSound("win");
+      play("win"); // Play sound
     } else if (outcome === "lose") {
       balanceChange = -betAmount;
       toast.error(`You ${outcome}! Lost ${betAmount.toLocaleString()} $FUN.`);
-      playSound("lose");
+      play("lose"); // Play sound
     } else { // push
       balanceChange = 0;
       toast.info(`It's a ${outcome}! Your bet is returned.`);
-      playSound("stand"); // Neutral sound for push
+      play("stand"); // Neutral sound for push
     }
     updateBalance(balanceChange);
 
@@ -169,7 +170,7 @@ const BlackjackGame = () => {
     setTimeout(() => {
       setShowOutcomeDisplay(true);
     }, 1500); // 1.5 second delay
-  }, [betAmount, globalSettings.globalHouseEdge, updateBalance]);
+  }, [betAmount, globalSettings.globalHouseEdge, updateBalance, play]);
 
   // Moved resolveGame before dealerTurn
   const resolveGame = useCallback((finalDealerHand: GameCard[]) => {
@@ -210,7 +211,7 @@ const BlackjackGame = () => {
       let dealerValue = calculateHandValue(currentDealerHand);
       if (dealerValue < 17) {
         setMessage("Dealer hits...");
-        playSound("hit");
+        play("hit"); // Play sound
         setTimeout(() => {
           const newCard = currentDeck.pop()!;
           currentDealerHand.push(newCard);
@@ -225,7 +226,7 @@ const BlackjackGame = () => {
       }
     };
     playDealer();
-  }, [dealerHand, deck, resolveGame]);
+  }, [dealerHand, deck, resolveGame, play]);
 
   const dealInitialCards = () => {
     if (!user) {
@@ -244,11 +245,11 @@ const BlackjackGame = () => {
     if (deck.length < 10) {
         setDeck(createDeck());
         toast.info("Shuffling the deck!");
-        playSound("shuffle");
+        play("shuffle"); // Play sound
     }
 
     updateBalance(-betAmount); // Deduct bet immediately
-    playSound("chip"); // Sound for placing bet
+    play("chip"); // Sound for placing bet
 
     const newDeck = [...deck];
     const newPlayerHand: GameCard[] = [];
@@ -263,7 +264,7 @@ const BlackjackGame = () => {
         newPlayerHand.push(newDeck.pop()!);
         setPlayerHand([...newPlayerHand]);
         setAnimatePlayerCardIndex(0); // Animate first player card
-        playSound("deal");
+        play("deal"); // Play sound
     }, 500);
 
     // Dealer Card 1
@@ -271,7 +272,7 @@ const BlackjackGame = () => {
         newDealerHand.push(newDeck.pop()!);
         setDealerHand([...newDealerHand]);
         setAnimateDealerCardIndex(0); // Animate first dealer card
-        playSound("deal");
+        play("deal"); // Play sound
     }, 1000);
 
     // Player Card 2
@@ -279,7 +280,7 @@ const BlackjackGame = () => {
         newPlayerHand.push(newDeck.pop()!);
         setPlayerHand([...newPlayerHand]);
         setAnimatePlayerCardIndex(1); // Animate second player card
-        playSound("deal");
+        play("deal"); // Play sound
     }, 1500);
 
     // Dealer Card 2
@@ -288,7 +289,7 @@ const BlackjackGame = () => {
         setDealerHand([...newDealerHand]);
         setAnimateDealerCardIndex(1); // Animate second dealer card
         setDeck(newDeck); // Update deck after all initial cards are dealt
-        playSound("deal");
+        play("deal"); // Play sound
         
         // Reset animation indices after initial deal
         setTimeout(() => {
@@ -325,7 +326,7 @@ const BlackjackGame = () => {
 
   const hit = () => {
     if (gameState !== "playerTurn" || deck.length === 0) return;
-    playSound("hit");
+    play("hit"); // Play sound
 
     const newDeck = [...deck];
     const newCard = newDeck.pop()!;
@@ -348,7 +349,7 @@ const BlackjackGame = () => {
 
   const stand = () => {
     if (gameState !== "playerTurn") return;
-    playSound("stand");
+    play("stand"); // Play sound
     setMessage("You stand. Dealer's turn.");
     setTimeout(dealerTurn, 1000);
   };
@@ -358,7 +359,7 @@ const BlackjackGame = () => {
   const dealerFullValue = calculateHandValue(dealerHand);
 
   return (
-    <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white"> {/* Adjusted height: removed 72px for navbar */}
+    <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
       <Card className="w-full max-w-5xl bg-gray-800 border-gray-700 shadow-2xl">
         <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4 flex flex-row justify-between items-center">
           <div className="flex items-center gap-2 text-lg text-muted-foreground">
@@ -440,23 +441,23 @@ const BlackjackGame = () => {
                 disabled={gameState !== "betting"}
               />
               <div className="flex gap-2 mt-2">
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { setBetAmount(Math.max(1, Math.floor(betAmount / 2))); playSound("click"); }} disabled={gameState !== "betting"}>1/2</Button>
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { setBetAmount(betAmount * 2); playSound("click"); }} disabled={gameState !== "betting"}>2x</Button>
-                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { user && setBetAmount(user.balance); playSound("click"); }} disabled={gameState !== "betting" || !user}>Max</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { setBetAmount(Math.max(1, Math.floor(betAmount / 2))); play("click"); }} disabled={gameState !== "betting"}>1/2</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { setBetAmount(betAmount * 2); play("click"); }} disabled={gameState !== "betting"}>2x</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => { user && setBetAmount(user.balance); play("click"); }} disabled={gameState !== "betting" || !user}>Max</Button>
               </div>
             </div>
             <div className="flex gap-2 w-full md:w-auto mt-4 md:mt-0">
               {gameState === "betting" && (
-                <Button onClick={() => { dealInitialCards(); playSound("click"); }} className="flex-1 text-lg py-6 bg-green-600 hover:bg-green-700 text-white" disabled={!user}>
+                <Button onClick={() => { dealInitialCards(); play("click"); }} className="flex-1 text-lg py-6 bg-green-600 hover:bg-green-700 text-white" disabled={!user}>
                   Deal
                 </Button>
               )}
               {gameState === "playerTurn" && (
                 <>
-                  <Button onClick={() => { hit(); playSound("click"); }} className="flex-1 text-lg py-6 bg-blue-600 hover:bg-blue-700 text-white">
+                  <Button onClick={() => { hit(); play("click"); }} className="flex-1 text-lg py-6 bg-blue-600 hover:bg-blue-700 text-white">
                     <Hand className="mr-2 h-5 w-5" /> Hit
                   </Button>
-                  <Button onClick={() => { stand(); playSound("click"); }} className="flex-1 text-lg py-6 bg-purple-600 hover:bg-purple-700 text-white">
+                  <Button onClick={() => { stand(); play("click"); }} className="flex-1 text-lg py-6 bg-purple-600 hover:bg-purple-700 text-white">
                     <XCircle className="mr-2 h-5 w-5" /> Stand
                   </Button>
                   {/* Placeholder for Double and Split */}
