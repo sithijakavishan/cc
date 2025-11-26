@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Bomb, Gem, WalletCards, Play, Rocket, TrendingUp, Circle, Sparkles, Diamond as DiamondIcon } from 'lucide-react'; // Added Sparkles and DiamondIcon
+import { Bomb, Gem, WalletCards, Play, Rocket, TrendingUp, Circle, Sparkles, Diamond as DiamondIcon, Heart } from 'lucide-react'; // Added Heart icon
 import { cn } from '@/lib/utils';
 
 interface GameVisualsProps {
@@ -16,9 +16,17 @@ const GameVisuals = ({ gameId }: GameVisualsProps) => {
     case 'blackjack':
       return (
         <>
-          <WalletCards className={cn(baseIconClasses, "h-24 w-24 top-4 left-4 rotate-12 text-white")} />
-          <div className={cn(baseIconClasses, "w-16 h-24 bg-white/10 rounded-md border border-white/20 flex items-center justify-center text-4xl font-bold text-white top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-6")}>A</div>
-          <div className={cn(baseIconClasses, "w-16 h-24 bg-white/10 rounded-md border border-white/20 flex items-center justify-center text-4xl font-bold text-white bottom-4 right-4 rotate-6")}>K</div>
+          {/* More distinct playing cards with suits */}
+          <div className={cn(baseIconClasses, "w-20 h-28 bg-white/15 rounded-lg border border-white/20 flex flex-col items-center justify-center text-5xl font-bold text-white top-8 left-8 -rotate-12")}>
+            <span className="text-black">A</span>
+            <Heart className="h-8 w-8 text-red-400" />
+          </div>
+          <div className={cn(baseIconClasses, "w-20 h-28 bg-white/15 rounded-lg border border-white/20 flex flex-col items-center justify-center text-5xl font-bold text-white bottom-8 right-8 rotate-12")}>
+            <span className="text-black">K</span>
+            <DiamondIcon className="h-8 w-8 text-red-400" />
+          </div>
+          {/* Subtle chip */}
+          <div className={cn(baseIconClasses, "w-12 h-12 bg-gray-400/10 rounded-full border border-gray-300/20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2")} />
         </>
       );
     case 'mines':
