@@ -268,7 +268,7 @@ const MinesGame = () => {
 
   return (
     <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
-      <Card className="w-full max-w-screen-xl bg-gray-800 border-gray-700 shadow-2xl">
+      <Card className="w-full max-w-4xl bg-gray-800 border-gray-700 shadow-2xl"> {/* Changed max-w-screen-xl to max-w-4xl */}
         <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4">
           <CardTitle className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-600">
             Mines
@@ -277,9 +277,9 @@ const MinesGame = () => {
             Click cells to reveal multipliers and cash out before hitting a mine!
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col lg:flex-row gap-4 p-4 h-full"> {/* Changed gap-6 to gap-4 */}
+        <CardContent className="flex flex-col lg:flex-row gap-4 p-4 h-full">
           {/* Left Column: Controls and History */}
-          <div className="w-full lg:w-1/3 space-y-4 bg-gray-900 p-4 rounded-lg border border-gray-700"> {/* Changed space-y-6 to space-y-4 */}
+          <div className="w-full lg:w-1/3 space-y-4 bg-gray-900 p-4 rounded-lg border border-gray-700">
             <div className="flex justify-center gap-2 mb-4">
               <Button variant="secondary" className="flex-1" disabled>Manual</Button>
               {/* Removed the "Auto" button */}
@@ -378,7 +378,7 @@ const MinesGame = () => {
                 <h3 className="text-xl font-semibold flex items-center gap-2 text-gray-200">
                     <History className="h-5 w-5" /> Recent Games
                 </h3>
-                <ScrollArea className="h-32 w-full rounded-md border border-gray-700 p-4 bg-gray-900"> {/* Changed h-40 to h-32 */}
+                <ScrollArea className="h-32 w-full rounded-md border border-gray-700 p-4 bg-gray-900">
                     {gameResults.length === 0 ? (
                         <p className="text-center text-muted-foreground">No recent games.</p>
                     ) : (
