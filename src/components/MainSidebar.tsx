@@ -24,9 +24,9 @@ const MainSidebar = () => {
   const [activeTab, setActiveTab] = useState("casino"); // State for Casino/Sports toggle
 
   return (
-    <aside className="w-64 bg-background text-foreground p-4 border-r border-border flex flex-col h-full animate-slide-in-left">
+    <aside className="w-64 bg-sidebar text-sidebar-foreground p-4 border-r border-sidebar-border flex flex-col h-full animate-slide-in-left">
       {/* Logo */}
-      <Link to="/" className="text-3xl font-bold flex items-center gap-2 mb-4 text-foreground">
+      <Link to="/" className="text-3xl font-bold flex items-center gap-2 mb-4 text-sidebar-foreground">
         <Gem className="h-8 w-8 text-primary" />
         Stake
       </Link>
@@ -64,8 +64,8 @@ const MainSidebar = () => {
                     className={cn(
                       "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
                       isActive
-                        ? "bg-secondary text-foreground"
-                        : "text-foreground hover:bg-secondary hover:text-foreground"
+                        ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                        : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                     )}
                   >
                     <item.icon className="h-5 w-5" />
@@ -80,7 +80,7 @@ const MainSidebar = () => {
 
       {/* User Info and Balance at the bottom */}
       {user ? (
-        <div className="mt-auto pt-4 border-t border-border space-y-3">
+        <div className="mt-auto pt-4 border-t border-sidebar-border space-y-3">
           {/* Balance Display */}
           <div className="flex items-center justify-between gap-2 bg-card text-foreground px-3 py-2 rounded-md text-lg font-semibold shadow-sm">
             <span>Balance:</span>
@@ -88,7 +88,7 @@ const MainSidebar = () => {
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="w-full justify-start relative h-10 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary hover:text-foreground">
+              <Button variant="ghost" className="w-full justify-start relative h-10 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
                 <Avatar className="h-8 w-8 mr-2">
                   <AvatarFallback className="bg-primary text-primary-foreground">{user.email.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
@@ -118,7 +118,7 @@ const MainSidebar = () => {
           </DropdownMenu>
         </div>
       ) : (
-        <div className="mt-auto pt-4 border-t border-border">
+        <div className="mt-auto pt-4 border-t border-sidebar-border">
           <Link to="/login">
             <Button className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">Login</Button>
           </Link>

@@ -4,66 +4,82 @@
 
 @layer base {
   :root {
-    --background: 210 20% 12%; /* Dark blue-gray */
-    --foreground: 210 20% 90%; /* Light gray text */
+    --background: 220 20% 8%;   /* Very dark charcoal with a hint of blue */
+    --foreground: 220 20% 95%;  /* Soft white for text */
 
-    --card: 210 18% 15%; /* Slightly lighter dark blue-gray for cards */
-    --card-foreground: 210 20% 90%;
+    --card: 220 15% 12%;        /* Slightly lighter than background for cards */
+    --card-foreground: 220 20% 95%;
 
-    --popover: 210 18% 15%;
-    --popover-foreground: 210 20% 90%;
+    --popover: 220 15% 12%;
+    --popover-foreground: 220 20% 95%;
 
-    --primary: 140 60% 50%; /* Bright green accent */
-    --primary-foreground: 210 20% 12%; /* Dark text on green */
+    --primary: 140 70% 55%;     /* Vibrant green accent */
+    --primary-foreground: 220 20% 8%; /* Dark text on primary */
 
-    --secondary: 210 18% 15%; /* Secondary background, similar to card */
-    --secondary-foreground: 210 20% 90%;
+    --secondary: 220 10% 18%;   /* Darker gray for secondary elements */
+    --secondary-foreground: 220 20% 90%;
 
-    --muted: 210 18% 15%;
-    --muted-foreground: 210 10% 50%; /* Medium gray for muted text */
+    --muted: 220 10% 18%;
+    --muted-foreground: 220 10% 50%; /* Medium gray for muted text */
 
-    --accent: 210 18% 15%;
-    --accent-foreground: 210 20% 90%;
+    --accent: 220 10% 18%;
+    --accent-foreground: 220 20% 90%;
 
     --destructive: 0 84.2% 60.2%; /* Red for destructive actions */
     --destructive-foreground: 210 40% 98%;
 
-    --border: 210 15% 25%; /* Darker gray border */
-    --input: 210 18% 15%;
-    --ring: 140 60% 50%; /* Green ring focus */
+    --border: 220 10% 25%;      /* Subtle dark gray border */
+    --input: 220 15% 12%;
+    --ring: 140 70% 55%;        /* Green ring focus */
+
+    --sidebar: 220 18% 10%; /* Slightly darker for sidebar */
+    --sidebar-foreground: 220 20% 90%;
+    --sidebar-accent: 220 15% 15%; /* Hover state for sidebar items */
+    --sidebar-accent-foreground: 220 20% 95%;
+    --sidebar-border: 220 10% 20%;
+    --sidebar-primary: 140 70% 55%; /* Active state for sidebar items */
+    --sidebar-primary-foreground: 220 20% 8%;
 
     --radius: 0.5rem;
   }
 
   .dark {
     /* In this theme, :root already defines the dark theme, so .dark can be identical */
-    --background: 210 20% 12%;
-    --foreground: 210 20% 90%;
+    --background: 220 20% 8%;
+    --foreground: 220 20% 95%;
 
-    --card: 210 18% 15%;
-    --card-foreground: 210 20% 90%;
+    --card: 220 15% 12%;
+    --card-foreground: 220 20% 95%;
 
-    --popover: 210 18% 15%;
-    --popover-foreground: 210 20% 90%;
+    --popover: 220 15% 12%;
+    --popover-foreground: 220 20% 95%;
 
-    --primary: 140 60% 50%;
-    --primary-foreground: 210 20% 12%;
+    --primary: 140 70% 55%;
+    --primary-foreground: 220 20% 8%;
 
-    --secondary: 210 18% 15%;
-    --secondary-foreground: 210 20% 90%;
+    --secondary: 220 10% 18%;
+    --secondary-foreground: 220 20% 90%;
 
-    --muted: 210 18% 15%;
-    --muted-foreground: 210 10% 50%;
+    --muted: 220 10% 18%;
+    --muted-foreground: 220 10% 50%;
 
-    --accent: 210 18% 15%;
-    --accent-foreground: 210 20% 90%;
+    --accent: 220 10% 18%;
+    --accent-foreground: 220 20% 90%;
 
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 210 15% 25%;
-    --input: 210 18% 15%;
-    --ring: 140 60% 50%;
+    --border: 220 10% 25%;
+    --input: 220 15% 12%;
+    --ring: 140 70% 55%;
+
+    --sidebar: 220 18% 10%;
+    --sidebar-foreground: 220 20% 90%;
+    --sidebar-accent: 220 15% 15%;
+    --sidebar-accent-foreground: 220 20% 95%;
+    --sidebar-border: 220 10% 20%;
+    --sidebar-primary: 140 70% 55%;
+    --sidebar-primary-foreground: 220 20% 8%;
   }
 }
 

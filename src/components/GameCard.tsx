@@ -21,8 +21,8 @@ const GameCard = ({ game }: GameCardProps) => {
   return (
     <Link to={game.path} className="block">
       <div className={cn(
-        "relative w-full h-48 rounded-lg overflow-hidden shadow-lg transition-all duration-300 ease-in-out",
-        "bg-card border border-border hover:border-primary hover:shadow-xl",
+        "relative w-full h-48 rounded-lg overflow-hidden transition-all duration-300 ease-in-out",
+        "bg-card border border-border hover:border-primary shadow-custom-medium hover:shadow-custom-dark",
         "transform hover:-translate-y-1"
       )}>
         {/* Game Gradient Background (lowest layer) */}

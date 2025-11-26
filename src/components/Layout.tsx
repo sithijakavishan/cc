@@ -31,7 +31,7 @@ const Layout = () => {
 
       <div className="flex flex-col flex-grow"> {/* Main content area wrapper */}
         {/* Top bar for search, sign in/register */}
-        <header className="flex items-center justify-between p-4 bg-card border-b border-border">
+        <header className="flex items-center justify-between p-4 bg-card border-b border-border shadow-custom-light">
           <div className="relative flex-grow max-w-md mr-4">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -59,7 +59,7 @@ const Layout = () => {
           <Outlet /> {/* This will render Index.tsx or other main content */}
         </main>
 
-        <footer className="bg-card text-muted-foreground p-4 text-center text-sm border-t border-border">
+        <footer className="bg-card text-muted-foreground p-4 text-center text-sm border-t border-border shadow-custom-light">
           <p className="mb-2">
             This is a simulation for entertainment and testing. No real value. Not a gambling site.
           </p>
