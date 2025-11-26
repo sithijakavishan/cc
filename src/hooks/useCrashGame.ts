@@ -15,8 +15,23 @@ export interface GameResult {
 
 export type GameState = "betting" | "running" | "crashed" | "cashed_out";
 
-const TRAIL_INTERVAL_MS = 50; // Add a trail point every 50ms
-const MAX_TRAIL_POINTS = 30; // Keep a maximum of 30 trail points for the line
+interface SmokeParticle {
+  id: number;
+  offsetFromRocketX: number; // Initial horizontal offset from rocket center
+  offsetFromRocketY: number; // Initial vertical offset from rocket center (bottom)
+  opacity: number;
+  size: number; // Diameter of the smoke particle
+  createdAt: DOMHighResTimeStamp;
+}
+
+// Constants for smoke particle animation
+const SMOKE_GEN_INTERVAL_MS = 50; // How often a new smoke particle is generated
+const SMOKE_LIFETIME_MS = 800; // How long a smoke particle lasts
+const SMOKE_INITIAL_SIZE = 8; // Starting size in pixels
+const SMOKE_FINAL_SIZE = 25; // Ending size in pixels
+const SMOKE_INITIAL_OPACITY = 0.6; // Starting opacity
+const SMOKE_DRIFT_X_MAX = 15; // Max horizontal drift from origin (pixels)
+const SMOKE_DRIFT_Y_MAX = 30; // Max vertical drift downwards from origin (pixels)
 
 export const useCrashGame = () => {
   const { user, updateBalance, globalSettings } = useAuth();
@@ -35,9 +50,10 @@ export const useCrashGame = () => {
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
 
-  // Line trail states
-  const [multiplierHistory, setMultiplierHistory] = useState<number[]>([]);
-  const lastTrailPointTime = useRef<DOMHighResTimeStamp | null>(null);
+  // Smoke trail states
+  const [smokeParticles, setSmokeParticles] = useState<SmokeParticle[]>([]);
+  const smokeParticleIdCounter = useRef(0);
+  const lastSmokeGenTime = useRef<DOMHighResTimeStamp | null>(null);
 
   const animationFrameId = useRef<number | null>(null);
   const startTime = useRef<DOMHighResTimeStamp | null>(null);
@@ -57,8 +73,9 @@ export const useCrashGame = () => {
     setLastGameBetAmount(0);
     setLastGameMessage("");
     setShowOutcomeDisplay(false);
-    setMultiplierHistory([]); // Reset multiplier history
-    lastTrailPointTime.current = null;
+    setSmokeParticles([]); // Reset smoke particles
+    smokeParticleIdCounter.current = 0;
+    lastSmokeGenTime.current = null;
   }, []);
 
   useEffect(() => {
@@ -135,8 +152,9 @@ export const useCrashGame = () => {
     setCashedOutMultiplier(null);
     setMessage("Game is running... Cash out before it crashes!");
     startTime.current = performance.now();
-    setMultiplierHistory([1.0]); // Start history with initial multiplier
-    lastTrailPointTime.current = performance.now(); // Initialize for trail
+    setSmokeParticles([]); // Clear smoke on new game start
+    smokeParticleIdCounter.current = 0;
+    lastSmokeGenTime.current = performance.now(); // Initialize for smoke generation
 
     const animateMultiplier = (timestamp: DOMHighResTimeStamp) => {
       if (!startTime.current) startTime.current = timestamp;
@@ -159,20 +177,61 @@ export const useCrashGame = () => {
 
       setCurrentMultiplier(parseFloat(newMultiplier.toFixed(2)));
 
-      // Add trail point to history
-      if (lastTrailPointTime.current === null || timestamp - lastTrailPointTime.current > TRAIL_INTERVAL_MS) {
-        setMultiplierHistory(prev => {
-          const updatedHistory = [...prev, newMultiplier];
-          return updatedHistory.slice(-MAX_TRAIL_POINTS); // Keep only the last MAX_TRAIL_POINTS
-        });
-        lastTrailPointTime.current = timestamp;
+      // Smoke particle generation and update
+      if (gameState === "running") {
+        // Generate new smoke particle
+        if (lastSmokeGenTime.current === null || timestamp - lastSmokeGenTime.current > SMOKE_GEN_INTERVAL_MS) {
+          setSmokeParticles(prev => {
+            const newParticle: SmokeParticle = {
+              id: smokeParticleIdCounter.current++,
+              offsetFromRocketX: (Math.random() - 0.5) * 5, // Start very close to center
+              offsetFromRocketY: 12 + (Math.random() * 5), // Start just below rocket (h-24 rocket, so 12px from center is bottom)
+              opacity: SMOKE_INITIAL_OPACITY,
+              size: SMOKE_INITIAL_SIZE,
+              createdAt: timestamp,
+            };
+            return [...prev, newParticle];
+          });
+          lastSmokeGenTime.current = timestamp;
+        }
+
+        // Update existing smoke particles
+        setSmokeParticles(prev => prev.map(p => {
+          const age = timestamp - p.createdAt;
+          if (age > SMOKE_LIFETIME_MS) return null; // Mark for removal
+
+          const progress = age / SMOKE_LIFETIME_MS;
+          const newOpacity = SMOKE_INITIAL_OPACITY * (1 - progress);
+          const newSize = SMOKE_INITIAL_SIZE + (SMOKE_FINAL_SIZE - SMOKE_INITIAL_SIZE) * progress;
+          
+          // Drift outwards and downwards relative to its initial offset
+          const driftY = SMOKE_DRIFT_Y_MAX * progress;
+          const driftX = SMOKE_DRIFT_X_MAX * (Math.sin(progress * Math.PI) * (p.id % 2 === 0 ? 1 : -1)); // Sine wave for left/right drift
+
+          return {
+            ...p,
+            opacity: newOpacity,
+            size: newSize,
+            offsetFromRocketY: p.offsetFromRocketY + driftY,
+            offsetFromRocketX: p.offsetFromRocketX + driftX,
+          };
+        }).filter(p => p !== null) as SmokeParticle[]);
+      } else if (gameState === "crashed" || gameState === "cashed_out") {
+        // Fade out remaining smoke particles quickly when game ends
+        setSmokeParticles(prev => prev.map(p => {
+            const age = timestamp - p.createdAt;
+            const progress = age / SMOKE_LIFETIME_MS;
+            const newOpacity = p.opacity * (1 - progress * 2); // Fade out faster
+            if (newOpacity <= 0.05) return null;
+            return { ...p, opacity: newOpacity };
+        }).filter(p => p !== null) as SmokeParticle[]);
       }
 
       animationFrameId.current = requestAnimationFrame(animateMultiplier);
     };
 
     animationFrameId.current = requestAnimationFrame(animateMultiplier);
-  }, [user, betAmount, updateBalance, generateCrashPoint, endGame, currentMultiplier]);
+  }, [user, betAmount, updateBalance, generateCrashPoint, endGame, currentMultiplier, gameState]);
 
   const cashOut = useCallback(() => {
     if (gameState !== "running") return;
@@ -197,8 +256,7 @@ export const useCrashGame = () => {
     lastGameBetAmount,
     lastGameMessage,
     showOutcomeDisplay,
-    multiplierHistory, // Expose multiplierHistory
-    MAX_TRAIL_POINTS, // Expose MAX_TRAIL_POINTS
+    smokeParticles, // Expose smokeParticles
     // Actions
     setBetAmount,
     startGame,

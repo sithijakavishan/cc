@@ -28,8 +28,7 @@ const CrashGame = () => {
     lastGameBetAmount,
     lastGameMessage,
     showOutcomeDisplay,
-    multiplierHistory, // Get multiplierHistory from hook
-    MAX_TRAIL_POINTS, // Get MAX_TRAIL_POINTS from hook
+    smokeParticles, // Get smokeParticles from hook
     setBetAmount,
     startGame,
     cashOut,
@@ -141,27 +140,24 @@ const CrashGame = () => {
           {/* Right Column: Game Display */}
           <div className="flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner relative overflow-hidden flex-grow">
             <div className="relative w-full aspect-square flex items-center justify-center">
-              {/* SVG for the line trail */}
-              <svg className="absolute inset-0 w-full h-full z-0">
-                <defs>
-                  <linearGradient id="gradient-trail" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="rgba(74, 222, 128, 0)" /> {/* Green, fully transparent */}
-                    <stop offset="100%" stopColor="rgba(74, 222, 128, 1)" /> {/* Green, fully opaque */}
-                  </linearGradient>
-                </defs>
-                <polyline
-                  fill="none"
-                  stroke="url(#gradient-trail)"
-                  strokeWidth="4"
-                  points={multiplierHistory.map((mult, index) => {
-                    // Scale x from 10% to 90% of the SVG width
-                    const x = (index / (MAX_TRAIL_POINTS - 1)) * 80 + 10;
-                    // Scale y to match rocket's vertical movement: 1x at 30% top, moving up by 2% per 1x multiplier
-                    const y = 30 - (mult - 1) * 2;
-                    return `${x},${y}`;
-                  }).join(' ')}
+              {/* Smoke particles */}
+              {smokeParticles.map(p => (
+                <div
+                  key={p.id}
+                  className="absolute bg-gray-400 rounded-full z-0" // Gray smoke, behind rocket
+                  style={{
+                    // Position relative to rocket's current position
+                    top: '30%', 
+                    left: '50%',
+                    transform: `translate(-50%, -50%) translateY(-${(currentMultiplier - 1) * 10}px) translate(${p.offsetFromRocketX}px, ${p.offsetFromRocketY}px)`,
+                    width: `${p.size}px`,
+                    height: `${p.size}px`,
+                    opacity: p.opacity,
+                    filter: `blur(${p.size / 4}px)`, // Add blur for smoke effect
+                    transition: 'transform 0.05s linear, opacity 0.05s linear, width 0.05s linear, height 0.05s linear', // Smooth transitions
+                  }}
                 />
-              </svg>
+              ))}
 
               {/* Rocket Icon */}
               <Rocket
