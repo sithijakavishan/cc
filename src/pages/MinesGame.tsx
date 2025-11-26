@@ -408,7 +408,7 @@ const MinesGame = () => {
           <div className="flex-1 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner">
             {/* Game Grid Container - ensures square aspect ratio and centers */}
             <div className="relative w-full max-w-xl aspect-square flex flex-col items-center justify-center">
-              <div className="grid grid-cols-5 gap-0 bg-gray-900 rounded-lg shadow-inner w-full h-full">
+              <div className="grid grid-cols-5 gap-[2px] p-1 bg-gray-900 rounded-lg shadow-inner w-full h-full">
                 {grid.map((cell) => (
                   <Button
                     key={cell.id}
