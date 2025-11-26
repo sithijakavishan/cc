@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import GameSection from "@/components/GameSection";
+import ProviderLogos from "@/components/ProviderLogos";
 import { stakeOriginals, slotsGames, providers } from "@/data/games"; // Import game data
 
 const Index = () => {
@@ -27,25 +29,22 @@ const Index = () => {
       {/* Tab Content */}
       {activeTab === "lobby" && (
         <div className="space-y-8">
-          {/* Removed GameSection for Stake Originals */}
-          <h2 className="text-2xl font-bold text-foreground mb-4">Welcome to Stake Originals</h2>
-          <p className="text-muted-foreground">Explore our exclusive collection of casino games.</p>
-          <Link to="/games">
-            <Button className="mt-4 bg-primary hover:bg-primary/90 text-primary-foreground">View All Games</Button>
-          </Link>
+          <GameSection title="Stake Originals" games={stakeOriginals.slice(0, 6)} link="/games" />
+          {/* Removed Slots section */}
+          {/* Removed Providers section */}
         </div>
       )}
 
       {activeTab === "stake-originals" && (
         <div className="space-y-8">
-          {/* Removed GameSection for All Stake Originals */}
+          <GameSection title="All Stake Originals" games={stakeOriginals} />
         </div>
       )}
 
       {activeTab === "slots" && (
         <div className="space-y-8">
-          {/* Removed GameSection for All Slots */}
-          {/* Removed ProviderLogos */}
+          <GameSection title="All Slots" games={slotsGames} />
+          <ProviderLogos providers={providers} />
         </div>
       )}
     </div>
