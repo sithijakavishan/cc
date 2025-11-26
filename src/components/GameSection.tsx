@@ -13,7 +13,7 @@ interface GameSectionProps {
     image: string;
     players: string;
     path: string;
-    gradient?: string;
+    gradient: string; // Made gradient required
   }>;
   link?: string; // Optional link to view all games in this section
 }
