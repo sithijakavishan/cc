@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, Settings, Gem, WalletCards, Bomb, Play, Diamond, Rocket } from "lucide-react"; // Import Rocket icon
+import { LayoutDashboard, Users, Settings, Gem, WalletCards, Bomb, Play, Diamond } from "lucide-react"; // Removed Rocket icon
 
 export const sidebarNavItems = [
   {
@@ -9,7 +9,6 @@ export const sidebarNavItems = [
         href: "/",
         icon: LayoutDashboard,
       },
-      // Removed Promotions tab
     ],
   },
   {
@@ -40,22 +39,16 @@ export const sidebarNavItems = [
         href: "/plinko",
         icon: Play,
       },
-      {
-        name: "Crash", // Add Crash to sidebar
-        href: "/crash",
-        icon: Rocket,
-      },
-      // Add more casino games here
+      // Removed Crash from sidebar
     ],
   },
-  // You can add more sections like "Sports" if needed
 ];
 
 export const stakeOriginals = [
   {
     id: "blackjack",
     name: "Blackjack",
-    image: "/game-previews/blackjack-preview.png", // This image path is no longer used for display, but kept for consistency if needed elsewhere.
+    image: "/game-previews/blackjack-preview.png",
     players: "100+ playing",
     path: "/blackjack",
     gradient: "from-green-500 to-emerald-700",
@@ -63,7 +56,7 @@ export const stakeOriginals = [
   {
     id: "mines",
     name: "Mines",
-    image: "/game-previews/mines-preview.png", // This image path is no longer used for display.
+    image: "/game-previews/mines-preview.png",
     players: "80+ playing",
     path: "/mines",
     gradient: "from-yellow-500 to-orange-700",
@@ -71,7 +64,7 @@ export const stakeOriginals = [
   {
     id: "baccarat",
     name: "Baccarat",
-    image: "/game-previews/baccarat-preview.png", // This image path is no longer used for display.
+    image: "/game-previews/baccarat-preview.png",
     players: "60+ playing",
     path: "/baccarat",
     gradient: "from-red-500 to-purple-700",
@@ -79,19 +72,10 @@ export const stakeOriginals = [
   {
     id: "plinko",
     name: "Plinko",
-    image: "/game-previews/plinko-preview.png", // This image path is no longer used for display.
+    image: "/game-previews/plinko-preview.png",
     players: "120+ playing",
     path: "/plinko",
     gradient: "from-purple-500 to-pink-700",
   },
-  {
-    id: "crash",
-    name: "Crash",
-    image: "/game-previews/crash-preview.png", // This image path is no longer used for display.
-    players: "150+ playing",
-    path: "/crash",
-    gradient: "from-blue-500 to-indigo-700",
-  },
+  // Removed Crash from stake originals
 ];
-
-// Removed slotsGames and providers exports

@@ -18,10 +18,7 @@ import MinesGame from "./pages/MinesGame";
 import BaccaratGame from "./pages/BaccaratGame";
 import PlinkoGame from "./pages/PlinkoGame";
 import GamesPage from "./pages/GamesPage"; 
-import CrashGame from "./pages/CrashGame"; // Import CrashGame
 import React from "react";
-
-// Removed: import GameLayout from "./components/GameLayout"; // No longer needed
 
 const queryClient = new QueryClient();
 
@@ -45,7 +42,6 @@ const App = () => {
                   <Route path="mines" element={<MinesGame />} />
                   <Route path="plinko" element={<PlinkoGame />} />
                   <Route path="baccarat" element={<BaccaratGame />} />
-                  <Route path="crash" element={<CrashGame />} /> {/* Add CrashGame route */}
                   {/* Add other player games here */}
                 </Route>
                 {/* Admin Protected Routes */}
@@ -60,7 +56,6 @@ const App = () => {
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
               </Route>
-              {/* Removed the separate Baccarat route with GameLayout */}
             </Routes>
           </AuthProvider>
         </BrowserRouter>
