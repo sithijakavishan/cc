@@ -277,7 +277,7 @@ const PlinkoGame = () => {
         }
 
         const lastPoint = pathPoints[pathPoints.length - 1];
-        const finalYPos = boardHeight - verticalSpacing / 2;
+        const finalYPos = boardHeight - 64; // Chips land 64px from the bottom, above the multiplier slots
         pathPoints.push({ x: lastPoint.x, y: finalYPos });
         
         let currentPathIndex = 0;
@@ -632,7 +632,7 @@ const PlinkoGame = () => {
                             ))}
 
                             {/* Multiplier Slots */}
-                            <div className="absolute bottom-0 left-0 right-0 flex justify-center gap-1 p-2">
+                            <div className="absolute bottom-0 left-0 right-0 flex justify-center gap-1 p-2 h-16"> {/* Added h-16 */}
                                 {currentMultipliers.map((mult, index) => (
                                     <div
                                         key={index}
