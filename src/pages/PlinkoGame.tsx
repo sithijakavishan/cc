@@ -7,12 +7,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
-import { History, Play, ChevronUp, ChevronDown, Repeat2 } from "lucide-react";
+import { History, Play, ChevronUp, ChevronDown, Repeat2, DollarSign } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
-// Removed: import { useSound } from "@/context/SoundContext"; 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 // Pre-calculate factorials for Binomial coefficient (nCk)
 const factorialCache: number[] = [1];
@@ -99,10 +105,10 @@ const getMultipliers = (rows: number, risk: RiskLevel): number[] => {
 
 const PlinkoGame = () => {
     const { user, updateBalance, globalSettings } = useAuth();
-    // Removed: const { play } = useSound(); 
+    const [activeMode, setActiveMode] = useState<"manual" | "auto">("manual");
     const [betAmount, setBetAmount] = useState<number>(1);
     const [risk, setRisk] = useState<RiskLevel>("medium");
-    const [rows, setRows] = useState<number[]>([10]);
+    const [rows, setRows] = useState<number>(8); // Default to 8 rows as per image
     
     const [chipsToDropNextClick, setChipsToDropNextClick] = useState<number>(1); 
 
@@ -121,12 +127,12 @@ const PlinkoGame = () => {
     const boardRef = useRef<HTMLDivElement>(null);
     const animationFrameIds = useRef<Map<number, number>>(new Map());
     const chipIdCounter = useRef<number>(0);
-    const currentMultipliers = getMultipliers(rows[0], risk);
+    const currentMultipliers = getMultipliers(rows, risk);
 
     const [pegPositions, setPegPositions] = useState<Array<Array<{ x: number; y: number }>>>([]);
 
     const calculatePegPositions = useCallback(() => {
-        const numRows = rows[0];
+        const numRows = rows;
         const boardElement = boardRef.current;
         if (!boardElement) return;
 
@@ -167,7 +173,7 @@ const PlinkoGame = () => {
             calculatePegPositions();
             const handleResize = () => calculatePegPositions();
             window.addEventListener('resize', handleResize);
-            return () => window.removeEventListener('change', handleResize); // Changed 'resize' to 'change' for consistency
+            return () => window.removeEventListener('change', handleResize); 
         }
     }, [calculatePegPositions, boardRef.current]);
 
@@ -182,7 +188,6 @@ const PlinkoGame = () => {
         animationFrameIds.current.forEach(id => cancelAnimationFrame(id));
         animationFrameIds.current.clear();
         setChipsInPlay(0); 
-        // Removed: play("shuffle"); // Play sound for initializing/resetting game
     }, []);
 
     useEffect(() => {
@@ -190,27 +195,19 @@ const PlinkoGame = () => {
             calculatePegPositions();
         }
         initializeGame();
-    }, [initializeGame, rows[0], risk, calculatePegPositions]);
+    }, [initializeGame, rows, risk, calculatePegPositions]);
 
     const handleBetAmountChange = (value: number) => {
-        setBetAmount(Math.max(1, Math.floor(value)));
+        setBetAmount(Math.max(1, parseFloat(value.toFixed(2))));
     };
 
-    const handleQuickBet = (value: number) => {
-        setBetAmount(value);
-        // Removed: play("ui_click"); // Play sound on quick bet
-    };
-
-    const handleBetAmountModifier = (modifier: "half" | "double" | "up" | "down") => {
+    const handleBetAmountModifier = (modifier: "half" | "double") => {
         setBetAmount(prev => {
             let newAmount = prev;
             if (modifier === "half") newAmount = Math.max(1, Math.floor(prev / 2));
             if (modifier === "double") newAmount = prev * 2;
-            if (modifier === "up") newAmount = prev + 1;
-            if (modifier === "down") newAmount = Math.max(1, prev - 1);
-            return newAmount;
+            return parseFloat(newAmount.toFixed(2));
         });
-        // Removed: play("ui_click"); // Play sound on bet amount modification
     };
 
     const addGameResult = (multiplier: number, totalWinnings: number, totalBet: number) => {
@@ -220,7 +217,7 @@ const PlinkoGame = () => {
             winnings: totalWinnings - totalBet, 
             timestamp: new Date().toLocaleTimeString(),
             risk,
-            rows: rows[0],
+            rows,
         };
         setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
     };
@@ -231,7 +228,7 @@ const PlinkoGame = () => {
     const simulateDrop = (chipId: number, dropIndex: number) => {
         setChipsInPlay(prev => prev + 1); 
 
-        const numRows = rows[0];
+        const numRows = rows;
         const boardWidth = boardRef.current!.offsetWidth;
         const boardHeight = boardRef.current!.offsetHeight;
         
@@ -327,7 +324,6 @@ const PlinkoGame = () => {
                     if (isAtPeg) {
                         const now = performance.now();
                         if (now - lastPegHitTime.current > PEG_HIT_COOLDOWN) {
-                             // Removed: play("peg_hit"); // Play sound when chip hits a peg
                              lastPegHitTime.current = now;
                         }
                     }
@@ -352,7 +348,6 @@ const PlinkoGame = () => {
                 animationFrameIds.current.delete(chipId);
 
                 const landedMultiplier = currentMultipliers[finalSlotIndex];
-                // Removed: play("slot_land"); // Play sound when chip lands in a slot
                 
                 setCurrentRunResults(prev => [...prev, { multiplier: landedMultiplier, index: finalSlotIndex, bet: betAmount }]);
                 
@@ -384,7 +379,6 @@ const PlinkoGame = () => {
         updateBalance(-totalBet);
         setGameState("dropping");
         setMessage(`Dropped ${chipsToDrop} chips. Total bet: ${totalBet.toLocaleString()} $FUN.`);
-        // Removed: play("start_drop"); // Play sound for dropping the chip(s)
 
         for (let i = 0; i < chipsToDrop; i++) {
             const chipId = chipIdCounter.current++;
@@ -392,8 +386,6 @@ const PlinkoGame = () => {
             setChipPositions(prev => [...prev, { id: chipId, x: boardRef.current!.offsetWidth / 2, y: 0 }]);
             
             simulateDrop(chipId, i);
-            // Optional: You can play a very subtle chip drop sound for each chip, but 'start_drop' is often enough.
-            // Removed: play("chipDrop"); 
             await new Promise(resolve => setTimeout(resolve, 100)); 
         }
     };
@@ -420,14 +412,6 @@ const PlinkoGame = () => {
             setMessage(messageText);
             toast.success(messageText);
             
-            // Removed: if (netWinnings > 0) {
-            // Removed:      play("win_jingle"); // Play win sound for positive net winnings
-            // Removed: } else if (netWinnings < 0) {
-            // Removed:      play("lose_sound"); // Play lose sound for negative net winnings
-            // Removed: } else {
-            // Removed:      play("stand_sound"); // Neutral sound for break-even
-            // Removed: }
-
             const avgMultiplier = totalWinnings / totalBetMade;
             addGameResult(avgMultiplier, totalWinnings, totalBetMade);
 
@@ -466,9 +450,15 @@ const PlinkoGame = () => {
         return "bg-green-700";
     };
 
+    const getVerticalMultiplierColor = (multiplier: number) => {
+        if (multiplier < 1) return "bg-red-600";
+        if (multiplier === 1) return "bg-yellow-500";
+        return "bg-green-600";
+    };
+
     return (
         <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
-            <Card className="w-full max-w-4xl bg-gray-800 border-gray-700 shadow-2xl">
+            <Card className="w-full max-w-6xl bg-gray-800 border-gray-700 shadow-2xl">
                 <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4">
                     <CardTitle className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">
                         Plinko
@@ -477,158 +467,99 @@ const PlinkoGame = () => {
                         {message}
                     </CardDescription>
                 </CardHeader>
-                <CardContent className="grid grid-cols-1 lg:grid-cols-2 gap-6 p-6">
-                    {/* Left Column: Controls and History */}
+                <CardContent className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6">
+                    {/* Left Column: Controls */}
                     <div className="lg:col-span-1 space-y-6">
                         
+                        {/* Manual / Auto Tabs */}
+                        <div className="flex bg-gray-700 rounded-md p-1 mb-4">
+                            <Button
+                                variant="ghost"
+                                className={cn(
+                                    "flex-1 h-8 text-sm font-medium",
+                                    activeMode === "manual" ? "bg-primary text-primary-foreground hover:bg-primary/90" : "text-muted-foreground hover:bg-gray-600"
+                                )}
+                                onClick={() => setActiveMode("manual")}
+                            >
+                                Manual
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                className={cn(
+                                    "flex-1 h-8 text-sm font-medium",
+                                    activeMode === "auto" ? "bg-primary text-primary-foreground hover:bg-primary/90" : "text-muted-foreground hover:bg-gray-600"
+                                )}
+                                onClick={() => toast.info("Auto mode is not implemented yet!")} // Placeholder for auto mode
+                            >
+                                Auto
+                            </Button>
+                        </div>
+
                         {/* Bet Amount */}
                         <div className="space-y-2">
-                            <Label htmlFor="bet-amount" className="text-gray-300">Bet per Chip</Label>
+                            <Label htmlFor="bet-amount" className="text-gray-300">Bet Amount</Label>
                             <div className="flex items-center gap-2">
-                                <Input
-                                    id="bet-amount"
-                                    type="number"
-                                    value={betAmount}
-                                    onChange={(e) => handleBetAmountChange(parseFloat(e.target.value) || 0)}
-                                    min="1"
-                                    step="1"
-                                    className="text-lg text-center bg-gray-900 border-gray-600 text-white flex-grow"
-                                />
-                                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("half")}>/2</Button>
-                                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("double")}>x2</Button>
-                                <div className="flex flex-col">
-                                    <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white h-6" onClick={() => handleBetAmountModifier("up")}>
-                                        <ChevronUp className="h-4 w-4" />
-                                    </Button>
-                                    <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white h-6" onClick={() => handleBetAmountModifier("down")}>
-                                        <ChevronDown className="h-4 w-4" />
-                                    </Button>
+                                <div className="relative flex-grow">
+                                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                    <Input
+                                        id="bet-amount"
+                                        type="number"
+                                        value={betAmount.toFixed(2)}
+                                        onChange={(e) => handleBetAmountChange(parseFloat(e.target.value) || 0)}
+                                        min="1"
+                                        step="0.01"
+                                        className="pl-10 text-lg text-center bg-gray-900 border-gray-600 text-white"
+                                        disabled={gameState !== "betting"}
+                                    />
                                 </div>
-                            </div>
-                            <p className="text-sm text-gray-400">Total Bet per Click: **{(betAmount * chipsToDropNextClick).toLocaleString()} $FUN**</p>
-                            <div className="flex gap-2 mt-2">
-                                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(1)}>1</Button>
-                                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(10)}>10</Button>
-                                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(100)}>100</Button>
-                                <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(1000)}>1000</Button>
+                                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("half")} disabled={gameState !== "betting"}>1/2</Button>
+                                <Button variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleBetAmountModifier("double")} disabled={gameState !== "betting"}>2x</Button>
                             </div>
                         </div>
                         
-                        {/* Number of Chips to Drop per Click */}
-                        <div className="space-y-2">
-                            <Label className="text-gray-300">Chips per Click</Label>
-                            <div className="flex items-center gap-2">
-                                <Button 
-                                    variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" 
-                                    onClick={() => { setChipsToDropNextClick(Math.max(1, chipsToDropNextClick - 1)); /* Removed: play("ui_click"); */ }} 
-                                >- 1</Button>
-                                <Input
-                                    type="number"
-                                    value={chipsToDropNextClick}
-                                    onChange={(e) => setChipsToDropNextClick(Math.max(1, Math.min(5, parseFloat(e.target.value) || 1)))}
-                                    min="1"
-                                    max="5"
-                                    step="1"
-                                    className="text-lg text-center bg-gray-900 border-gray-600 text-white w-20"
-                                />
-                                <Button 
-                                    variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white" 
-                                    onClick={() => { setChipsToDropNextClick(Math.min(5, chipsToDropNextClick + 1)); /* Removed: play("ui_click"); */ }} 
-                                >+ 1</Button>
-                                <Button 
-                                    variant="outline" size="sm" className="bg-gray-600 hover:bg-gray-500 text-white flex-1" 
-                                    onClick={() => { setChipsToDropNextClick(5); /* Removed: play("ui_click"); */ }} 
-                                >Max (5)</Button>
-                            </div>
-                        </div>
-
                         {/* Risk Level */}
                         <div className="space-y-2">
                             <Label className="text-gray-300">Risk</Label>
-                            <div className="flex gap-2">
-                                <Button
-                                    variant={risk === "low" ? "default" : "outline"}
-                                    className={cn("flex-1", risk === "low" ? "bg-green-600 hover:bg-green-700" : "bg-gray-600 hover:bg-gray-500 text-white")}
-                                    onClick={() => { setRisk("low"); /* Removed: play("ui_click"); */ }}
-                                >
-                                    Low
-                                </Button>
-                                <Button
-                                    variant={risk === "medium" ? "default" : "outline"}
-                                    className={cn("flex-1", risk === "medium" ? "bg-yellow-600 hover:bg-yellow-700" : "bg-gray-600 hover:bg-gray-500 text-white")}
-                                    onClick={() => { setRisk("medium"); /* Removed: play("ui_click"); */ }}
-                                >
-                                    Medium
-                                </Button>
-                                <Button
-                                    variant={risk === "high" ? "default" : "outline"}
-                                    className={cn("flex-1", risk === "high" ? "bg-red-600 hover:bg-red-700" : "bg-gray-600 hover:bg-gray-500 text-white")}
-                                    onClick={() => { setRisk("high"); /* Removed: play("ui_click"); */ }}
-                                >
-                                    High
-                                </Button>
-                            </div>
+                            <Select value={risk} onValueChange={(value: RiskLevel) => setRisk(value)} disabled={gameState !== "betting"}>
+                                <SelectTrigger className="w-full bg-gray-900 border-gray-600 text-white">
+                                    <SelectValue placeholder="Select risk level" />
+                                </SelectTrigger>
+                                <SelectContent className="bg-gray-800 border-gray-700 text-white">
+                                    <SelectItem value="low">Low</SelectItem>
+                                    <SelectItem value="medium">Medium</SelectItem>
+                                    <SelectItem value="high">High</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </div>
 
-                        {/* Rows Slider */}
+                        {/* Rows Select */}
                         <div className="space-y-2">
-                            <Label className="text-gray-300">Rows ({rows[0]})</Label>
-                            <Slider
-                                min={8}
-                                max={12} // CAPPED AT 12 ROWS
-                                step={1}
-                                value={rows}
-                                onValueChange={(value) => { setRows(value); /* Removed: play("ui_click"); */ }}
-                                className="w-full"
-                            />
+                            <Label className="text-gray-300">Rows</Label>
+                            <Select value={String(rows)} onValueChange={(value: string) => setRows(parseInt(value))} disabled={gameState !== "betting"}>
+                                <SelectTrigger className="w-full bg-gray-900 border-gray-600 text-white">
+                                    <SelectValue placeholder="Select number of rows" />
+                                </SelectTrigger>
+                                <SelectContent className="bg-gray-800 border-gray-700 text-white">
+                                    {[8, 9, 10, 11, 12].map(numRows => (
+                                        <SelectItem key={numRows} value={String(numRows)}>{numRows}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
 
                         {/* Bet Button */}
                         <Button 
-                            onClick={() => { handleDrop(); /* Removed: play("ui_click"); */ }} 
+                            onClick={handleDrop} 
                             className="w-full text-lg py-6 bg-green-600 hover:bg-green-700 text-white" 
-                            disabled={!user} 
+                            disabled={!user || gameState !== "betting"} 
                         >
-                            {chipsToDropNextClick > 1 ? <Repeat2 className="mr-2 h-5 w-5" /> : <Play className="mr-2 h-5 w-5" />}
-                            Drop {chipsToDropNextClick} Chip{chipsToDropNextClick > 1 ? 's' : ''}
+                            Bet
                         </Button>
                         {!user && <p className="text-center text-sm text-red-500">Login to play</p>}
-
-                        <Separator className="bg-gray-600" />
-
-                        {/* Recent Games History */}
-                        <div className="space-y-2">
-                            <h3 className="text-xl font-semibold flex items-center gap-2 text-gray-200">
-                                <History className="h-5 w-5" /> Recent Games
-                            </h3>
-                            <ScrollArea className="h-48 w-full rounded-md border border-gray-700 p-4 bg-gray-900">
-                                {gameResults.length === 0 ? (
-                                    <p className="text-center text-muted-foreground">No recent games.</p>
-                                ) : (
-                                    <div className="space-y-2">
-                                        {gameResults.map((result, index) => (
-                                            <div
-                                                key={index}
-                                                className={`flex justify-between items-center text-sm ${
-                                                    result.winnings >= 0 ? "text-green-500" : "text-red-500"
-                                                }`}
-                                            >
-                                                <span>
-                                                    {result.timestamp} - Bet: {result.betAmount.toLocaleString()} $FUN, {result.risk.toUpperCase()} ({result.rows}R)
-                                                </span>
-                                                <span className="font-bold">
-                                                    {result.winnings >= 0 ? `+${result.winnings.toLocaleString()}` : result.winnings.toLocaleString()} $FUN ({result.multiplier.toFixed(2)}x)
-                                                </span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </ScrollArea>
-                        </div>
                     </div>
 
                     {/* Right Column: Plinko Board */}
-                    <div className="lg:col-span-1 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner relative overflow-hidden">
+                    <div className="lg:col-span-2 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner relative overflow-hidden">
                         <div ref={boardRef} className="relative w-full aspect-square flex flex-col justify-between items-center p-4">
                             {/* Pegs */}
                             {renderPegs()}
@@ -637,7 +568,7 @@ const PlinkoGame = () => {
                             {chipPositions.map(chip => (
                                 <div
                                     key={chip.id}
-                                    className="absolute w-5 h-5 bg-white rounded-full shadow-lg transition-transform duration-75 ease-linear z-20"
+                                    className="absolute w-5 h-5 bg-yellow-400 rounded-full shadow-lg transition-transform duration-75 ease-linear z-20"
                                     style={{
                                         left: chip.x,
                                         top: chip.y,
@@ -646,7 +577,23 @@ const PlinkoGame = () => {
                                 ></div>
                             ))}
 
-                            {/* Multiplier Slots */}
+                            {/* Vertical Multiplier Display (Right Side) */}
+                            <div className="absolute right-0 top-1/2 -translate-y-1/2 flex flex-col gap-1 p-2">
+                                {currentMultipliers.map((mult, index) => (
+                                    <div
+                                        key={`vertical-mult-${index}`}
+                                        className={cn(
+                                            "w-16 text-center text-xs font-bold py-1 rounded-md",
+                                            getVerticalMultiplierColor(mult),
+                                            "text-white"
+                                        )}
+                                    >
+                                        {mult.toFixed(2)}x
+                                    </div>
+                                )).reverse()} {/* Reverse to show highest at top */}
+                            </div>
+
+                            {/* Multiplier Slots (Bottom) */}
                             <div className="absolute bottom-0 left-0 right-0 flex justify-center gap-1 p-2">
                                 {currentMultipliers.map((mult, index) => (
                                     <div
