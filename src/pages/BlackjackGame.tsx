@@ -177,9 +177,11 @@ const BlackjackGame = () => {
     setLastGameBetAmount(lastGameBetAmount); // Ensure this is correctly passed
     setLastGameMessage(finalMessage); // Explicitly set the message for the display
     
-    // Show outcome display immediately
+    // Show outcome display after a delay
     console.log("endGame - lastGameBetAmount before showing outcome:", lastGameBetAmount);
-    setShowOutcomeDisplay(true);
+    setTimeout(() => {
+      setShowOutcomeDisplay(true);
+    }, 1500); // 1.5 second delay
     console.log(`--- End Debug ---`);
   }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount, playerHand, betAmount]);
 
