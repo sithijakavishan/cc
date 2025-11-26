@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 import { Bomb, Gem, Play, DollarSign, History, Sparkles } from "lucide-react";
-import { cn } from "@/lib/utils"; // Corrected: changed '=>' to 'from'
+import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -267,8 +267,8 @@ const MinesGame = () => {
   // const nextMultiplier = calculatePotentialMultiplier(cellsClickedCount + 1, GRID_SIZE, numberOfMines[0]); // Not used directly in render
 
   return (
-    <div className="flex flex-col items-center justify-center py-4 bg-gray-900 text-white"> {/* Removed min-h-[calc(100vh-64px)] and adjusted padding */}
-      <Card className="w-full max-w-3xl bg-gray-800 border-gray-700 shadow-2xl">
+    <div className="flex flex-col items-center justify-center py-4 bg-gray-900 text-white">
+      <Card className="w-full max-w-md bg-gray-800 border-gray-700 shadow-2xl"> {/* Changed max-w-3xl to max-w-md */}
         <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4">
           <CardTitle className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-600">
             Mines
@@ -407,7 +407,7 @@ const MinesGame = () => {
           {/* Right Column: Game Board and Live Info */}
           <div className="flex-1 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner">
             {/* Game Grid Container - ensures square aspect ratio and centers */}
-            <div className="relative w-full max-w-xl aspect-square flex flex-col items-center justify-center">
+            <div className="relative w-full max-w-sm aspect-square flex flex-col items-center justify-center"> {/* Changed max-w-xl to max-w-sm */}
               <div className="grid grid-cols-5 gap-[2px] p-1 bg-gray-900 rounded-lg shadow-inner w-full h-full">
                 {grid.map((cell) => (
                   <Button
