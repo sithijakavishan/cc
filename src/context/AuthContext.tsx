@@ -31,8 +31,8 @@ interface GameSetting {
   max_bet: number;
 }
 
-// New interface to correctly type the joined email from auth.users
-interface ProfileWithAuthEmail {
+// Updated interface to reflect the direct selection from 'profiles' table
+interface Profile {
   id: string;
   first_name: string | null;
   last_name: string | null;
@@ -40,7 +40,6 @@ interface ProfileWithAuthEmail {
   balance: number;
   role: "player" | "admin";
   status: "active" | "banned";
-  email: { email: string }[] | null; // Changed to array of objects
 }
 
 interface AuthContextType {
@@ -67,12 +66,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const fetchUserProfile = useCallback(async () => {
     const { data: { user: authUser } } = await supabase.auth.getUser();
     if (authUser) {
-      // Attempt to fetch profile with email from auth.users via join
+      // Attempt to fetch profile without joining auth.users for email
       const { data: profileData, error } = await supabase
         .from("profiles")
-        .select("id, first_name, last_name, avatar_url, balance, role, status, email:auth_users(email)")
+        .select("id, first_name, last_name, avatar_url, balance, role, status")
         .eq("id", authUser.id)
-        .single<ProfileWithAuthEmail>(); // Explicitly type the returned data
+        .single<Profile>(); // Use the simplified Profile interface
 
       if (error && error.code !== 'PGRST116') { // PGRST116 means 'no rows found'
         console.error("Error fetching profile:", error);
@@ -81,7 +80,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       } else if (profileData) {
         setUser({
           id: profileData.id,
-          email: profileData.email?.[0]?.email || authUser.email || "N/A", // Access .email property from array
+          email: authUser.email || "N/A", // Get email directly from authUser
           role: profileData.role,
           balance: profileData.balance,
           status: profileData.status,
