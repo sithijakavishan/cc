@@ -133,8 +133,16 @@ const PlinkoGame = () => {
         const boardWidth = boardElement.offsetWidth;
         const boardHeight = boardElement.offsetHeight;
         
-        const verticalSpacing = boardHeight / (numRows + 1);
-        const pegToPegSpacing = boardWidth / (numRows + 1); 
+        // Define padding for the peg area within the board
+        const topPadding = 40; // Space from the top edge of the board
+        const bottomPadding = 60; // Space from the bottom edge (to account for multipliers)
+        const effectiveHeight = boardHeight - topPadding - bottomPadding;
+
+        // Calculate vertical spacing for pegs
+        // Distribute numRows rows of pegs evenly within the effective height
+        const verticalSpacing = effectiveHeight / (numRows - 1); // Spacing between rows of pegs
+
+        const pegToPegSpacing = boardWidth / (numRows + 1); // Horizontal spacing remains similar
 
         const newPegPositions: Array<Array<{ x: number; y: number }> > = [];
     
@@ -146,7 +154,7 @@ const PlinkoGame = () => {
             for (let j = 0; j < pegsInCurrentRow; j++) { 
                 rowPegs.push({
                     x: rowStartX + j * pegToPegSpacing,
-                    y: (i + 1) * verticalSpacing 
+                    y: topPadding + i * verticalSpacing // Start from topPadding, then add row spacing
                 });
             }
             newPegPositions.push(rowPegs);
@@ -226,9 +234,13 @@ const PlinkoGame = () => {
         const numRows = rows[0];
         const boardWidth = boardRef.current!.offsetWidth;
         const boardHeight = boardRef.current!.offsetHeight;
-        const verticalSpacing = boardHeight / (numRows + 1);
-        const pegToPegSpacing = boardWidth / (numRows + 1); 
         
+        // Use the same padding values as in calculatePegPositions for consistency
+        const topPadding = 40;
+        const bottomPadding = 60;
+        const effectiveHeight = boardHeight - topPadding - bottomPadding;
+        const verticalSpacing = effectiveHeight / (numRows - 1); 
+
         let finalSlotIndex = 0;
         const bounceDecisions: boolean[] = [];
 
@@ -245,9 +257,10 @@ const PlinkoGame = () => {
         const chipsDroppedSinceStart = chipIdCounter.current; 
         const initialOffsetX = (chipsDroppedSinceStart % 10 - 5) * 5; 
         
+        // Initial chip drop position, adjusted by topPadding
         pathPoints.push({ 
             x: (boardWidth / 2) + initialOffsetX, 
-            y: verticalSpacing / 2 
+            y: topPadding / 2 
         }); 
 
         let currentRightBounces = 0;
@@ -264,6 +277,7 @@ const PlinkoGame = () => {
 
             pathPoints.push(currentPegPos);
 
+            const pegToPegSpacing = boardWidth / (numRows + 1); // Recalculate for consistency
             const bounceShift = moveRight ? pegToPegSpacing / 2.5 : -pegToPegSpacing / 2.5; 
             
             pathPoints.push({
@@ -277,7 +291,8 @@ const PlinkoGame = () => {
         }
 
         const lastPoint = pathPoints[pathPoints.length - 1];
-        const finalYPos = boardHeight - verticalSpacing / 2;
+        // Final chip landing position, adjusted by bottomPadding
+        const finalYPos = boardHeight - bottomPadding / 2; 
         pathPoints.push({ x: lastPoint.x, y: finalYPos });
         
         let currentPathIndex = 0;
