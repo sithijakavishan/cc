@@ -277,7 +277,7 @@ const MinesGame = () => {
             Click cells to reveal multipliers and cash out before hitting a mine!
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6">
+        <CardContent className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6 h-full">
           {/* Left Column: Controls */}
           <div className="lg:col-span-1 space-y-6 bg-gray-900 p-4 rounded-lg border border-gray-700">
             <div className="flex justify-center gap-2 mb-4">
@@ -373,13 +373,13 @@ const MinesGame = () => {
           </div>
 
           {/* Right Column: Game Grid */}
-          <div className="lg:col-span-2 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner">
-            <div className="grid grid-cols-5 gap-2 p-4 bg-gray-800 rounded-lg shadow-inner">
+          <div className="lg:col-span-2 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner flex-grow max-h-[80vh]">
+            <div className="grid grid-cols-5 gap-2 p-4 bg-gray-800 rounded-lg shadow-inner w-full max-w-md aspect-square">
               {grid.map((cell) => (
                 <Button
                   key={cell.id}
                   className={cn(
-                    "relative w-20 h-20 md:w-24 md:h-24 lg:w-28 lg:h-28 flex items-center justify-center text-2xl font-bold rounded-md transition-all duration-150 overflow-hidden",
+                    "relative flex items-center justify-center text-2xl font-bold rounded-md transition-all duration-150 overflow-hidden aspect-square",
                     // Default unrevealed state
                     !cell.isRevealed && "bg-gradient-to-br from-gray-700 to-gray-800 border-2 border-gray-600 hover:from-gray-600 hover:to-gray-700 hover:border-gray-500",
                     // Revealed safe cell (gem)
@@ -396,9 +396,9 @@ const MinesGame = () => {
                 >
                   {cell.isRevealed ? (
                     cell.hasMine ? (
-                      <Bomb className="h-12 w-12 text-red-300 drop-shadow-lg" />
+                      <Bomb className="h-1/2 w-1/2 text-red-300 drop-shadow-lg" />
                     ) : (
-                      <Gem className="h-12 w-12 text-yellow-300 drop-shadow-lg" />
+                      <Gem className="h-1/2 w-1/2 text-yellow-300 drop-shadow-lg" />
                     )
                   ) : (
                     <span className="text-gray-400"></span> // Empty for unrevealed

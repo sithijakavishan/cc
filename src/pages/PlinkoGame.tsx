@@ -462,7 +462,7 @@ const PlinkoGame = () => {
                         {message}
                     </CardDescription>
                 </CardHeader>
-                <CardContent className="grid grid-cols-1 lg:grid-cols-2 gap-6 p-6">
+                <CardContent className="grid grid-cols-1 lg:grid-cols-2 gap-6 p-6 h-full">
                     {/* Left Column: Controls and History */}
                     <div className="lg:col-span-1 space-y-6">
                         
@@ -613,7 +613,7 @@ const PlinkoGame = () => {
                     </div>
 
                     {/* Right Column: Plinko Board */}
-                    <div className="lg:col-span-1 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner relative overflow-hidden">
+                    <div className="lg:col-span-1 flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner relative overflow-hidden flex-grow max-h-[80vh]">
                         <div ref={boardRef} className="relative w-full aspect-square flex flex-col justify-between items-center p-4">
                             {/* Pegs */}
                             {renderPegs()}

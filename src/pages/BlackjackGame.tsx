@@ -372,8 +372,8 @@ const BlackjackGame = () => {
             <CheckCircle className="h-5 w-5" /> Fair Play
           </div>
         </CardHeader>
-        <CardContent className="grid gap-6 p-6">
-          <div className="relative w-full h-[400px] bg-gradient-to-br from-green-800 to-green-950 rounded-lg shadow-inner flex flex-col justify-between items-center p-4 border border-green-700">
+        <CardContent className="flex flex-col gap-6 p-6 h-full">
+          <div className="relative w-full flex-grow max-h-[60vh] min-h-[300px] bg-gradient-to-br from-green-800 to-green-950 rounded-lg shadow-inner flex flex-col justify-between items-center p-4 border border-green-700">
             {/* Table Oval */}
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="w-3/4 h-3/4 border-2 border-green-600 rounded-full opacity-30"></div>
