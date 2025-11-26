@@ -31,25 +31,16 @@ const Layout = () => {
 
       <div className="flex flex-col flex-grow"> {/* Main content area wrapper */}
         {/* Top bar for search, sign in/register */}
-        <header className="flex items-center justify-between p-4 bg-card border-b border-border shadow-custom-light">
-          <div className="relative flex-grow max-w-md mr-4">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search your game"
-              className="w-full pl-9 bg-input border-border text-foreground placeholder:text-muted-foreground focus:border-primary"
-            />
-          </div>
+        <header className="flex items-center justify-end p-4 bg-card border-b border-border shadow-custom-light">
+          {/* Removed the search bar */}
           <div className="flex items-center space-x-2">
             {!user ? (
               <>
                 <Link to="/login">
                   <Button variant="outline" className="bg-transparent border-border text-foreground hover:bg-secondary">Sign In</Button>
                 </Link>
-                {/* Removed Register Button */}
               </>
             ) : (
-              // User is logged in, display user info or a simplified menu here if needed
-              // For now, the user dropdown is in MainSidebar, so we'll keep this area minimal
               <span className="text-muted-foreground text-sm">Welcome, {user.email.split('@')[0]}!</span>
             )}
           </div>
