@@ -4,6 +4,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Users } from "lucide-react";
+import GameVisuals from './GameVisuals'; // Import the new GameVisuals component
 
 interface GameCardProps {
   game: {
@@ -24,14 +25,17 @@ const GameCard = ({ game }: GameCardProps) => {
         "bg-card border border-border hover:border-primary hover:shadow-xl",
         "transform hover:-translate-y-1"
       )}>
-        {/* Game Gradient Background */}
+        {/* Game Gradient Background (lowest layer) */}
         <div className={cn("absolute inset-0 bg-gradient-to-br", game.gradient)}></div>
 
-        {/* Dark Overlay for Text Readability */}
-        <div className="absolute inset-0 bg-black/30"></div>
+        {/* Game Visuals (playing cards, chips, etc. - middle layer) */}
+        <GameVisuals gameId={game.id} />
 
-        {/* Game Info Overlay */}
-        <div className="absolute inset-0 flex flex-col justify-end p-3 text-white">
+        {/* Dark Overlay for Text Readability (above visuals, below text) */}
+        <div className="absolute inset-0 bg-black/30 z-20"></div>
+
+        {/* Game Info Overlay (highest layer) */}
+        <div className="absolute inset-0 flex flex-col justify-end p-3 text-white z-30">
           <h3 className="text-xl font-bold uppercase leading-tight">{game.name}</h3>
           <p className="text-xs font-medium text-gray-300 mt-1">STAKE ORIGINALS</p>
           <div className="flex items-center text-xs text-gray-300 mt-2">
