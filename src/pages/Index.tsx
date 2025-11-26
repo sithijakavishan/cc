@@ -23,27 +23,7 @@ const Index = () => {
         >
           Lobby
         </Button>
-        <Button
-          variant="ghost"
-          className={cn(
-            "text-lg font-semibold px-4 py-2",
-            activeTab === "stake-originals" ? "text-foreground border-b-2 border-primary" : "text-muted-foreground hover:text-foreground"
-          )}
-          onClick={() => setActiveTab("stake-originals")}
-        >
-          Stake Originals
-        </Button>
-        <Button
-          variant="ghost"
-          className={cn(
-            "text-lg font-semibold px-4 py-2",
-            activeTab === "slots" ? "text-foreground border-b-2 border-primary" : "text-muted-foreground hover:text-foreground"
-          )}
-          onClick={() => setActiveTab("slots")}
-        >
-          Slots
-        </Button>
-        {/* Add more tabs as needed */}
+        {/* Removed Stake Originals and Slots tabs */}
       </div>
 
       {/* Tab Content */}

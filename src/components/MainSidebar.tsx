@@ -43,16 +43,7 @@ const MainSidebar = () => {
         >
           CASINO
         </Button>
-        <Button
-          variant="ghost"
-          className={cn(
-            "flex-1 h-8 text-sm font-medium",
-            activeTab === "sports" ? "bg-primary text-primary-foreground hover:bg-primary/90" : "text-muted-foreground hover:bg-secondary"
-          )}
-          onClick={() => setActiveTab("sports")}
-        >
-          SPORTS
-        </Button>
+        {/* Removed Sports Button */}
       </div>
 
       <ScrollArea className="flex-grow pr-2 -mr-2"> {/* Added ScrollArea */}

@@ -46,7 +46,7 @@ const Layout = () => {
                 <Link to="/login">
                   <Button variant="outline" className="bg-transparent border-border text-foreground hover:bg-secondary">Sign In</Button>
                 </Link>
-                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">Register</Button>
+                {/* Removed Register Button */}
               </>
             ) : (
               // User is logged in, display user info or a simplified menu here if needed
