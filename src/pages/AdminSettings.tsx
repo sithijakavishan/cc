@@ -16,11 +16,10 @@ import {
 } from "@/components/ui/select";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client"; // Import Supabase client
 
 const AdminSettings = () => {
-  const { users } = useAuth(); // No longer need globalSettings from AuthContext for direct update
-  const [globalHouseEdge, setGlobalHouseEdge] = useState<number[]>([2]); // Default 2%
+  const { users, globalSettings, updateGlobalHouseEdge } = useAuth();
+  const [globalHouseEdge, setGlobalHouseEdge] = useState<number[]>([globalSettings.globalHouseEdge]); // Default 2%
   const [selectedUserForLuck, setSelectedUserForLuck] = useState<string>("");
   const [userLuckModifier, setUserLuckModifier] = useState<number>(0); // -100 to 100
   const [rngOverrideEnabled, setRngOverrideEnabled] = useState<boolean>(false);
@@ -29,23 +28,10 @@ const AdminSettings = () => {
   const [payoutMultiplierGame, setPayoutMultiplierGame] = useState<string>("");
   const [payoutMultiplierValue, setPayoutMultiplierValue] = useState<number>(1); // Default 1x
 
-  // Fetch global house edge on mount
+  // Sync local state with global settings on mount or when globalSettings change
   useEffect(() => {
-    const fetchHouseEdge = async () => {
-      const { data, error } = await supabase
-        .from('game_settings')
-        .select('global_house_edge')
-        .single();
-
-      if (error) {
-        console.error("Error fetching global house edge:", error);
-        toast.error("Failed to load global house edge.");
-      } else if (data) {
-        setGlobalHouseEdge([data.global_house_edge]);
-      }
-    };
-    fetchHouseEdge();
-  }, []);
+    setGlobalHouseEdge([globalSettings.globalHouseEdge]);
+  }, [globalSettings.globalHouseEdge]);
 
   const gameOptions = [
     { value: "blackjack", label: "Blackjack" },
@@ -55,21 +41,8 @@ const AdminSettings = () => {
     { value: "plinko", label: "Plinko" },
   ];
 
-  const handleApplyGlobalHouseEdge = async () => {
-    const newEdge = globalHouseEdge[0];
-    const { error } = await supabase
-      .from('game_settings')
-      .update({ global_house_edge: newEdge })
-      .eq('id', 'a_fixed_id_for_global_settings') // Assuming a fixed ID for the single global settings row
-      .single();
-
-    if (error) {
-      console.error("Error updating global house edge:", error);
-      toast.error("Failed to update global house edge.");
-    } else {
-      toast.success(`Global House Edge set to ${newEdge}%.`);
-      // Optionally, trigger a re-fetch in AuthContext if it needs to be immediately updated there
-    }
+  const handleApplyGlobalHouseEdge = () => {
+    updateGlobalHouseEdge(globalHouseEdge[0]);
   };
 
   const handleApplyUserLuckModifier = () => {
@@ -119,6 +92,7 @@ const AdminSettings = () => {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
+          {/* Global House Edge Slider */}
           <div className="border p-4 rounded-md space-y-4">
             <h3 className="font-semibold text-lg">Global House Edge</h3>
             <p className="text-muted-foreground text-sm">Adjust the simulated house edge for all games.</p>
@@ -145,6 +119,7 @@ const AdminSettings = () => {
             </div>
           </div>
 
+          {/* Per-User Luck Modifier */}
           <div className="border p-4 rounded-md space-y-4">
             <h3 className="font-semibold text-lg">Per-User Luck Modifier</h3>
             <p className="text-muted-foreground text-sm">Apply a simulated luck modifier to specific users (e.g., for VIPs or testing).</p>
@@ -175,6 +150,7 @@ const AdminSettings = () => {
             </div>
           </div>
 
+          {/* RNG Seed Override Mode */}
           <div className="border p-4 rounded-md space-y-4">
             <h3 className="font-semibold text-lg">RNG Seed Override Mode</h3>
             <p className="text-muted-foreground text-sm">For testing purposes: force win/loss on the next round for a specific game. (Audit-logged!)</p>
@@ -212,6 +188,7 @@ const AdminSettings = () => {
             )}
           </div>
 
+          {/* Payout Multiplier Cap/Boost */}
           <div className="border p-4 rounded-md space-y-4">
             <h3 className="font-semibold text-lg">Payout Multiplier Cap/Boost</h3>
             <p className="text-muted-foreground text-sm">Adjust maximum payouts for promotional events or specific games.</p>

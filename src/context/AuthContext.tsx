@@ -8,42 +8,42 @@ import React, {
   useCallback,
   useEffect,
 } from "react";
-import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client"; // Import Supabase client
+import { toast } from "sonner"; // Using sonner for toasts
 
 interface User {
   id: string;
   email: string;
   role: "player" | "admin";
   balance: number;
-  status: "active" | "banned";
+  status: "active" | "banned"; // Added user status
 }
 
 interface GlobalGameSettings {
   globalHouseEdge: number; // Percentage, e.g., 2 for 2%
+  // Add other global settings here as needed, e.g., rngOverride, payoutMultipliers
 }
 
 interface AuthContextType {
   user: User | null;
-  users: User[];
-  globalSettings: GlobalGameSettings;
+  users: User[]; // Added to manage all users
+  globalSettings: GlobalGameSettings; // New: Global game settings
   login: (email: string, password: string) => void;
   logout: () => void;
-  updateBalance: (amount: number) => void;
+  updateBalance: (amount: number) => void; // For the currently logged-in user
   getUsers: () => User[];
   addUser: (email: string, role: "player" | "admin", initialBalance: number, status: "active" | "banned") => boolean;
   updateUser: (id: string, email: string, role: "player" | "admin", balance: number, status: "active" | "banned") => boolean;
   deleteUser: (id: string) => boolean;
   adjustUserBalance: (id: string, amount: number, reason: string) => boolean;
-  updateUserStatus: (id: string, status: "active" | "banned") => boolean;
-  // Removed updateGlobalHouseEdge from context
+  updateUserStatus: (id: string, status: "active" | "banned") => boolean; // New function to update status
+  updateGlobalHouseEdge: (edge: number) => void; // New: Function to update global house edge
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const LOCAL_STORAGE_USERS_KEY = "fun_casino_users";
 const LOCAL_STORAGE_CURRENT_USER_KEY = "fun_casino_current_user";
-// Removed LOCAL_STORAGE_GLOBAL_SETTINGS_KEY
+const LOCAL_STORAGE_GLOBAL_SETTINGS_KEY = "fun_casino_global_settings"; // New: Key for global settings
 
 const generateUniqueId = () => Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
 
@@ -53,6 +53,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (storedUsers) {
       return JSON.parse(storedUsers);
     }
+    // Initialize with default admin and player if no users exist
     return [
       { id: generateUniqueId(), email: "admin@example.com", role: "admin", balance: 100000, status: "active" },
       { id: generateUniqueId(), email: "player@example.com", role: "player", balance: 1000, status: "active" },
@@ -64,30 +65,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return storedCurrentUser ? JSON.parse(storedCurrentUser) : null;
   });
 
-  const [globalSettings, setGlobalSettings] = useState<GlobalGameSettings>({ globalHouseEdge: 2 }); // Default value, will be fetched
+  const [globalSettings, setGlobalSettings] = useState<GlobalGameSettings>(() => {
+    const storedSettings = localStorage.getItem(LOCAL_STORAGE_GLOBAL_SETTINGS_KEY);
+    if (storedSettings) {
+      return JSON.parse(storedSettings);
+    }
+    return { globalHouseEdge: 2 }; // Default global house edge 2%
+  });
 
-  // Fetch global settings from Supabase on mount
-  useEffect(() => {
-    const fetchGlobalSettings = async () => {
-      const { data, error } = await supabase
-        .from('game_settings')
-        .select('global_house_edge')
-        .single();
-
-      if (error) {
-        console.error("Error fetching global game settings:", error);
-        toast.error("Failed to load global game settings.");
-      } else if (data) {
-        setGlobalSettings({ globalHouseEdge: data.global_house_edge });
-      }
-    };
-    fetchGlobalSettings();
-  }, []); // Empty dependency array means this runs once on mount
-
+  // Persist users to localStorage whenever the users state changes
   useEffect(() => {
     localStorage.setItem(LOCAL_STORAGE_USERS_KEY, JSON.stringify(users));
   }, [users]);
 
+  // Persist current user to localStorage whenever the user state changes
   useEffect(() => {
     if (user) {
       localStorage.setItem(LOCAL_STORAGE_CURRENT_USER_KEY, JSON.stringify(user));
@@ -96,8 +87,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [user]);
 
+  // Persist global settings to localStorage whenever the globalSettings state changes
+  useEffect(() => {
+    localStorage.setItem(LOCAL_STORAGE_GLOBAL_SETTINGS_KEY, JSON.stringify(globalSettings));
+  }, [globalSettings]);
+
   const login = useCallback((email: string, password: string) => {
-    const foundUser = users.find(u => u.email === email && password === "password");
+    // In a real app, you'd verify credentials securely.
+    // For simulation, we just check email and a hardcoded password.
+    const foundUser = users.find(u => u.email === email && password === "password"); // Simplified password check
 
     if (foundUser) {
       if (foundUser.status === "banned") {
@@ -124,8 +122,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const newBalance = prevUser.balance + amount;
       if (newBalance < 0) {
         toast.error("Insufficient funds.");
-        return prevUser;
+        return prevUser; // Prevent negative balance for current user
       }
+      // Also update the user in the global users list
       setUsers(currentUsers =>
         currentUsers.map(u =>
           u.id === prevUser.id ? { ...u, balance: newBalance } : u
@@ -168,6 +167,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         u.id === id ? { ...u, email, role, balance, status } : u
       )
     );
+    // If the updated user is the currently logged-in user, update their state too
     setUser(prevUser => (prevUser && prevUser.id === id) ? { ...prevUser, email, role, balance, status } : prevUser);
     toast.success(`User ${email} updated successfully.`);
     return true;
@@ -190,10 +190,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           const newBalance = u.balance + amount;
           if (newBalance < 0) {
             toast.error(`Cannot set negative balance for user ${u.email}.`);
-            return u;
+            return u; // Prevent negative balance
           }
+          // Log the action (simulated)
           console.log(`Admin action: User ${u.email} balance adjusted by ${amount} for reason: ${reason}. New balance: ${newBalance}`);
           toast.success(`Balance for ${u.email} adjusted by ${amount}.`);
+          // If the adjusted user is the currently logged-in user, update their state too
           if (user && user.id === id) {
             setUser(prevUser => (prevUser ? { ...prevUser, balance: newBalance } : null));
           }
@@ -215,17 +217,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         u.id === id ? { ...u, status: newStatus } : u
       )
     );
+    // If the updated user is the currently logged-in user, update their state too
     setUser(prevUser => (prevUser && prevUser.id === id) ? { ...prevUser, status: newStatus } : prevUser);
     toast.success(`User status for ${users.find(u => u.id === id)?.email} updated to ${newStatus}.`);
     return true;
   }, [users, user]);
+
+  const updateGlobalHouseEdge = useCallback((edge: number) => {
+    setGlobalSettings(prevSettings => ({ ...prevSettings, globalHouseEdge: edge }));
+    toast.success(`Global House Edge set to ${edge}%.`);
+  }, []);
 
   return (
     <AuthContext.Provider
       value={{
         user,
         users,
-        globalSettings,
+        globalSettings, // Provide global settings
         login,
         logout,
         updateBalance,
@@ -235,6 +243,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         deleteUser,
         adjustUserBalance,
         updateUserStatus,
+        updateGlobalHouseEdge, // Provide update function
       }}
     >
       {children}
