@@ -78,21 +78,16 @@ const CrashGame = () => {
   }, [initializeGame]);
 
   const calculateCrashPoint = useCallback(() => {
-    const random = Math.random(); // 0 to 1
     const houseEdgeDecimal = globalSettings.globalHouseEdge / 100;
+    
+    // Generate a random number adjusted for the house edge
+    // This ensures the expected value of the game aligns with the RTP (1 - houseEdge)
+    const randomAdjusted = Math.random() * (1 - houseEdgeDecimal);
+    
+    // Calculate the crash point using the adjusted random number
+    let crash = 1 / (1 - randomAdjusted);
 
-    // Adjust random to ensure it's not too close to 1 (for extremely high multipliers)
-    // or too close to 0 (for crashing at 1.0x too often).
-    // This ensures a value between 0.01 and 0.99 for a more balanced distribution.
-    const adjustedRandom = 0.01 + random * 0.98; 
-
-    // The core crash logic: 1 / (1 - R)
-    let crash = 1 / (1 - adjustedRandom);
-
-    // Apply house edge by reducing the crash point slightly
-    crash *= (1 - houseEdgeDecimal);
-
-    // Ensure minimum crash point
+    // Ensure minimum crash point is 1.01x
     crash = Math.max(1.01, crash);
 
     // Cap at MAX_CRASH_MULTIPLIER
@@ -112,9 +107,10 @@ const CrashGame = () => {
     let displayOutcome: "win" | "lose" | "push" | "cashed_out";
 
     if (outcome === "cashed_out" && finalMultiplier !== null) {
-      const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
-      const grossWinnings = bet * finalMultiplier * houseEdgeFactor;
-      netChange = grossWinnings - bet;
+      // Winnings are calculated based on the cashed out multiplier,
+      // but the house edge is already factored into the crash point distribution.
+      // So, the payout is simply bet * multiplier - bet.
+      netChange = (bet * finalMultiplier) - bet;
       updateBalance(netChange);
       toast.success(`Cashed out at ${finalMultiplier.toFixed(2)}x! Gained ${netChange.toLocaleString()} $FUN.`);
       displayOutcome = "cashed_out";
@@ -140,7 +136,7 @@ const CrashGame = () => {
     setLastGameBetAmount(bet);
     setLastGameMessage(message);
     setShowOutcomeDisplay(true);
-  }, [globalSettings.globalHouseEdge, updateBalance]);
+  }, [updateBalance]); // Removed globalSettings.globalHouseEdge from dependencies as it's used in calculateCrashPoint
 
   const updateMultiplier = useCallback((timestamp: DOMHighResTimeStamp) => {
     if (!startTime.current) {
