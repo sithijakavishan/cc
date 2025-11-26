@@ -11,7 +11,6 @@ import { History, Crown, XCircle, Hand, CheckCircle, Info } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-// Removed: import { useSound } from "@/context/SoundContext";
 import GameOutcomeDisplay from "@/components/GameOutcomeDisplay"; // Import the new component
 
 interface GameCard {
@@ -93,7 +92,6 @@ const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCar
 
 const BlackjackGame = () => {
   const { user, updateBalance, globalSettings } = useAuth();
-  // Removed: const { play } = useSound();
   const [deck, setDeck] = useState<GameCard[]>([]);
   const [playerHand, setPlayerHand] = useState<GameCard[]>([]);
   const [dealerHand, setDealerHand] = useState<GameCard[]>([]);
@@ -128,7 +126,6 @@ const BlackjackGame = () => {
     setLastGameMessage(""); // Reset outcome display message
     setShowOutcomeDisplay(false); // Reset outcome display visibility
     setLastGameBetAmount(0); // Reset total bet for the new game
-    // Removed: play("shuffle"); // Play sound
   }, []);
 
   useEffect(() => {
@@ -145,15 +142,12 @@ const BlackjackGame = () => {
       const actualPayout = basePayout * houseEdgeFactor;
       balanceChange = actualPayout - lastGameBetAmount; // Use lastGameBetAmount for correct deduction
       toast.success(`${finalMessage} Gained ${balanceChange.toLocaleString()} $FUN.`);
-      // Removed: play("win"); // Play sound
     } else if (outcome === "lose") {
       balanceChange = -lastGameBetAmount; // Use lastGameBetAmount for correct deduction
       toast.error(`${finalMessage} Lost ${lastGameBetAmount.toLocaleString()} $FUN.`);
-      // Removed: play("lose"); // Play sound
     } else { // push
       balanceChange = 0;
       toast.info(`${finalMessage} Your bet is returned.`);
-      // Removed: play("stand"); // Neutral sound for push
     }
     updateBalance(balanceChange);
 
@@ -214,7 +208,6 @@ const BlackjackGame = () => {
       let dealerValue = calculateHandValue(currentDealerHand);
       if (dealerValue < 17) {
         setMessage("Dealer hits...");
-        // Removed: play("hit"); // Play sound
         setTimeout(() => {
           const newCard = currentDeck.pop()!;
           currentDealerHand.push(newCard);
@@ -248,12 +241,10 @@ const BlackjackGame = () => {
     if (deck.length < 10) {
         setDeck(createDeck());
         toast.info("Shuffling the deck!");
-        // Removed: play("shuffle"); // Play sound
     }
 
     updateBalance(-betAmount); // Deduct initial bet immediately
     setLastGameBetAmount(betAmount); // Store initial bet for game resolution
-    // Removed: play("chip"); // Sound for placing bet
 
     const newDeck = [...deck];
     const newPlayerHand: GameCard[] = [];
@@ -268,7 +259,6 @@ const BlackjackGame = () => {
         newPlayerHand.push(newDeck.pop()!);
         setPlayerHand([...newPlayerHand]);
         setAnimatePlayerCardIndex(0); // Animate first player card
-        // Removed: play("deal"); // Play sound
     }, 500);
 
     // Dealer Card 1
@@ -276,7 +266,6 @@ const BlackjackGame = () => {
         newDealerHand.push(newDeck.pop()!);
         setDealerHand([...newDealerHand]);
         setAnimateDealerCardIndex(0); // Animate first dealer card
-        // Removed: play("deal"); // Play sound
     }, 1000);
 
     // Player Card 2
@@ -284,7 +273,6 @@ const BlackjackGame = () => {
         newPlayerHand.push(newDeck.pop()!);
         setPlayerHand([...newPlayerHand]);
         setAnimatePlayerCardIndex(1); // Animate second player card
-        // Removed: play("deal"); // Play sound
     }, 1500);
 
     // Dealer Card 2
@@ -293,7 +281,6 @@ const BlackjackGame = () => {
         setDealerHand([...newDealerHand]);
         setAnimateDealerCardIndex(1); // Animate second dealer card
         setDeck(newDeck); // Update deck after all initial cards are dealt
-        // Removed: play("deal"); // Play sound
         
         // Reset animation indices after initial deal
         setTimeout(() => {
@@ -330,7 +317,6 @@ const BlackjackGame = () => {
 
   const hit = () => {
     if (gameState !== "playerTurn" || deck.length === 0) return;
-    // Removed: play("hit"); // Play sound
 
     const newDeck = [...deck];
     const newCard = newDeck.pop()!;
@@ -352,51 +338,11 @@ const BlackjackGame = () => {
 
   const stand = () => {
     if (gameState !== "playerTurn") return;
-    // Removed: play("stand"); // Play sound
     setMessage("You stand. Dealer's turn.");
     setTimeout(dealerTurn, 1000);
   };
 
-  const handleDoubleDown = () => {
-    if (!user) {
-      toast.error("You must be logged in to play.");
-      return;
-    }
-    if (gameState !== "playerTurn" || playerHand.length !== 2) {
-      toast.error("You can only double down on your first turn with two cards.");
-      return;
-    }
-    if (user.balance < betAmount) {
-      toast.error("Insufficient funds to double down.");
-      return;
-    }
-
-    // Deduct an additional bet
-    updateBalance(-betAmount);
-    setLastGameBetAmount(prevBet => prevBet + betAmount); // Double the recorded bet amount
-    // Removed: play("chip"); // Sound for placing additional bet
-
-    setMessage("Doubling down! Dealing one more card, then you will stand automatically."); // Clarified message
-    setGameState("dealing"); // Temporarily set to dealing for animation
-
-    const newDeck = [...deck];
-    const newCard = newDeck.pop()!;
-    const newPlayerHand = [...playerHand, newCard];
-    setPlayerHand(newPlayerHand);
-    setDeck(newDeck);
-    setAnimatePlayerCardIndex(newPlayerHand.length - 1); // Animate the new card
-
-    setTimeout(() => {
-      setAnimatePlayerCardIndex(null); // Reset animation
-      const playerValue = calculateHandValue(newPlayerHand);
-      if (playerValue > 21) {
-        endGame("lose", 0, "Bust after double down!");
-      } else {
-        setMessage("You doubled down and stand. Dealer's turn.");
-        dealerTurn(); // Automatically stand after doubling
-      }
-    }, 1500); // Delay to show the card being dealt
-  };
+  // Removed handleDoubleDown function
 
   const playerValue = calculateHandValue(playerHand);
   const dealerVisibleValue = dealerHand.length > 0 ? calculateHandValue([dealerHand[0]]) : 0;
@@ -487,32 +433,26 @@ const BlackjackGame = () => {
                 disabled={gameState !== "betting"}
               />
               <div className="flex gap-2 mt-2">
-                <Button variant="outline" size="sm" className="flex-1 bg-secondary hover:bg-secondary/80 text-secondary-foreground" onClick={() => { setBetAmount(Math.max(1, Math.floor(betAmount / 2))); /* Removed: play("click"); */ }} disabled={gameState !== "betting"}>1/2</Button>
-                <Button variant="outline" size="sm" className="flex-1 bg-secondary hover:bg-secondary/80 text-secondary-foreground" onClick={() => { setBetAmount(betAmount * 2); /* Removed: play("click"); */ }} disabled={gameState !== "betting"}>2x</Button>
-                <Button variant="outline" size="sm" className="flex-1 bg-secondary hover:bg-secondary/80 text-secondary-foreground" onClick={() => { user && setBetAmount(user.balance); /* Removed: play("click"); */ }} disabled={gameState !== "betting" || !user}>Max</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-secondary hover:bg-secondary/80 text-secondary-foreground" onClick={() => { setBetAmount(Math.max(1, Math.floor(betAmount / 2))); }} disabled={gameState !== "betting"}>1/2</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-secondary hover:bg-secondary/80 text-secondary-foreground" onClick={() => { setBetAmount(betAmount * 2); }} disabled={gameState !== "betting"}>2x</Button>
+                <Button variant="outline" size="sm" className="flex-1 bg-secondary hover:bg-secondary/80 text-secondary-foreground" onClick={() => { user && setBetAmount(user.balance); }} disabled={gameState !== "betting" || !user}>Max</Button>
               </div>
             </div>
             <div className="flex gap-2 w-full md:w-auto mt-4 md:mt-0">
               {gameState === "betting" && (
-                <Button onClick={() => { dealInitialCards(); /* Removed: play("click"); */ }} className="flex-1 text-lg py-6 bg-primary hover:bg-primary/90 text-primary-foreground" disabled={!user}>
+                <Button onClick={() => { dealInitialCards(); }} className="flex-1 text-lg py-6 bg-primary hover:bg-primary/90 text-primary-foreground" disabled={!user}>
                   Deal
                 </Button>
               )}
               {gameState === "playerTurn" && (
                 <>
-                  <Button onClick={() => { hit(); /* Removed: play("click"); */ }} className="flex-1 text-lg py-6 bg-blue-600 hover:bg-blue-700 text-white">
+                  <Button onClick={() => { hit(); }} className="flex-1 text-lg py-6 bg-blue-600 hover:bg-blue-700 text-white">
                     <Hand className="mr-2 h-5 w-5" /> Hit
                   </Button>
-                  <Button onClick={() => { stand(); /* Removed: play("click"); */ }} className="flex-1 text-lg py-6 bg-purple-600 hover:bg-purple-700 text-white">
+                  <Button onClick={() => { stand(); }} className="flex-1 text-lg py-6 bg-purple-600 hover:bg-purple-700 text-white">
                     <XCircle className="mr-2 h-5 w-5" /> Stand
                   </Button>
-                  <Button 
-                    onClick={() => { handleDoubleDown(); /* Removed: play("click"); */ }} 
-                    className="flex-1 text-lg py-6 bg-yellow-600 hover:bg-yellow-700 text-white"
-                    disabled={gameState !== "playerTurn" || playerHand.length !== 2 || !user || (user && user.balance < betAmount)}
-                  >
-                    Double
-                  </Button>
+                  {/* Removed Double Down Button */}
                   <Button variant="outline" className="flex-1 text-lg py-6 bg-secondary hover:bg-secondary/80 text-secondary-foreground" disabled>
                     Split
                   </Button>
