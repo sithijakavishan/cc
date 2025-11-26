@@ -53,7 +53,7 @@ const createDeck = (): GameCard[] => {
 const shuffleDeck = (deck: GameCard[]): GameCard[] => {
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [deck[i], deck[j]] = [deck[j], deck[i]];
+    [deck[i], deck[j]] = [deck[j], array[i]];
   }
   return deck;
 };
@@ -163,7 +163,6 @@ const BaccaratGame = () => {
     const bankerFinalValue = calculateBaccaratHandValue(bHand);
 
     let totalWinnings = 0;
-    let outcome: "win" | "lose" | "push" = "lose"; // Default to lose if no bet wins
     let messageText = "";
     let winningBetType: "player" | "banker" | "tie" | null = null;
 
@@ -178,17 +177,19 @@ const BaccaratGame = () => {
       messageText = "Banker Wins!";
     }
 
-    // Calculate winnings based on lastBets
-    if (lastBets.player > 0) {
-      if (winningBetType === "player") totalWinnings += lastBets.player * 2; // 1:1 payout
-      else if (winningBetType === "tie") totalWinnings += lastBets.player; // Push
-    }
-    if (lastBets.banker > 0) {
-      if (winningBetType === "banker") totalWinnings += lastBets.banker * 1.95; // 1:1 minus 5% commission
-      else if (winningBetType === "tie") totalWinnings += lastBets.banker; // Push
-    }
-    if (lastBets.tie > 0) {
-      if (winningBetType === "tie") totalWinnings += lastBets.tie * 9; // 8:1 payout
+    // Calculate total winnings based on the winningBetType and player's lastBets
+    if (winningBetType === "player") {
+      totalWinnings += lastBets.player * 2; // Player bet wins 1:1
+      totalWinnings += lastBets.banker * 0; // Banker bet loses
+      totalWinnings += lastBets.tie * 0; // Tie bet loses
+    } else if (winningBetType === "banker") {
+      totalWinnings += lastBets.player * 0; // Player bet loses
+      totalWinnings += lastBets.banker * 1.95; // Banker bet wins 1:1 minus 5% commission
+      totalWinnings += lastBets.tie * 0; // Tie bet loses
+    } else if (winningBetType === "tie") {
+      totalWinnings += lastBets.player * 1; // Player bet pushes (returns original bet)
+      totalWinnings += lastBets.banker * 1; // Banker bet pushes (returns original bet)
+      totalWinnings += lastBets.tie * 9; // Tie bet wins 8:1
     }
 
     const netPayout = totalWinnings - lastGameBetAmount;
@@ -197,6 +198,7 @@ const BaccaratGame = () => {
     setMessage(messageText);
     setGameState("gameOver");
 
+    let outcome: "win" | "lose" | "push";
     if (netPayout > 0) outcome = "win";
     else if (netPayout < 0) outcome = "lose";
     else outcome = "push";
