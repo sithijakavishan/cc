@@ -18,7 +18,7 @@ interface CardDisplayProps {
 }
 
 const CardDisplay = ({ card, hidden = false, highlighted = false, className, style }: CardDisplayProps) => {
-  const isRedSuit = card.suit === "♥" || card.suit === "♦';
+  const isRedSuit = card.suit === "♥" || card.suit === "♦"; // Fixed: Added closing double quote
 
   return (
     <div
