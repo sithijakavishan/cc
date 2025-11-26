@@ -12,7 +12,6 @@ import { cn } from "@/lib/utils";
 import GameOutcomeDisplay from "@/components/GameOutcomeDisplay";
 import { useCrashGame } from "@/hooks/useCrashGame";
 import { useAuth } from "@/context/AuthContext";
-import SmokeTrail from "@/components/SmokeTrail"; // Import the new SmokeTrail component
 
 const CrashGame = () => {
   const { user } = useAuth();
@@ -47,36 +46,6 @@ const CrashGame = () => {
     if (multiplier < 10) return "text-red-400";
     return "text-purple-400";
   };
-
-  // Calculate rocket's dynamic Y position for the smoke trail
-  // The rocket's base position is top-1/3 (approx 33.33%)
-  // It moves up by (currentMultiplier - 1) * 10px
-  const rocketBaseY = 33.33; // Percentage from top
-  const rocketDynamicYOffset = (currentMultiplier - 1) * 10; // Pixels moved up
-  const rocketCalculatedY = rocketBaseY - rocketDynamicYOffset; // This is a percentage, but the SmokeTrail expects pixels for Y.
-  // Let's simplify for now and pass the raw offset, and let SmokeTrail handle the base positioning.
-  // The rocket is centered horizontally with left-1/2 and -translate-x-1/2.
-  // So, rocketX is effectively 50%.
-  const rocketXPosition = "50"; // As a string to match SmokeTrail's expectation
-  const rocketYPosition = `${rocketCalculatedY}`; // This will be a percentage, but SmokeTrail expects pixels.
-  // Let's adjust SmokeTrail to take percentage for Y as well, or calculate pixel value here.
-  // For simplicity, let's pass the pixel offset and let SmokeTrail add it to a base.
-  // The rocket's style transform is `translate(-50%, -50%) translateY(-${rocketDynamicYOffset}px) rotate(-45deg)`
-  // The `top-1/3` means its *initial* top is 33.33%.
-  // So, the actual Y position of the rocket's center is `(parentHeight * 0.3333) - rocketDynamicYOffset`.
-  // We need to pass this absolute pixel value to SmokeTrail.
-  // Since we don't have parentHeight here, let's make SmokeTrail relative to the rocket's base position.
-
-  // Re-evaluating: The SmokeTrail component needs to know the *absolute* pixel position of the rocket.
-  // The rocket is positioned with `top-1/3 left-1/2 -translate-x-1/2`.
-  // Its `transform` then adds `translateY(-${(currentMultiplier - 1) * 10}px)`.
-  // Let's assume the parent `div` for the game display has a known height or aspect ratio.
-  // For now, I'll pass the `currentMultiplier` and let `SmokeTrail` derive its own `y` based on a fixed base.
-  // This is a bit of a hack, but avoids needing `useRef` for parent dimensions here.
-
-  // Let's adjust SmokeTrail to take `currentMultiplier` directly and calculate its own Y.
-  // This means updating SmokeTrail.tsx again. I'll do that after this file.
-  // For now, I'll pass the rocket's X and Y as strings that SmokeTrail can parse.
 
   return (
     <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
@@ -170,28 +139,21 @@ const CrashGame = () => {
           {/* Right Column: Game Display */}
           <div className="flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner relative overflow-hidden flex-grow">
             <div className="relative w-full aspect-square flex items-center justify-center">
-              {/* Smoke Trail */}
-              <SmokeTrail 
-                rocketX={rocketXPosition} 
-                rocketY={`${rocketCalculatedY}`} // Pass the calculated Y percentage
-                isGameRunning={gameState === "running"} 
-              />
-
               {/* Rocket Icon */}
               <Rocket
                 className={cn(
-                  "absolute h-24 w-24 text-blue-400 transition-transform duration-100 ease-linear top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2", // Centered initially
+                  "absolute h-24 w-24 text-blue-400 transition-transform duration-100 ease-linear top-1/3 left-1/2 -translate-x-1/2", // Adjusted positioning
                   gameState === "running" && "animate-bounce-up",
                   gameState === "crashed" && "animate-shake"
                 )}
                 style={{
-                  transform: `translate3d(-50%, calc(-50% - ${(currentMultiplier - 1) * 10}px), 0) rotate(-45deg)`, // Use translate3d for smoother animation
+                  transform: `translate(-50%, -50%) translateY(-${(currentMultiplier - 1) * 10}px) rotate(-45deg)`, // Combined transforms
                   opacity: gameState === "crashed" ? 0.5 : 1,
                 }}
               />
 
               {/* Multiplier Display */}
-              <div className="absolute text-center bottom-1/4 left-1/2 -translate-x-1/2"> {/* Positioned lower */}
+              <div className="absolute text-center top-2/3 left-1/2 -translate-x-1/2 -translate-y-1/2"> {/* Adjusted positioning */}
                 <p className="text-6xl font-extrabold leading-none">
                   <span className={cn(
                     "transition-colors duration-200",
