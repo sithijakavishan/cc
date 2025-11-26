@@ -457,8 +457,8 @@ const PlinkoGame = () => {
     };
 
     return (
-        <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
-            <Card className="w-full max-w-6xl bg-gray-800 border-gray-700 shadow-2xl flex flex-col h-full max-h-[calc(100vh-96px)]">
+        <div className="h-screen flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
+            <Card className="w-full max-w-6xl bg-gray-800 border-gray-700 shadow-2xl flex flex-col h-full">
                 <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4">
                     <CardTitle className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">
                         Plinko
@@ -467,7 +467,7 @@ const PlinkoGame = () => {
                         {message}
                     </CardDescription>
                 </CardHeader>
-                <CardContent className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6 flex-grow">
+                <CardContent className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6 flex-grow overflow-hidden">
                     {/* Left Column: Controls */}
                     <div className="lg:col-span-1 space-y-6 overflow-y-auto pr-2">
                         
