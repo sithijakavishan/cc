@@ -3,7 +3,6 @@
 import React from "react";
 import { Outlet, useLocation, Link } from "react-router-dom";
 import MainSidebar from "./MainSidebar";
-import BetSlip from "./BetSlip"; // Import the new BetSlip component
 import { MadeWithDyad } from "./made-with-dyad";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -68,7 +67,7 @@ const Layout = () => {
         </footer>
       </div>
 
-      <BetSlip /> {/* Right fixed sidebar */}
+      {/* BetSlip component removed */}
     </div>
   );
 };
