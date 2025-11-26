@@ -435,7 +435,6 @@ const BlackjackGame = () => {
                 <div className="w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-gray-600 rounded-lg shadow-md border border-gray-700 flex items-center justify-center text-white text-2xl font-serif italic">
                     FUN
                 </div>
-                <span className="text-sm text-muted-foreground">Deck ({deck.length})</span>
             </div>
           </div>
 
