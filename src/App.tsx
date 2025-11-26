@@ -18,19 +18,14 @@ import MinesGame from "./pages/MinesGame";
 import BaccaratGame from "./pages/BaccaratGame";
 import PlinkoGame from "./pages/PlinkoGame";
 import GamesPage from "./pages/GamesPage"; 
-import React, { useState } from "react"; // Keep React import and add useState for game state
+import React from "react"; // Removed useState as BaccaratGame will manage its own state
 
 import GameLayout from "./components/GameLayout"; // Import the new GameLayout
 
 const queryClient = new QueryClient();
 
 const App = () => {
-  // State for Baccarat game controls, lifted to App.tsx to pass to GameLayout
-  const [baccaratBetAmount, setBaccaratBetAmount] = useState<number>(10);
-  const [baccaratGameState, setBaccaratGameState] = useState<"betting" | "dealing" | "gameOver">("betting");
-  const [baccaratCurrentBetOn, setBaccaratCurrentBetOn] = useState<"player" | "banker" | "tie" | null>(null);
-  const [baccaratTotalBet, setBaccaratTotalBet] = useState<number>(0);
-
+  // Removed Baccarat-specific state, as BaccaratGame will now manage its own state internally.
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -49,34 +44,9 @@ const App = () => {
                   <Route path="blackjack" element={<BlackjackGame />} />
                   <Route path="mines" element={<MinesGame />} />
                   <Route path="plinko" element={<PlinkoGame />} />
-                  {/* Baccarat uses the new GameLayout */}
-                  <Route 
-                    path="baccarat" 
-                    element={
-                      <GameLayout 
-                        betAmount={baccaratBetAmount} 
-                        setBetAmount={setBaccaratBetAmount} 
-                        onPlaceBet={() => { /* This will be handled by BaccaratGame directly */ }}
-                        gameState={baccaratGameState}
-                        currentBetOn={baccaratCurrentBetOn}
-                        totalBet={baccaratTotalBet}
-                      />
-                    }
-                  >
-                    <Route 
-                      index 
-                      element={
-                        <BaccaratGame 
-                          betAmount={baccaratBetAmount} 
-                          setBetAmount={setBaccaratBetAmount} 
-                          gameState={baccaratGameState} 
-                          setGameState={setBaccaratGameState}
-                          currentBetOn={baccaratCurrentBetOn}
-                          setBaccaratCurrentBetOn={setBaccaratCurrentBetOn}
-                          setBaccaratTotalBet={setBaccaratTotalBet}
-                        />
-                      } 
-                    />
+                  {/* Baccarat now uses GameLayout as a generic wrapper, and BaccaratGame manages its own sidebar and state */}
+                  <Route path="baccarat" element={<GameLayout />}>
+                    <Route index element={<BaccaratGame />} />
                   </Route>
                   {/* Add other player games here */}
                 </Route>

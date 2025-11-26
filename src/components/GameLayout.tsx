@@ -3,35 +3,18 @@
 import React from "react";
 import { Outlet } from "react-router-dom";
 import MainSidebar from "./MainSidebar"; // Assuming MainSidebar is still used for general navigation
-import GameControlsSidebar from "./GameControlsSidebar"; // The new game-specific sidebar
 import { MadeWithDyad } from "./made-with-dyad";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { Search } from "lucide-react";
 
+// GameLayout no longer needs game-specific props as BaccaratGame will manage its own sidebar
 interface GameLayoutProps {
-  // Props to pass to GameControlsSidebar
-  betAmount: number;
-  setBetAmount: (amount: number) => void;
-  onPlaceBet: () => void;
-  gameState: "betting" | "dealing" | "playing" | "gameOver";
-  currentBetOn?: "player" | "banker" | "tie" | null;
-  onUndoBet?: () => void;
-  onClearBets?: () => void;
-  totalBet?: number;
+  // No props needed here anymore
 }
 
-const GameLayout = ({
-  betAmount,
-  setBetAmount,
-  onPlaceBet,
-  gameState,
-  currentBetOn,
-  onUndoBet,
-  onClearBets,
-  totalBet,
-}: GameLayoutProps) => {
+const GameLayout = ({}: GameLayoutProps) => {
   const { user, logout } = useAuth();
 
   return (
@@ -42,8 +25,8 @@ const GameLayout = ({
           If the user wants the main site nav AND game controls, we'd need a different structure. */}
       {/* <MainSidebar /> */}
 
-      {/* Game Controls Sidebar */}
-      <GameControlsSidebar
+      {/* Game Controls Sidebar is now rendered within the specific game component (e.g., BaccaratGame) */}
+      {/* <GameControlsSidebar
         betAmount={betAmount}
         setBetAmount={setBetAmount}
         onPlaceBet={onPlaceBet}
@@ -52,7 +35,7 @@ const GameLayout = ({
         onUndoBet={onUndoBet}
         onClearBets={onClearBets}
         totalBet={totalBet}
-      />
+      /> */}
 
       <div className="flex flex-col flex-grow">
         {/* Top bar for search, sign in/register */}
