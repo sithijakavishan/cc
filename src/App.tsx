@@ -18,12 +18,19 @@ import MinesGame from "./pages/MinesGame";
 import BaccaratGame from "./pages/BaccaratGame";
 import PlinkoGame from "./pages/PlinkoGame";
 import GamesPage from "./pages/GamesPage"; 
-import React from "react"; // Keep React import
+import React, { useState } from "react"; // Keep React import and add useState for game state
+
+import GameLayout from "./components/GameLayout"; // Import the new GameLayout
 
 const queryClient = new QueryClient();
 
 const App = () => {
-  // Removed the old AudioContext resume logic, now handled by SoundProvider
+  // State for Baccarat game controls, lifted to App.tsx to pass to GameLayout
+  const [baccaratBetAmount, setBaccaratBetAmount] = useState<number>(10);
+  const [baccaratGameState, setBaccaratGameState] = useState<"betting" | "dealing" | "gameOver">("betting");
+  const [baccaratCurrentBetOn, setBaccaratCurrentBetOn] = useState<"player" | "banker" | "tie" | null>(null);
+  const [baccaratTotalBet, setBaccaratTotalBet] = useState<number>(0);
+
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -32,7 +39,6 @@ const App = () => {
         <Sonner />
         <BrowserRouter>
           <AuthProvider>
-            {/* Removed SoundProvider */}
             <Routes>
               <Route path="/" element={<Layout />}>
                 <Route index element={<Index />} />
@@ -42,8 +48,36 @@ const App = () => {
                   <Route path="games" element={<GamesPage />} />
                   <Route path="blackjack" element={<BlackjackGame />} />
                   <Route path="mines" element={<MinesGame />} />
-                  <Route path="baccarat" element={<BaccaratGame />} />
                   <Route path="plinko" element={<PlinkoGame />} />
+                  {/* Baccarat uses the new GameLayout */}
+                  <Route 
+                    path="baccarat" 
+                    element={
+                      <GameLayout 
+                        betAmount={baccaratBetAmount} 
+                        setBetAmount={setBaccaratBetAmount} 
+                        onPlaceBet={() => { /* This will be handled by BaccaratGame directly */ }}
+                        gameState={baccaratGameState}
+                        currentBetOn={baccaratCurrentBetOn}
+                        totalBet={baccaratTotalBet}
+                      />
+                    }
+                  >
+                    <Route 
+                      index 
+                      element={
+                        <BaccaratGame 
+                          betAmount={baccaratBetAmount} 
+                          setBetAmount={setBaccaratBetAmount} 
+                          gameState={baccaratGameState} 
+                          setGameState={setBaccaratGameState}
+                          currentBetOn={baccaratCurrentBetOn}
+                          setBaccaratCurrentBetOn={setBaccaratCurrentBetOn}
+                          setBaccaratTotalBet={setBaccaratTotalBet}
+                        />
+                      } 
+                    />
+                  </Route>
                   {/* Add other player games here */}
                 </Route>
                 {/* Admin Protected Routes */}
