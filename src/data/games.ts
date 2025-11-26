@@ -81,14 +81,7 @@ export const stakeOriginals = [
   },
   // Removed Dice game
   // Removed Limbo game
-  {
-    id: "roulette",
-    name: "Roulette",
-    image: "/placeholder.svg",
-    players: "110+ playing",
-    path: "/roulette",
-    gradient: "from-gray-400 to-gray-600",
-  },
+  // Removed Roulette game
   {
     id: "crash",
     name: "Crash",
