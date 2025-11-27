@@ -72,8 +72,15 @@ export const useCrashGame = () => {
   }, [resetGame]);
 
   const generateCrashPoint = useCallback(() => {
+    // 8% chance to crash at 1.01x (player loses entire bet)
+    if (Math.random() < 0.08) {
+      return 1.01; // Minimum crash point
+    }
+
     const randomValue = Math.random();
-    const rawCrashPoint = Math.max(1.01, 1 + Math.log(randomValue) / -0.02); 
+    // Adjusting the constant to make the average crash point lower (e.g., from -0.02 to -0.06)
+    // This makes the game crash earlier on average, reducing overall payouts.
+    const rawCrashPoint = Math.max(1.01, 1 + Math.log(randomValue) / -0.06); 
     return parseFloat(rawCrashPoint.toFixed(2));
   }, []);
 
@@ -144,10 +151,11 @@ export const useCrashGame = () => {
       const elapsed = timestamp - startTime.current;
 
       // Adjust speed based on multiplier for a more dynamic feel
-      let speedFactor = 0.001; // Base speed
-      if (currentMultiplier >= 2) speedFactor = 0.0008;
-      if (currentMultiplier >= 5) speedFactor = 0.0006;
-      if (currentMultiplier >= 10) speedFactor = 0.0004;
+      // Reduced speed factors to make the multiplier grow slower
+      let speedFactor = 0.0005; // Base speed
+      if (currentMultiplier >= 2) speedFactor = 0.0004;
+      if (currentMultiplier >= 5) speedFactor = 0.0003;
+      if (currentMultiplier >= 10) speedFactor = 0.0002;
 
       const newMultiplier = 1 + elapsed * speedFactor; // Linear increase for simplicity
 
