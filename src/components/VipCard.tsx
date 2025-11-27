@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Gem, Crown, DollarSign, User as UserIcon, LogIn } from "lucide-react";
+import { Gem, Crown, User as UserIcon, LogIn, Hash } from "lucide-react"; // Changed DollarSign to Hash
 import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -10,10 +10,10 @@ import { Button } from "@/components/ui/button";
 interface VipCardProps {
   userEmail?: string;
   userRole?: "player" | "admin";
-  userBalance?: number;
+  userId?: string; // Changed from userBalance to userId
 }
 
-const VipCard = ({ userEmail, userRole, userBalance }: VipCardProps) => {
+const VipCard = ({ userEmail, userRole, userId }: VipCardProps) => {
   const isLoggedIn = !!userEmail;
   const isVip = userRole === "admin"; // Simple logic for VIP status, can be expanded
 
@@ -54,9 +54,9 @@ const VipCard = ({ userEmail, userRole, userBalance }: VipCardProps) => {
               <span className={cn(isVip ? "text-yellow-300" : "text-blue-300")}>{userRole?.toUpperCase()}</span>
             </div>
             <div className="flex items-center justify-between text-white text-base font-medium">
-              <span>Balance:</span>
+              <span>User ID:</span> {/* Changed label to User ID */}
               <span className="flex items-center text-primary">
-                <DollarSign className="h-4 w-4 mr-1" /> {userBalance?.toLocaleString()}
+                <Hash className="h-4 w-4 mr-1" /> {userId?.substring(0, 8)}... {/* Display truncated ID */}
               </span>
             </div>
           </>

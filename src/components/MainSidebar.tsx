@@ -51,7 +51,7 @@ const MainSidebar = () => {
       <VipCard
         userEmail={user?.email}
         userRole={user?.role}
-        userBalance={user?.balance}
+        userId={user?.id} // Pass user ID instead of balance
       />
 
       <ScrollArea className="flex-grow pr-2 -mr-2">
@@ -89,7 +89,7 @@ const MainSidebar = () => {
       {/* User Info and Balance at the bottom */}
       {user ? (
         <div className="mt-auto pt-4 border-t border-border space-y-3">
-          {/* Balance Display */}
+          {/* Balance Display - now only here, not in VipCard */}
           <div className="flex items-center justify-between gap-2 bg-card text-foreground px-3 py-2 rounded-md text-lg font-semibold shadow-sm">
             <span>Balance:</span>
             <span className="text-primary font-bold">{user.balance.toLocaleString()} $USD</span>
