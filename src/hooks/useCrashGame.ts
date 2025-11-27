@@ -23,11 +23,11 @@ export const useCrashGame = () => {
   const [betAmount, setBetAmount] = useState<number>(10);
   const [gameState, setGameState] = useState<GameState>("betting");
   const [currentMultiplier, setCurrentMultiplier] = useState<number>(1.0);
-  const [crashPoint, setCrashPoint] = useState<number>(0);
+  const [crashPoint, setCrashPoint] = useState<number>(0); // This is the *target* crash point for the current round
   const [cashedOutMultiplier, setCashedOutMultiplier] = useState<number | null>(null);
   const [gameResults, setGameResults] = useState<GameResult[]>([]);
   const [message, setMessage] = useState<string>("Place your bet and click Start!");
-  const [autoCashOutMultiplier, setAutoCashOutMultiplier] = useState<number>(0); // New state for auto cash out, 0 means inactive
+  const [autoCashOutMultiplier, setAutoCashOutMultiplier] = useState<number>(0);
 
   // For GameOutcomeDisplay
   const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
@@ -41,7 +41,30 @@ export const useCrashGame = () => {
   const lastTrailPointTime = useRef<DOMHighResTimeStamp | null>(null);
 
   const animationFrameId = useRef<number | null>(null);
-  const startTime = useRef<DOMHighResTimeStamp | null>(null); // Corrected typo here
+  const startTime = useRef<DOMHighResTimeStamp | null>(null);
+
+  // Refs for latest state values to be used in animation loop
+  const betAmountRef = useRef(betAmount);
+  const crashPointRef = useRef(crashPoint);
+  const autoCashOutMultiplierRef = useRef(autoCashOutMultiplier);
+  const gameStateRef = useRef(gameState); // To check if game is still running
+
+  useEffect(() => {
+    betAmountRef.current = betAmount;
+  }, [betAmount]);
+
+  useEffect(() => {
+    crashPointRef.current = crashPoint;
+  }, [crashPoint]);
+
+  useEffect(() => {
+    autoCashOutMultiplierRef.current = autoCashOutMultiplier;
+  }, [autoCashOutMultiplier]);
+
+  useEffect(() => {
+    gameStateRef.current = gameState;
+  }, [gameState]);
+
 
   const resetGame = useCallback(() => {
     if (animationFrameId.current) {
@@ -49,7 +72,7 @@ export const useCrashGame = () => {
     }
     setGameState("betting");
     setCurrentMultiplier(1.0);
-    setCrashPoint(0);
+    setCrashPoint(0); // Reset crash point for next round
     setCashedOutMultiplier(null);
     setMessage("Place your bet and click Start!");
     startTime.current = null;
@@ -58,9 +81,8 @@ export const useCrashGame = () => {
     setLastGameBetAmount(0);
     setLastGameMessage("");
     setShowOutcomeDisplay(false);
-    setMultiplierHistory([]); // Reset multiplier history
+    setMultiplierHistory([]);
     lastTrailPointTime.current = null;
-    // setAutoCashOutMultiplier(0); // Keep auto cash out value for next round
   }, []);
 
   useEffect(() => {
@@ -73,14 +95,13 @@ export const useCrashGame = () => {
   }, [resetGame]);
 
   const generateCrashPoint = useCallback(() => {
-    const RTP = 0.99; // Return to Player percentage for the game's inherent probability
+    const RTP = 0.99;
     const MIN_CRASH_POINT = 1.01;
-    const INSTANT_CRASH_PROBABILITY = 0.08; // 8% chance to crash at 1.01x
+    const INSTANT_CRASH_PROBABILITY = 0.08;
 
-    let randomValue = Math.random(); // Uniform random number [0, 1)
+    let randomValue = Math.random();
 
     if (randomValue < INSTANT_CRASH_PROBABILITY) {
-      // 8% of the time, force crash at 1.01x
       return MIN_CRASH_POINT;
     } else {
       const scaledRandomValue = (randomValue - INSTANT_CRASH_PROBABILITY) / (1 - INSTANT_CRASH_PROBABILITY);
@@ -92,25 +113,25 @@ export const useCrashGame = () => {
   const endGame = useCallback((outcome: "cashed_out" | "crashed", finalMultiplier: number, bet: number, crashAt: number, messageText: string) => {
     if (animationFrameId.current) {
       cancelAnimationFrame(animationFrameId.current);
+      animationFrameId.current = null; // Clear the animation frame ID
     }
-    console.log("endGame called. Outcome:", outcome, "Final Multiplier:", finalMultiplier.toFixed(2));
-
-    let netChange = 0; // This will be the total amount returned to the user's balance
-    let profitOrLoss = 0; // This will be the net profit/loss for display
+    
+    let netChange = 0;
+    let profitOrLoss = 0;
 
     if (outcome === "cashed_out") {
       const grossWinnings = bet * finalMultiplier;
       const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
-      netChange = grossWinnings * houseEdgeFactor; // Apply house edge to the entire payout
-      profitOrLoss = netChange - bet; // Calculate actual profit/loss
+      netChange = grossWinnings * houseEdgeFactor;
+      profitOrLoss = netChange - bet;
 
       updateBalance(netChange);
-      toast.success(`Cashed out at ${finalMultiplier.toFixed(2)}x! Gained ${profitOrLoss.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $FUN.`);
+      toast.success(`Cashed out at ${finalMultiplier.toFixed(2)}x! Gained ${profitOrLoss.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $USD.`);
     } else { // crashed
-      netChange = -bet; // User loses their bet
+      netChange = -bet;
       profitOrLoss = -bet;
       updateBalance(netChange);
-      toast.error(`Crashed at ${crashAt.toFixed(2)}x! Lost ${bet.toLocaleString()} $FUN.`);
+      toast.error(`Crashed at ${crashAt.toFixed(2)}x! Lost ${bet.toLocaleString()} $USD.`);
     }
 
     const newResult: GameResult = {
@@ -118,35 +139,82 @@ export const useCrashGame = () => {
       cashOutMultiplier: outcome === "cashed_out" ? finalMultiplier : null,
       crashPoint: crashAt,
       outcome,
-      payout: profitOrLoss, // Store net profit/loss here
+      payout: profitOrLoss,
       timestamp: new Date().toLocaleTimeString(),
     };
     setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
 
     setLastGameOutcome(outcome === "cashed_out" ? "cashed_out" : "lose");
-    setLastGamePayout(profitOrLoss); // Pass profit/loss to outcome display
+    setLastGamePayout(profitOrLoss);
     setLastGameBetAmount(bet);
     setLastGameMessage(messageText);
     
-    // Add a small delay before showing the outcome display
     setTimeout(() => {
-      console.log("endGame: Setting showOutcomeDisplay(true) after delay.");
       setShowOutcomeDisplay(true);
-    }, 100); // 100ms delay
+    }, 100);
   }, [updateBalance, globalSettings.globalHouseEdge]);
 
   const cashOut = useCallback((forcedMultiplier?: number) => {
-    if (gameState !== "running") {
-      console.log("cashOut: Not in 'running' state, returning.");
+    // Use ref to get latest gameState
+    if (gameStateRef.current !== "running") {
       return;
     }
 
     const finalMultiplier = forcedMultiplier || currentMultiplier;
     setCashedOutMultiplier(finalMultiplier);
-    setGameState("cashed_out");
-    console.log("cashOut called. GameState set to 'cashed_out'. Multiplier:", finalMultiplier.toFixed(2));
-    endGame("cashed_out", finalMultiplier, betAmount, crashPoint, `Cashed out at ${finalMultiplier.toFixed(2)}x!`);
-  }, [gameState, currentMultiplier, betAmount, crashPoint, endGame]);
+    setGameState("cashed_out"); // Update state immediately
+    endGame("cashed_out", finalMultiplier, betAmountRef.current, crashPointRef.current, `Cashed out at ${finalMultiplier.toFixed(2)}x!`);
+  }, [currentMultiplier, endGame]); // betAmount and crashPoint are accessed via refs in endGame
+
+  // The animation loop function
+  const animateMultiplier = useCallback((timestamp: DOMHighResTimeStamp) => {
+    // Use refs for latest state values
+    const currentBetAmount = betAmountRef.current;
+    const currentCrashPoint = crashPointRef.current;
+    const currentAutoCashOutMultiplier = autoCashOutMultiplierRef.current;
+    const currentGameState = gameStateRef.current;
+
+    if (currentGameState !== "running") {
+      if (animationFrameId.current) {
+        cancelAnimationFrame(animationFrameId.current);
+        animationFrameId.current = null;
+      }
+      return;
+    }
+
+    if (!startTime.current) startTime.current = timestamp;
+    const elapsed = timestamp - startTime.current;
+
+    const growthRate = 0.1;
+    const newMultiplier = Math.exp(growthRate * elapsed / 1000);
+
+    // Auto Cash Out check
+    if (currentAutoCashOutMultiplier > 0 && newMultiplier >= currentAutoCashOutMultiplier) {
+      cashOut(currentAutoCashOutMultiplier);
+      return;
+    }
+
+    if (newMultiplier >= currentCrashPoint) {
+      setCurrentMultiplier(currentCrashPoint);
+      setGameState("crashed"); // Update state immediately
+      endGame("crashed", currentCrashPoint, currentBetAmount, currentCrashPoint, `Crashed at ${currentCrashPoint.toFixed(2)}x!`);
+      return;
+    }
+
+    setCurrentMultiplier(parseFloat(newMultiplier.toFixed(2)));
+
+    // Add trail point to history
+    if (lastTrailPointTime.current === null || timestamp - lastTrailPointTime.current > TRAIL_INTERVAL_MS) {
+      setMultiplierHistory(prev => {
+        const updatedHistory = [...prev, newMultiplier];
+        return updatedHistory.slice(-MAX_TRAIL_POINTS);
+      });
+      lastTrailPointTime.current = timestamp;
+    }
+
+    animationFrameId.current = requestAnimationFrame(animateMultiplier);
+  }, [cashOut, endGame, setCurrentMultiplier, setGameState, setMultiplierHistory]); // Dependencies for animateMultiplier
+
 
   const startGame = useCallback(() => {
     if (!user) {
@@ -161,61 +229,26 @@ export const useCrashGame = () => {
       toast.error("Insufficient funds.");
       return;
     }
-    // Validate autoCashOutMultiplier here
-    if (autoCashOutMultiplier > 0 && autoCashOutMultiplier < 1.01) { // Must be >= 1.01
+    if (autoCashOutMultiplier > 0 && autoCashOutMultiplier < 1.01) {
       toast.error("Auto Cash Out multiplier must be 1.01x or greater.");
       return;
     }
 
-    updateBalance(-betAmount); // Deduct bet immediately
-    setLastGameBetAmount(betAmount); // Store for outcome display
+    updateBalance(-betAmount);
+    setLastGameBetAmount(betAmount);
     const newCrashPoint = generateCrashPoint();
-    setCrashPoint(newCrashPoint);
+    setCrashPoint(newCrashPoint); // Set the crash point for the current round
     setGameState("running");
     setCurrentMultiplier(1.0);
     setCashedOutMultiplier(null);
     setMessage("Game is running... Cash out before it crashes!");
     startTime.current = performance.now();
-    setMultiplierHistory([1.0]); // Start history with initial multiplier
-    lastTrailPointTime.current = performance.now(); // Initialize for trail
-
-    const animateMultiplier = (timestamp: DOMHighResTimeStamp) => {
-      if (!startTime.current) startTime.current = timestamp;
-      const elapsed = timestamp - startTime.current; // in ms
-
-      const growthRate = 0.1;
-      const newMultiplier = Math.exp(growthRate * elapsed / 1000);
-
-      // Auto Cash Out check
-      if (autoCashOutMultiplier > 0 && newMultiplier >= autoCashOutMultiplier) { // Check if active and reached
-        console.log("Auto cash out triggered at:", newMultiplier.toFixed(2));
-        cashOut(autoCashOutMultiplier); // Trigger auto cash out
-        return; // Stop animation frame requests
-      }
-
-      if (newMultiplier >= newCrashPoint) {
-        setCurrentMultiplier(newCrashPoint);
-        setGameState("crashed");
-        endGame("crashed", newCrashPoint, betAmount, newCrashPoint, `Crashed at ${newCrashPoint.toFixed(2)}x!`);
-        return;
-      }
-
-      setCurrentMultiplier(parseFloat(newMultiplier.toFixed(2)));
-
-      // Add trail point to history
-      if (lastTrailPointTime.current === null || timestamp - lastTrailPointTime.current > TRAIL_INTERVAL_MS) {
-        setMultiplierHistory(prev => {
-          const updatedHistory = [...prev, newMultiplier];
-          return updatedHistory.slice(-MAX_TRAIL_POINTS); // Keep only the last MAX_TRAIL_POINTS
-        });
-        lastTrailPointTime.current = timestamp;
-      }
-
-      animationFrameId.current = requestAnimationFrame(animateMultiplier);
-    };
+    setMultiplierHistory([1.0]);
+    lastTrailPointTime.current = performance.now();
 
     animationFrameId.current = requestAnimationFrame(animateMultiplier);
-  }, [user, betAmount, updateBalance, generateCrashPoint, endGame, autoCashOutMultiplier, cashOut]);
+  }, [user, betAmount, updateBalance, generateCrashPoint, autoCashOutMultiplier, animateMultiplier]);
+
 
   return {
     // State
@@ -232,13 +265,13 @@ export const useCrashGame = () => {
     lastGameMessage,
     showOutcomeDisplay,
     multiplierHistory,
-    autoCashOutMultiplier, // Expose autoCashOutMultiplier
+    autoCashOutMultiplier,
     MAX_TRAIL_POINTS,
     // Actions
     setBetAmount,
     startGame,
     cashOut,
     resetGame,
-    setAutoCashOutMultiplier, // Expose setAutoCashOutMultiplier
+    setAutoCashOutMultiplier,
   };
 };
