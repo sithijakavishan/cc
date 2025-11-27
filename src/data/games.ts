@@ -39,11 +39,6 @@ export const sidebarNavItems = [
         href: "/plinko",
         icon: Play,
       },
-      {
-        name: "Crash", // Added Crash to sidebar
-        href: "/crash",
-        icon: Rocket,
-      },
     ],
   },
 ];
@@ -80,13 +75,5 @@ export const stakeOriginals = [
     players: "120+ playing",
     path: "/plinko",
     gradient: "from-purple-500 to-pink-700",
-  },
-  {
-    id: "crash", // Added Crash to stake originals
-    name: "Crash",
-    image: "/game-previews/crash-preview.png", // Placeholder image
-    players: "150+ playing",
-    path: "/crash",
-    gradient: "from-blue-500 to-cyan-700",
   },
 ];

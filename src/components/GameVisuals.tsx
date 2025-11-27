@@ -63,16 +63,6 @@ const GameVisuals = ({ gameId }: GameVisualsProps) => {
           <Circle className={cn(baseIconClasses, "h-4 w-4 bottom-1/4 left-1/4 text-white")} />
         </>
       );
-    case 'crash': // New case for Crash game
-      return (
-        <>
-          <LineChart className={cn(baseIconClasses, "h-20 w-20 bottom-4 right-4 -rotate-12 text-cyan-300")} />
-          {/* Add a subtle graph icon or similar */}
-          <svg className={cn(baseIconClasses, "h-24 w-24 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2")} viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="2">
-            <polyline points="10,90 30,70 50,50 70,30 90,10" />
-          </svg>
-        </>
-      );
     default:
       return null;
   }

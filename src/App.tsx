@@ -17,7 +17,6 @@ import BlackjackGame from "./pages/BlackjackGame";
 import MinesGame from "./pages/MinesGame";
 import BaccaratGame from "./pages/BaccaratGame";
 import PlinkoGame from "./pages/PlinkoGame";
-import CrashGame from "./pages/CrashGame"; // Import the new CrashGame
 import GamesPage from "./pages/GamesPage"; 
 import React from "react";
 
@@ -43,7 +42,6 @@ const App = () => {
                   <Route path="mines" element={<MinesGame />} />
                   <Route path="plinko" element={<PlinkoGame />} />
                   <Route path="baccarat" element={<BaccaratGame />} />
-                  <Route path="crash" element={<CrashGame />} /> {/* New Crash Game Route */}
                   {/* Add other player games here */}
                 </Route>
                 {/* Admin Protected Routes */}
