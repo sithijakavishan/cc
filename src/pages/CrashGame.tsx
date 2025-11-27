@@ -48,12 +48,17 @@ const CrashGame = () => {
     return "text-purple-400";
   };
 
-  // Helper to map multiplier to SVG Y coordinate (inverted)
-  // Assuming SVG height is 100, 1x is at y=90, higher multipliers go towards y=10
+  // Helper to map multiplier to SVG Y coordinate (inverted, logarithmic scale)
+  // Assuming SVG height is 100, 1x is at y=90, 1000x is at y=10
   const mapMultiplierToY = (multiplier: number) => {
     const baseLineY = 90; // Y position for 1x multiplier
-    const scaleFactor = 8; // How many units to move up per 1x multiplier increase
-    return Math.max(10, baseLineY - (multiplier - 1) * scaleFactor); // Cap at 10 to prevent going off top
+    const topLineY = 10; // Y position for max displayed multiplier (e.g., 1000x)
+    const logMaxMultiplier = Math.log10(1000); // Max multiplier to display on log scale
+    const logMultiplier = Math.log10(Math.max(1, multiplier)); // Ensure multiplier is at least 1 for log
+
+    // Linear interpolation on a logarithmic scale
+    const y = baseLineY - ((logMultiplier / logMaxMultiplier) * (baseLineY - topLineY));
+    return Math.max(topLineY, Math.min(baseLineY, y)); // Cap within SVG bounds
   };
 
   // Helper to map history index to SVG X coordinate
@@ -76,8 +81,8 @@ const CrashGame = () => {
         const y = mapMultiplierToY(mult);
         return `L ${x},${y}`;
       }).join(' ') +
-      ` L ${mapIndexToX(multiplierHistory.length - 1)},90 ` + // Go down to bottom-right
-      ` L ${mapIndexToX(0)},90 Z` // Go to bottom-left and close
+      ` L ${mapIndexToX(multiplierHistory.length - 1)},${mapMultiplierToY(1)} ` + // Go down to bottom-right (1x line)
+      ` L ${mapIndexToX(0)},${mapMultiplierToY(1)} Z` // Go to bottom-left (1x line) and close
     : "";
 
   // Dynamic Time Labels for X-axis
@@ -104,19 +109,21 @@ const CrashGame = () => {
     });
   }
 
-  // Static Multiplier Labels for Y-axis
+  // Static Multiplier Labels for Y-axis (logarithmic scale)
   const multiplierLabels = [
     { mult: 1, label: "1x" },
-    { mult: 2, label: "2x" },
-    { mult: 5, label: "5x" },
     { mult: 10, label: "10x" },
-    { mult: 20, label: "20x" },
-    { mult: 50, label: "50x" },
+    { mult: 100, label: "100x" },
+    { mult: 1000, label: "1000x" },
   ];
 
   // Coordinates for the traveling dot and text
   const lastPointX = multiplierHistory.length > 0 ? mapIndexToX(multiplierHistory.length - 1) : 0;
   const lastPointY = multiplierHistory.length > 0 ? mapMultiplierToY(currentMultiplier) : 0;
+
+  // Dynamic colors for graph elements
+  const graphLineColor = gameState === "crashed" ? "rgb(239, 68, 68)" : "rgb(74, 222, 128)"; // Red-500 or Green-500
+  const graphGradientId = gameState === "crashed" ? "crashedGraphGradient" : "runningGraphGradient";
 
   return (
     <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
@@ -212,9 +219,13 @@ const CrashGame = () => {
             <div className="relative w-full aspect-square flex items-center justify-center">
               <svg className="absolute inset-0 w-full h-full z-0" viewBox="0 0 100 100" preserveAspectRatio="none">
                 <defs>
-                  <linearGradient id="graphGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <linearGradient id="runningGraphGradient" x1="0%" y1="0%" x2="0%" y2="100%">
                     <stop offset="0%" stopColor="rgba(74, 222, 128, 0.8)" /> {/* Green, opaque */}
                     <stop offset="100%" stopColor="rgba(74, 222, 128, 0)" /> {/* Green, transparent */}
+                  </linearGradient>
+                  <linearGradient id="crashedGraphGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="rgba(239, 68, 68, 0.8)" /> {/* Red, opaque */}
+                    <stop offset="100%" stopColor="rgba(239, 68, 68, 0)" /> {/* Red, transparent */}
                   </linearGradient>
                 </defs>
 
@@ -257,14 +268,14 @@ const CrashGame = () => {
 
                 {/* Filled area below the line */}
                 {multiplierHistory.length > 0 && (
-                  <path d={fillPathD} fill="url(#graphGradient)" />
+                  <path d={fillPathD} fill={`url(#${graphGradientId})`} />
                 )}
 
                 {/* Graph line */}
                 {multiplierHistory.length > 0 && (
                   <polyline
                     fill="none"
-                    stroke="rgb(74, 222, 128)" // Tailwind green-500
+                    stroke={graphLineColor}
                     strokeWidth="2"
                     points={polylinePoints}
                   />
@@ -277,12 +288,12 @@ const CrashGame = () => {
                       cx={lastPointX}
                       cy={lastPointY}
                       r="2"
-                      fill="rgb(74, 222, 128)" // Green dot
+                      fill={graphLineColor}
                     />
                     <text
                       x={lastPointX + 3} // Offset slightly to the right
                       y={lastPointY - 3} // Offset slightly above
-                      fill="rgb(74, 222, 128)" // Green text
+                      fill={graphLineColor}
                       fontSize="4"
                       textAnchor="start"
                       alignmentBaseline="middle"
