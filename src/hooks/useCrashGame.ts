@@ -174,7 +174,7 @@ export const useCrashGame = () => {
       const elapsed = timestamp - startTime.current; // in ms
 
       // Exponential growth for a more dynamic feel
-      const growthRate = 0.0008; // Adjust this value to control the speed of exponential growth
+      const growthRate = 0.1; // Adjusted growth rate for faster, more engaging animation
       const newMultiplier = Math.exp(growthRate * elapsed / 1000); // elapsed is in ms, convert to seconds
 
       if (newMultiplier >= newCrashPoint) {
