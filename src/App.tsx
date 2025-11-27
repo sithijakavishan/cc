@@ -13,6 +13,9 @@ import NotFound from "./pages/NotFound";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminUsers from "./pages/AdminUsers";
 import AdminSettings from "./pages/AdminSettings";
+import AdminBetLogs from "./pages/AdminBetLogs"; // Import new admin log pages
+import AdminBalanceLogs from "./pages/AdminBalanceLogs";
+import AdminReportedBets from "./pages/AdminReportedBets";
 import BlackjackGame from "./pages/BlackjackGame";
 import MinesGame from "./pages/MinesGame";
 import BaccaratGame from "./pages/BaccaratGame";
@@ -50,6 +53,9 @@ const App = () => {
                     <Route index element={<AdminDashboard />} />
                     <Route path="users" element={<AdminUsers />} />
                     <Route path="settings" element={<AdminSettings />} />
+                    <Route path="bet-logs" element={<AdminBetLogs />} /> {/* New Admin Route */}
+                    <Route path="balance-logs" element={<AdminBalanceLogs />} /> {/* New Admin Route */}
+                    <Route path="reported-bets" element={<AdminReportedBets />} /> {/* New Admin Route */}
                     {/* Add other admin routes here */}
                   </Route>
                 </Route>

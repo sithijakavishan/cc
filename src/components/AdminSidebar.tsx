@@ -3,7 +3,7 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { Users, LayoutDashboard, Settings, Gem } from "lucide-react";
+import { Users, LayoutDashboard, Settings, Gem, ListChecks, DollarSign, Flag } from "lucide-react"; // Import new icons
 import { useAuth } from "@/context/AuthContext";
 import {
   DropdownMenu,
@@ -15,28 +15,18 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { sidebarNavItems } from "@/data/games"; // Import sidebarNavItems
 
 const AdminSidebar = () => {
   const location = useLocation();
   const { user, logout } = useAuth();
 
-  const navItems = [
-    {
-      name: "Dashboard",
-      href: "/admin",
-      icon: LayoutDashboard,
-    },
-    {
-      name: "User Management",
-      href: "/admin/users",
-      icon: Users,
-    },
-    {
-      name: "Settings",
-      href: "/admin/settings", // Placeholder for future settings
-      icon: Settings,
-    },
-  ];
+  // Filter for admin-specific navigation items
+  const adminNavItems = sidebarNavItems.flatMap(section => 
+    section.section === "Admin" || section.section === "General" // Include General for admin dashboard
+      ? section.items.map(item => ({ ...item, section: section.section }))
+      : []
+  );
 
   return (
     <aside className="w-64 bg-background text-foreground p-4 flex flex-col h-full">
@@ -48,7 +38,7 @@ const AdminSidebar = () => {
 
       <h2 className="text-xl font-bold mb-4 text-foreground">Admin Panel</h2>
       <nav className="space-y-2 flex-grow">
-        {navItems.map((item) => {
+        {adminNavItems.map((item) => {
           const isActive = location.pathname === item.href;
           return (
             <Link

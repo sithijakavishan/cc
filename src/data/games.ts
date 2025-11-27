@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, Settings, Gem, WalletCards, Bomb, Play, Diamond, Rocket } from "lucide-react"; // Added Rocket icon
+import { LayoutDashboard, Users, Settings, Gem, WalletCards, Bomb, Play, Diamond, Rocket, ListChecks, DollarSign, Flag } from "lucide-react"; // Added ListChecks, DollarSign, Flag icons
 
 export const sidebarNavItems = [
   {
@@ -34,6 +34,26 @@ export const sidebarNavItems = [
         name: "Plinko",
         href: "/plinko",
         icon: Play,
+      },
+    ],
+  },
+  {
+    section: "Admin", // New section for admin logs
+    items: [
+      {
+        name: "Bet Logs",
+        href: "/admin/bet-logs",
+        icon: ListChecks,
+      },
+      {
+        name: "Balance Logs",
+        href: "/admin/balance-logs",
+        icon: DollarSign,
+      },
+      {
+        name: "Reported Bets",
+        href: "/admin/reported-bets",
+        icon: Flag,
       },
     ],
   },
