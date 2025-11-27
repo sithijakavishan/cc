@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 import { History, Crown, XCircle, Hand, CheckCircle, Info } from "lucide-react";
-import { ScrollArea } from "@/components/ui/scroll-area"; // Corrected this line
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import GameOutcomeDisplay from "@/components/GameOutcomeDisplay"; // Import the new component
@@ -76,7 +76,7 @@ const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCar
   return (
     <div
       className={cn(
-        "relative w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-card rounded-lg shadow-md flex flex-col items-center justify-center text-sm md:text-base lg:text-lg font-bold border border-neon-border", // Dark background, neon border
+        "relative w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-white rounded-lg shadow-md flex flex-col items-center justify-center text-sm md:text-base lg:text-lg font-bold border border-neon-border", // Changed bg-card to bg-white
         hidden && "card-back-pattern", // Use the new pattern class
         className
       )}
