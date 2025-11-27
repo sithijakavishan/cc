@@ -22,27 +22,13 @@ const Index = () => {
         >
           Lobby
         </Button>
-        {/* Removed Stake Originals and Slots tabs */}
       </div>
 
       {/* Tab Content */}
       {activeTab === "lobby" && (
         <div className="space-y-8">
-          <GameSection title="Leo Originals" games={stakeOriginals.slice(0, 6)} link="/games" />
-          {/* Removed Slots and Providers sections */}
-        </div>
-      )}
-
-      {activeTab === "stake-originals" && (
-        <div className="space-y-8">
-          <GameSection title="All Leo Originals" games={stakeOriginals} />
-        </div>
-      )}
-
-      {activeTab === "slots" && (
-        <div className="space-y-8">
-          {/* Removed All Slots section */}
-          {/* Removed Providers section */}
+          {/* Removed "Leo Originals" GameSection */}
+          <GameSection title="Featured Games" games={stakeOriginals.slice(0, 6)} link="/games" />
         </div>
       )}
     </div>

@@ -14,11 +14,7 @@ export const sidebarNavItems = [
   {
     section: "Casino",
     items: [
-      {
-        name: "Leo Originals",
-        href: "/games",
-        icon: Diamond,
-      },
+      // Removed "Leo Originals" link
       {
         name: "Blackjack",
         href: "/blackjack",
