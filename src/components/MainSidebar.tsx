@@ -47,14 +47,12 @@ const MainSidebar = () => {
         {/* Removed Sports Button */}
       </div>
 
-      {/* VIP Card or placeholder */}
-      {user ? (
-        <VipCard userEmail={user.email} userRole={user.role} userBalance={user.balance} />
-      ) : (
-        <div className="relative w-full h-24 rounded-lg overflow-hidden mb-6 bg-gradient-to-br from-gray-800 to-gray-950 border border-gray-700 shadow-custom-medium flex items-center justify-center text-muted-foreground text-center p-4">
-          Sign in to see your VIP Card!
-        </div>
-      )}
+      {/* VIP Card - always rendered */}
+      <VipCard
+        userEmail={user?.email}
+        userRole={user?.role}
+        userBalance={user?.balance}
+      />
 
       <ScrollArea className="flex-grow pr-2 -mr-2">
         <nav className="space-y-2">
