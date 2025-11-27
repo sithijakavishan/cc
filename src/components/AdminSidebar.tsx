@@ -39,14 +39,14 @@ const AdminSidebar = () => {
   ];
 
   return (
-    <aside className="w-64 bg-sidebar text-sidebar-foreground p-4 border-r border-sidebar-border flex flex-col h-full">
+    <aside className="w-64 bg-background text-foreground p-4 flex flex-col h-full">
       {/* Logo/App Name */}
-      <Link to="/" className="text-2xl font-bold flex items-center gap-2 mb-6 text-sidebar-foreground">
+      <Link to="/" className="text-2xl font-bold flex items-center gap-2 mb-6 text-foreground">
         <Gem className="h-7 w-7 text-primary" />
         Leo Bets
       </Link>
 
-      <h2 className="text-xl font-bold mb-4 text-sidebar-foreground">Admin Panel</h2>
+      <h2 className="text-xl font-bold mb-4 text-foreground">Admin Panel</h2>
       <nav className="space-y-2 flex-grow">
         {navItems.map((item) => {
           const isActive = location.pathname === item.href;
@@ -55,10 +55,10 @@ const AdminSidebar = () => {
               key={item.name}
               to={item.href}
               className={cn(
-                "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-muted hover:text-foreground",
                 isActive
-                  ? "bg-sidebar-primary text-sidebar-primary-foreground"
-                  : "text-sidebar-foreground"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-foreground"
               )}
             >
               <item.icon className="h-5 w-5" />
@@ -70,10 +70,10 @@ const AdminSidebar = () => {
 
       {/* User Dropdown at the bottom for admin */}
       {user && (
-        <div className="mt-auto pt-4 border-t border-sidebar-border">
+        <div className="mt-auto pt-4 border-t border-border">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="w-full justify-start relative h-10 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+              <Button variant="ghost" className="w-full justify-start relative h-10 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-muted hover:text-foreground">
                 <Avatar className="h-8 w-8 mr-2">
                   <AvatarFallback className="bg-primary text-primary-foreground">{user.email.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
