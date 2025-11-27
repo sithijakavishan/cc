@@ -16,8 +16,8 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { sidebarNavItems } from "@/data/games"; // Import new nav items
-import SidebarCasinoVisual from "./SidebarCasinoVisual"; // Import the new component
+import { sidebarNavItems } from "@/data/games";
+import VipCard from "./VipCard"; // Import the new VipCard component
 
 const MainSidebar = () => {
   const location = useLocation();
@@ -47,15 +47,21 @@ const MainSidebar = () => {
         {/* Removed Sports Button */}
       </div>
 
-      {/* Casino Visuals */}
-      <SidebarCasinoVisual />
+      {/* VIP Card or placeholder */}
+      {user ? (
+        <VipCard userEmail={user.email} userRole={user.role} userBalance={user.balance} />
+      ) : (
+        <div className="relative w-full h-24 rounded-lg overflow-hidden mb-6 bg-gradient-to-br from-gray-800 to-gray-950 border border-gray-700 shadow-custom-medium flex items-center justify-center text-muted-foreground text-center p-4">
+          Sign in to see your VIP Card!
+        </div>
+      )}
 
-      <ScrollArea className="flex-grow pr-2 -mr-2"> {/* Added ScrollArea */}
-        <nav className="space-y-2"> {/* Increased space-y to space-y-2 */}
+      <ScrollArea className="flex-grow pr-2 -mr-2">
+        <nav className="space-y-2">
           {sidebarNavItems.map((section, sectionIndex) => (
-            <div key={sectionIndex} className={cn("mb-6", sectionIndex > 0 && "pt-4")}> {/* Increased mb to mb-6 */}
-              {section.section !== "General" && ( // Only show section title if not 'General'
-                <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-4 px-3"> {/* Increased mb to mb-4 */}
+            <div key={sectionIndex} className={cn("mb-6", sectionIndex > 0 && "pt-4")}>
+              {section.section !== "General" && (
+                <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-4 px-3">
                   {section.section}
                 </h3>
               )}
@@ -66,7 +72,7 @@ const MainSidebar = () => {
                     key={item.name}
                     to={item.href}
                     className={cn(
-                      "flex items-center gap-3 rounded-md px-3 py-3 text-sm font-medium transition-colors", // Increased py to py-3
+                      "flex items-center gap-3 rounded-md px-3 py-3 text-sm font-medium transition-colors",
                       isActive
                         ? "bg-primary text-primary-foreground"
                         : "text-foreground hover:bg-muted hover:text-foreground"
