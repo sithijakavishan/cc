@@ -35,12 +35,12 @@
     --mines-tile-background: 230 25% 21%; /* Custom dark blue for Mines tiles */
     --mines-tile-hover: 230 20% 28%; /* Slightly lighter for hover */
     
-    --card-back-dark: 220 50% 20%; /* Dark base for card back */
-    --card-back-light: 220 50% 30%; /* Lighter base for card back */
+    --card-back-dark: 120 50% 15%; /* Dark green base for card back */
+    --card-back-light: 120 50% 25%; /* Lighter green base for card back */
 
     --neon-green-light: 100 100% 70%; /* Bright lime green */
-    --neon-green-medium: 140 100% 60%; /* Standard vibrant green */
-    --neon-green-dark: 160 100% 50%; /* Deeper teal-green */
+    --neon-green-medium: 120 100% 60%; /* Pure vibrant green */
+    --neon-green-dark: 140 100% 50%; /* Deeper green, no teal */
     --neon-glow-color: 120 100% 50%; /* Central green for the glow */
 
     --radius: 0.5rem;
@@ -79,12 +79,12 @@
     --mines-tile-background: 230 25% 21%;
     --mines-tile-hover: 230 20% 28%;
     
-    --card-back-dark: 220 50% 20%;
-    --card-back-light: 220 50% 30%;
+    --card-back-dark: 120 50% 15%;
+    --card-back-light: 120 50% 25%;
 
     --neon-green-light: 100 100% 70%;
-    --neon-green-medium: 140 100% 60%;
-    --neon-green-dark: 160 100% 50%;
+    --neon-green-medium: 120 100% 60%;
+    --neon-green-dark: 140 100% 50%;
     --neon-glow-color: 120 100% 50%;
   }
 }
