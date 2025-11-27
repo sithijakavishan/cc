@@ -38,11 +38,10 @@
     --card-back-dark: 220 50% 20%; /* Dark base for card back */
     --card-back-light: 220 50% 30%; /* Lighter base for card back */
 
-    --neon-pink: 330 100% 70%; /* Bright neon pink */
-    --neon-purple: 280 100% 60%; /* Vibrant neon purple */
-    --neon-cyan: 180 100% 60%; /* Bright neon cyan */
-    --neon-yellow: 60 100% 70%; /* Bright neon yellow */
-    --neon-glow-color: 290 100% 50%; /* A blend for the glow */
+    --neon-green-light: 100 100% 70%; /* Bright lime green */
+    --neon-green-medium: 140 100% 60%; /* Standard vibrant green */
+    --neon-green-dark: 160 100% 50%; /* Deeper teal-green */
+    --neon-glow-color: 120 100% 50%; /* Central green for the glow */
 
     --radius: 0.5rem;
   }
@@ -83,11 +82,10 @@
     --card-back-dark: 220 50% 20%;
     --card-back-light: 220 50% 30%;
 
-    --neon-pink: 330 100% 70%;
-    --neon-purple: 280 100% 60%;
-    --neon-cyan: 180 100% 60%;
-    --neon-yellow: 60 100% 70%;
-    --neon-glow-color: 290 100% 50%;
+    --neon-green-light: 100 100% 70%;
+    --neon-green-medium: 140 100% 60%;
+    --neon-green-dark: 160 100% 50%;
+    --neon-glow-color: 120 100% 50%;
   }
 }
 
@@ -172,14 +170,14 @@
     45deg,
     hsl(var(--card-back-dark)) 0%,
     hsl(var(--card-back-dark)) 8px,
-    hsl(var(--neon-pink)) 8px,
-    hsl(var(--neon-purple)) 13px, /* Mixed neon line */
-    hsl(var(--neon-yellow)) 13px,
-    hsl(var(--neon-cyan)) 18px,
+    hsl(var(--neon-green-light)) 8px,
+    hsl(var(--neon-green-medium)) 13px, /* Mixed neon line */
+    hsl(var(--neon-green-dark)) 13px,
+    hsl(var(--neon-green-light)) 18px,
     hsl(var(--card-back-light)) 18px,
     hsl(var(--card-back-light)) 26px /* Lighter base section */
   );
-  border-color: hsl(var(--neon-cyan)); /* Cyan border */
+  border-color: hsl(var(--neon-green-medium)); /* Green border */
   box-shadow: 0 0 8px 2px hsl(var(--neon-glow-color)), inset 0 0 4px 1px hsl(var(--neon-glow-color));
   transition: all 0.3s ease-in-out;
 }
