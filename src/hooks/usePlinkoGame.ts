@@ -28,7 +28,7 @@ interface GameResult {
     timestamp: string;
     risk: "low" | "medium" | "high";
     rows: number;
-    outcome: "win" | "lose" | "push" | "refunded"; // Added 'refunded' outcome
+    outcome: "win" | "lose" | "push";
 }
 
 type RiskLevel = "low" | "medium" | "high";
@@ -456,36 +456,12 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
         
         if (chipsInPlay > 0) {
             setGameState("dropping");
-            setMessage(`**${chipsInPlay} chips** currently in play. Next drop: ${chipsToDropNextClick} chip${chipsToDropNextClick > 1 ? 's' : ''}.`);
+            setMessage(`**${chipsInPlay} chips** currently in play. Next drop: ${chipsToDropNextNextClick} chip${chipsToDropNextClick > 1 ? 's' : ''}.`);
         } else if (currentRunResults.length === 0) {
             setGameState("betting");
             setMessage("Place your bet and drop the chip!");
         }
     }, [chipsInPlay, currentRunResults, betAmount, updateBalance, chipsToDropNextClick]);
-
-    // Effect to handle unmounting during an active game
-    useEffect(() => {
-        return () => {
-            // Check if the game was in an active state (not betting or game over)
-            // and if a bet was placed for the current round (lastGameBetAmount > 0)
-            if (gameState !== "betting" && gameState !== "gameOver" && lastGameBetAmount > 0) {
-                // Refund the bet if the game was abandoned mid-round
-                updateBalance(lastGameBetAmount);
-                toast.info(`Your bet of ${lastGameBetAmount.toLocaleString()} $USD was refunded due to leaving the game mid-round.`);
-                
-                const newResult: GameResult = {
-                    betAmount: lastGameBetAmount,
-                    multiplier: 1, // Neutral multiplier for refunded
-                    winnings: 0, // Net change is 0 after refund
-                    timestamp: new Date().toLocaleTimeString(),
-                    risk,
-                    rows: rows[0],
-                    outcome: "refunded", // New outcome type
-                };
-                setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
-            }
-        };
-    }, [gameState, lastGameBetAmount, updateBalance, setGameResults, risk, rows]);
 
     return {
         betAmount,

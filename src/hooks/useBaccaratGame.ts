@@ -8,7 +8,7 @@ import { GameCard, createDeck, shuffleDeck, calculateBaccaratHandValue } from "@
 export interface GameResult {
   betAmount: number;
   winningHand: "player" | "banker" | "tie";
-  outcome: "win" | "lose" | "push" | "refunded"; // Added 'refunded' outcome
+  outcome: "win" | "lose" | "push";
   payout: number;
   timestamp: string;
 }
@@ -110,7 +110,7 @@ export const useBaccaratGame = () => {
     setTotalBet(currentTotalBet);
   }, [bets]);
 
-  const addGameResult = useCallback((outcome: "win" | "lose" | "push" | "refunded", netPayout: number, winningHand: BetType, totalBetMade: number) => {
+  const addGameResult = useCallback((outcome: "win" | "lose" | "push", netPayout: number, winningHand: BetType, totalBetMade: number) => {
     const newResult: GameResult = {
       betAmount: totalBetMade,
       winningHand: winningHand,
@@ -342,28 +342,6 @@ export const useBaccaratGame = () => {
 
   const playerValue = calculateBaccaratHandValue(playerHand);
   const bankerValue = calculateBaccaratHandValue(bankerHand);
-
-  // Effect to handle unmounting during an active game
-  useEffect(() => {
-    return () => {
-      // Check if the game was in an active state (not betting or game over)
-      // and if a bet was placed for the current round (lastGameBetAmount > 0)
-      if (gameState !== "betting" && gameState !== "gameOver" && lastGameBetAmount > 0) {
-        // Refund the bet if the game was abandoned mid-round
-        updateBalance(lastGameBetAmount);
-        toast.info(`Your bet of ${lastGameBetAmount.toLocaleString()} $USD was refunded due to leaving the game mid-round.`);
-        
-        const newResult: GameResult = {
-          betAmount: lastGameBetAmount,
-          winningHand: "player", // Default for refunded, as actual winner is unknown
-          outcome: "refunded",
-          payout: 0, // Net change is 0 after refund
-          timestamp: new Date().toLocaleTimeString(),
-        };
-        setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
-      }
-    };
-  }, [gameState, lastGameBetAmount, updateBalance, setGameResults]);
 
   return {
     deck,

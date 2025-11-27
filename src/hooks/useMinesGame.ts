@@ -15,7 +15,7 @@ interface GameResult {
   betAmount: number;
   mines: number;
   cellsClicked: number;
-  outcome: "cashed_out" | "hit_mine" | "refunded"; // Added 'refunded' outcome
+  outcome: "cashed_out" | "hit_mine";
   winnings: number;
   timestamp: string;
 }
@@ -174,7 +174,7 @@ export const useMinesGame = () => {
     toast.info(`Game started! Bet: ${betAmount} $USD, Mines: ${numberOfMines[0]}`);
   };
 
-  const addGameResult = (outcome: "cashed_out" | "hit_mine" | "refunded", winnings: number) => {
+  const addGameResult = (outcome: "cashed_out" | "hit_mine", winnings: number) => {
     const newResult: GameResult = {
       betAmount: lastGameBetAmount, // Use lastGameBetAmount for consistency
       mines: numberOfMines[0],
@@ -275,29 +275,6 @@ export const useMinesGame = () => {
   };
 
   const potentialWinnings = lastGameBetAmount * currentMultiplier * (1 - (globalSettings.globalHouseEdge / 100));
-
-  // Effect to handle unmounting during an active game
-  useEffect(() => {
-    return () => {
-      // Check if the game was in an active state (not betting or game over)
-      // and if a bet was placed for the current round (lastGameBetAmount > 0)
-      if (gameState !== "betting" && gameState !== "gameOver" && lastGameBetAmount > 0) {
-        // Refund the bet if the game was abandoned mid-round
-        updateBalance(lastGameBetAmount);
-        toast.info(`Your bet of ${lastGameBetAmount.toLocaleString()} $USD was refunded due to leaving the game mid-round.`);
-        
-        const newResult: GameResult = {
-          betAmount: lastGameBetAmount,
-          mines: numberOfMines[0],
-          cellsClicked: cellsClickedCount,
-          outcome: "refunded",
-          winnings: 0, // Net change is 0 after refund
-          timestamp: new Date().toLocaleTimeString(),
-        };
-        setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
-      }
-    };
-  }, [gameState, lastGameBetAmount, updateBalance, setGameResults, numberOfMines, cellsClickedCount]);
 
   return {
     betAmount,
