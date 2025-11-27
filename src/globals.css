@@ -38,6 +38,9 @@
     --card-back-blue-dark: 220 50% 20%; /* Dark blue for card back */
     --card-back-blue-light: 220 50% 30%; /* Lighter blue for card back */
 
+    --neon-blue: 240 100% 70%; /* Bright blue for neon effect */
+    --neon-glow-color: 240 100% 50%; /* Deeper blue for the glow shadow */
+
     --radius: 0.5rem;
   }
 
@@ -76,6 +79,9 @@
     
     --card-back-blue-dark: 220 50% 20%;
     --card-back-blue-light: 220 50% 30%;
+
+    --neon-blue: 240 100% 70%;
+    --neon-glow-color: 240 100% 50%;
   }
 }
 
@@ -160,10 +166,19 @@
     45deg,
     hsl(var(--card-back-blue-dark)) 0%,
     hsl(var(--card-back-blue-dark)) 10px,
-    hsl(var(--card-back-blue-light)) 10px,
-    hsl(var(--card-back-blue-light)) 20px
+    hsl(var(--neon-blue)) 10px,
+    hsl(var(--neon-blue)) 15px, /* Neon line */
+    hsl(var(--card-back-blue-light)) 15px,
+    hsl(var(--card-back-blue-light)) 25px /* Lighter blue section */
   );
-  border-color: hsl(var(--card-back-blue-dark));
+  border-color: hsl(var(--neon-blue));
+  box-shadow: 0 0 8px 2px hsl(var(--neon-glow-color)), inset 0 0 4px 1px hsl(var(--neon-glow-color));
+  transition: all 0.3s ease-in-out;
+}
+
+.card-back-pattern:hover {
+  box-shadow: 0 0 12px 4px hsl(var(--neon-glow-color)), inset 0 0 6px 2px hsl(var(--neon-glow-color));
+  transform: scale(1.02);
 }
 
 /* Starfield animations */
