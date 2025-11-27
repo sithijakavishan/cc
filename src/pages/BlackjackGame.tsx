@@ -84,7 +84,6 @@ const BlackjackGame = () => {
                       animateDealerCardIndex === index && "animate-deal-dealer-card"
                     )}
                     style={{ animationDelay: animateDealerCardIndex === index ? "0s" : undefined }}
-                    highlighted={gameState === "gameOver" && lastGameOutcome === "lose"}
                   />
                 ))}
               </div>
@@ -98,7 +97,6 @@ const BlackjackGame = () => {
                     card={card}
                     className={cn(animatePlayerCardIndex === index && "animate-deal-player-card")}
                     style={{ animationDelay: animatePlayerCardIndex === index ? "0s" : undefined }}
-                    highlighted={gameState === "gameOver" && lastGameOutcome === "win"}
                   />
                 ))}
               </div>
@@ -195,7 +193,6 @@ const BlackjackGame = () => {
           payout={lastGamePayout}
           message={lastGameMessage}
           onPlayAgain={initializeGame}
-          betId={lastBetId}
         />
       )}
     </div>
