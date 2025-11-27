@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { History, Play, DollarSign, RefreshCw } from "lucide-react";
+import { History, Play, DollarSign, RefreshCw, Rocket } from "lucide-react"; // Import Rocket icon
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -48,12 +48,15 @@ const CrashGame = () => {
     return "text-purple-400";
   };
 
-  // Helper to map multiplier to SVG Y coordinate (inverted)
-  // Assuming SVG height is 100, 1x is at y=90, higher multipliers go towards y=10
+  // Helper to map multiplier to SVG Y coordinate (inverted) using a logarithmic scale
   const mapMultiplierToY = (multiplier: number) => {
-    const baseLineY = 90; // Y position for 1x multiplier
-    const scaleFactor = 8; // How many units to move up per 1x multiplier increase
-    return Math.max(10, baseLineY - (multiplier - 1) * scaleFactor); // Cap at 10 to prevent going off top
+    // Logarithmic scale for Y-axis to better visualize exponential growth
+    // 1x -> y=90 (bottom)
+    // 10x -> y=50 (mid-ish)
+    // 100x -> y=10 (top)
+    const logMultiplier = Math.log10(multiplier);
+    const y = 90 - (logMultiplier * 40); // Adjust 40 for sensitivity
+    return Math.max(5, Math.min(90, y)); // Clamp between 5 and 90
   };
 
   // Helper to map history index to SVG X coordinate
@@ -112,6 +115,7 @@ const CrashGame = () => {
     { mult: 10, label: "10x" },
     { mult: 20, label: "20x" },
     { mult: 50, label: "50x" },
+    { mult: 100, label: "100x" },
   ];
 
   // Coordinates for the traveling dot and text
@@ -270,28 +274,6 @@ const CrashGame = () => {
                   />
                 )}
 
-                {/* Traveling dot and multiplier text */}
-                {multiplierHistory.length > 0 && gameState === "running" && (
-                  <>
-                    <circle
-                      cx={lastPointX}
-                      cy={lastPointY}
-                      r="2"
-                      fill="rgb(74, 222, 128)" // Green dot
-                    />
-                    <text
-                      x={lastPointX + 3} // Offset slightly to the right
-                      y={lastPointY - 3} // Offset slightly above
-                      fill="rgb(74, 222, 128)" // Green text
-                      fontSize="4"
-                      textAnchor="start"
-                      alignmentBaseline="middle"
-                    >
-                      {currentMultiplier.toFixed(2)}x
-                    </text>
-                  </>
-                )}
-
                 {/* Time Axis Labels */}
                 {dynamicTimeLabels.map((label, index) => (
                   <text
@@ -306,6 +288,20 @@ const CrashGame = () => {
                   </text>
                 ))}
               </svg>
+
+              {/* Rocket icon as an absolutely positioned div */}
+              {multiplierHistory.length > 0 && gameState === "running" && (
+                <div
+                  className="absolute z-10"
+                  style={{
+                    left: `${lastPointX}%`, // Use % for positioning within viewBox
+                    top: `${lastPointY}%`,
+                    transform: 'translate(-50%, -50%) rotate(-45deg)', // Center and rotate for upward angle
+                  }}
+                >
+                  <Rocket className="h-6 w-6 text-green-500" />
+                </div>
+              )}
 
               {/* Current Multiplier Display (central, larger) */}
               <div className="absolute text-center z-20" style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}>

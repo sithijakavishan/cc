@@ -171,16 +171,11 @@ export const useCrashGame = () => {
 
     const animateMultiplier = (timestamp: DOMHighResTimeStamp) => {
       if (!startTime.current) startTime.current = timestamp;
-      const elapsed = timestamp - startTime.current;
+      const elapsed = timestamp - startTime.current; // in ms
 
-      // Adjust speed based on multiplier for a more dynamic feel
-      // Reduced speed factors to make the multiplier grow slower
-      let speedFactor = 0.00025; // Base speed
-      if (currentMultiplier >= 2) speedFactor = 0.0002;
-      if (currentMultiplier >= 5) speedFactor = 0.00015;
-      if (currentMultiplier >= 10) speedFactor = 0.0001;
-
-      const newMultiplier = 1 + elapsed * speedFactor; // Linear increase for simplicity
+      // Exponential growth for a more dynamic feel
+      const growthRate = 0.0008; // Adjust this value to control the speed of exponential growth
+      const newMultiplier = Math.exp(growthRate * elapsed / 1000); // elapsed is in ms, convert to seconds
 
       if (newMultiplier >= newCrashPoint) {
         setCurrentMultiplier(newCrashPoint);
