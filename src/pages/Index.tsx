@@ -28,7 +28,7 @@ const Index = () => {
       {activeTab === "lobby" && (
         <div className="space-y-8">
           {/* Removed "Leo Originals" GameSection */}
-          <GameSection title="Featured Games" games={stakeOriginals.slice(0, 6)} link="/games" />
+          <GameSection title="Featured Games" games={stakeOriginals.slice(0, 6)} />
         </div>
       )}
     </div>
