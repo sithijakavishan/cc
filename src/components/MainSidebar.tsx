@@ -84,7 +84,7 @@ const MainSidebar = () => {
           {/* Balance Display */}
           <div className="flex items-center justify-between gap-2 bg-card text-foreground px-3 py-2 rounded-md text-lg font-semibold shadow-sm">
             <span>Balance:</span>
-            <span className="text-primary font-bold">{user.balance.toLocaleString()} $FUN</span>
+            <span className="text-primary font-bold">{user.balance.toLocaleString()} $USD</span>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

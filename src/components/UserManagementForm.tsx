@@ -112,7 +112,7 @@ const UserManagementForm = ({ userToEdit, onFormClose }: UserManagementFormProps
             </Select>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="balance">Balance ($FUN)</Label>
+            <Label htmlFor="balance">Balance ($USD)</Label>
             <Input
               id="balance"
               type="number"

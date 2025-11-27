@@ -80,7 +80,7 @@ const UserManagementTable = ({ onEditUser, onOpenNewUserForm }: UserManagementTa
               <TableHead>Email</TableHead>
               <TableHead>Role</TableHead>
               <TableHead>Status</TableHead> {/* New column for status */}
-              <TableHead>Balance ($FUN)</TableHead>
+              <TableHead>Balance ($USD)</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>

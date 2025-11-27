@@ -31,8 +31,8 @@ const AdminDashboard = () => {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total FUN Tokens</CardTitle>
-            <span className="text-muted-foreground">$FUN</span>
+            <CardTitle className="text-sm font-medium">Total USD Value</CardTitle>
+            <span className="text-muted-foreground">$USD</span>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalBalance.toLocaleString()}</div>
