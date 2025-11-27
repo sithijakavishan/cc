@@ -162,14 +162,12 @@
 
 /* Custom card back pattern */
 .card-back-pattern {
-  background-image: repeating-linear-gradient(
-    45deg,
+  background-image: linear-gradient(
+    135deg,
     hsl(var(--card-back-blue-dark)) 0%,
-    hsl(var(--card-back-blue-dark)) 10px,
-    hsl(var(--neon-blue)) 10px,
-    hsl(var(--neon-blue)) 15px, /* Neon line */
-    hsl(var(--card-back-blue-light)) 15px,
-    hsl(var(--card-back-blue-light)) 25px /* Lighter blue section */
+    hsl(var(--card-back-blue-light)) 30%,
+    hsl(var(--neon-blue)) 60%,
+    hsl(var(--card-back-blue-dark)) 100%
   );
   border-color: hsl(var(--neon-blue));
   box-shadow: 0 0 8px 2px hsl(var(--neon-glow-color)), inset 0 0 4px 1px hsl(var(--neon-glow-color));
