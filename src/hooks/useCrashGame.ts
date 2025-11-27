@@ -41,7 +41,7 @@ export const useCrashGame = () => {
   const lastTrailPointTime = useRef<DOMHighResTimeStamp | null>(null);
 
   const animationFrameId = useRef<number | null>(null);
-  const startTime = useRef<DOMHighHighResTimeStamp | null>(null);
+  const startTime = useRef<DOMHighResTimeStamp | null>(null);
 
   const resetGame = useCallback(() => {
     if (animationFrameId.current) {
@@ -127,8 +127,8 @@ export const useCrashGame = () => {
     setLastGamePayout(profitOrLoss); // Pass profit/loss to outcome display
     setLastGameBetAmount(bet);
     setLastGameMessage(messageText);
+    console.log("endGame: Setting showOutcomeDisplay to true. Outcome:", outcome, "Payout:", profitOrLoss); // NEW LOG
     setShowOutcomeDisplay(true);
-    console.log("endGame: setShowOutcomeDisplay(true) called.");
   }, [updateBalance, globalSettings.globalHouseEdge]);
 
   const cashOut = useCallback((forcedMultiplier?: number) => {

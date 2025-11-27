@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react"; // Import useEffect
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -124,7 +124,10 @@ const CrashGame = () => {
   const lastPointX = multiplierHistory.length > 0 ? mapIndexToX(multiplierHistory.length - 1) : 0;
   const lastPointY = multiplierHistory.length > 0 ? mapMultiplierToY(currentMultiplier) : 0;
 
-  console.log("CrashGame: showOutcomeDisplay =", showOutcomeDisplay, "lastGameOutcome =", lastGameOutcome);
+  // NEW useEffect to log state changes for debugging
+  useEffect(() => {
+    console.log("CrashGame Render Effect: showOutcomeDisplay =", showOutcomeDisplay, "lastGameOutcome =", lastGameOutcome, "lastGamePayout =", lastGamePayout);
+  }, [showOutcomeDisplay, lastGameOutcome, lastGamePayout]);
 
   return (
     <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
