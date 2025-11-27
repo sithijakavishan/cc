@@ -17,7 +17,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { sidebarNavItems } from "@/data/games"; // Import new nav items
-import SidebarGameArt from "./SidebarGameArt"; // Import the new component
+import SidebarCasinoVisual from "./SidebarCasinoVisual"; // Import the new component
 
 const MainSidebar = () => {
   const location = useLocation();
@@ -47,8 +47,8 @@ const MainSidebar = () => {
         {/* Removed Sports Button */}
       </div>
 
-      {/* Game Art */}
-      <SidebarGameArt />
+      {/* Casino Visuals */}
+      <SidebarCasinoVisual />
 
       <ScrollArea className="flex-grow pr-2 -mr-2"> {/* Added ScrollArea */}
         <nav className="space-y-2"> {/* Increased space-y to space-y-2 */}
