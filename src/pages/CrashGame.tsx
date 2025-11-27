@@ -124,11 +124,6 @@ const CrashGame = () => {
   const lastPointX = multiplierHistory.length > 0 ? mapIndexToX(multiplierHistory.length - 1) : 0;
   const lastPointY = multiplierHistory.length > 0 ? mapMultiplierToY(currentMultiplier) : 0;
 
-  // NEW useEffect to log state changes for debugging
-  useEffect(() => {
-    console.log("CrashGame Render Effect: showOutcomeDisplay =", showOutcomeDisplay, "lastGameOutcome =", lastGameOutcome, "lastGamePayout =", lastGamePayout);
-  }, [showOutcomeDisplay, lastGameOutcome, lastGamePayout]);
-
   return (
     <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
       <Card className="w-full max-w-4xl bg-gray-800 border-gray-700 shadow-2xl">
@@ -374,7 +369,7 @@ const CrashGame = () => {
                     textAnchor="middle"
                   >
                     {label.time}
-                  </text>
+                    </text>
                 ))}
               </svg>
 

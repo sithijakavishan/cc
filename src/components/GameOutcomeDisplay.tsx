@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react"; // Import useEffect
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, XCircle, RefreshCw, DollarSign } from "lucide-react";
@@ -29,6 +29,10 @@ const GameOutcomeDisplay = ({
   const icon = isWin ? <CheckCircle className="h-8 w-8 text-green-500" /> : isLose ? <XCircle className="h-8 w-8 text-red-500" /> : <RefreshCw className="h-8 w-8 text-blue-500" />;
   const textColor = isWin ? "text-green-500" : isLose ? "text-red-500" : "text-blue-500";
   const cardBorderColor = isWin ? "border-green-600" : isLose ? "border-red-600" : "border-blue-600";
+
+  useEffect(() => {
+    console.log("GameOutcomeDisplay rendered with props:", { outcome, betAmount, payout, message });
+  }, [outcome, betAmount, payout, message]);
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4 animate-fade-in">
