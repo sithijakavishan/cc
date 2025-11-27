@@ -1,374 +1,45 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
-import { toast } from "sonner";
 import { History, Crown, XCircle, Hand, CheckCircle, Info } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import GameOutcomeDisplay from "@/components/GameOutcomeDisplay"; // Import the new component
-
-interface GameCard {
-  suit: string;
-  rank: string;
-  value: number;
-}
-
-interface GameResult {
-  betAmount: number;
-  outcome: "win" | "lose" | "push";
-  payout: number;
-  timestamp: string;
-}
-
-const ranks = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
-const suits = ["♠", "♥", "♦", "♣"];
-
-const createDeck = (): GameCard[] => {
-  const deck: GameCard[] = [];
-  for (const suit of suits) {
-    for (const rank of ranks) {
-      let value: number;
-      if (["J", "Q", "K"].includes(rank)) {
-        value = 10;
-      } else if (rank === "A") {
-        value = 11; // Ace initially 11, can be 1 if hand busts
-      } else {
-        value = parseInt(rank);
-      }
-      deck.push({ suit, rank, value });
-    }
-  }
-  return shuffleDeck(deck);
-};
-
-const shuffleDeck = (deck: GameCard[]): GameCard[] => {
-  const array = [...deck]; // Create a copy to avoid mutating the original deck reference directly
-  const randomBytes = new Uint32Array(array.length);
-  window.crypto.getRandomValues(randomBytes); // Fill with cryptographically strong random numbers
-
-  for (let i = array.length - 1; i > 0; i--) {
-    // Use the randomBytes to get a random index
-    const j = randomBytes[i] % (i + 1);
-    [array[i], array[j]] = [array[j], array[i]];
-  }
-  return array;
-};
-
-const calculateHandValue = (hand: GameCard[]): number => {
-  let value = hand.reduce((sum, card) => sum + card.value, 0);
-  let aces = hand.filter(card => card.rank === "A").length;
-
-  while (value > 21 && aces > 0) {
-    value -= 10; // Change Ace from 11 to 1
-    aces--;
-  }
-  return value;
-};
-
-const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCard; hidden?: boolean; className?: string; style?: React.CSSProperties }) => {
-  const isRedSuit = card.suit === "♥" || card.suit === "♦";
-  return (
-    <div
-      className={cn(
-        "relative w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-white rounded-lg shadow-md flex flex-col items-center justify-center text-sm md:text-base lg:text-lg font-bold border border-neon-border", // Changed bg-card to bg-white
-        hidden && "card-back-pattern", // Use the new pattern class
-        className
-      )}
-      style={style} // Apply passed style, removed color attribute
-    >
-      {!hidden ? (
-        <>
-          <span className={cn("absolute top-1 left-1", isRedSuit ? "text-red-500" : "text-black")}>{card.rank}</span>
-          <span className={cn("absolute bottom-1 right-1 transform rotate-180", isRedSuit ? "text-red-500" : "text-black")}>{card.rank}</span>
-          <span className={cn("text-xl md:text-2xl lg:text-3xl", isRedSuit ? "text-red-500" : "text-black")}>{card.suit}</span>
-        </>
-      ) : (
-      null
-    )}
-  </div>
-);
-}
+import GameOutcomeDisplay from "@/components/GameOutcomeDisplay";
+import CardDisplay from "@/components/CardDisplay"; // Re-import CardDisplay from components
+import { useBlackjackGame } from "@/hooks/useBlackjackGame"; // Import the new hook
 
 const BlackjackGame = () => {
-  const { user, updateBalance, globalSettings } = useAuth();
-  const [deck, setDeck] = useState<GameCard[]>([]);
-  const [playerHand, setPlayerHand] = useState<GameCard[]>([]);
-  const [dealerHand, setDealerHand] = useState<GameCard[]>([]);
-  const [betAmount, setBetAmount] = useState<number>(10);
-  const [gameState, setGameState] = useState<"betting" | "dealing" | "playerTurn" | "dealerTurn" | "gameOver">(
-    "betting"
-  );
-  const [gameResults, setGameResults] = useState<GameResult[]>([]);
-  const [message, setMessage] = useState<string>("Place your bet!");
-
-  // New state for animating individual cards
-  const [animatePlayerCardIndex, setAnimatePlayerCardIndex] = useState<number | null>(null);
-  const [animateDealerCardIndex, setAnimateDealerCardIndex] = useState<number | null>(null);
-
-  // State for GameOutcomeDisplay
-  const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
-  const [lastGamePayout, setLastGamePayout] = useState<number>(0);
-  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0); // Stores the total bet for the current game
-  const [lastGameMessage, setLastGameMessage] = useState<string>(""); // New state for the specific message for the outcome display
-  const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false); // New state for outcome display
-
-
-  const initializeGame = useCallback(() => {
-    setDeck(createDeck());
-    setPlayerHand([]);
-    setDealerHand([]);
-    setGameState("betting");
-    setMessage("Place your bet!");
-    setAnimatePlayerCardIndex(null); // Reset animation indices
-    setAnimateDealerCardIndex(null); // Reset animation indices
-    setLastGameOutcome(null); // Reset outcome display
-    setLastGameMessage(""); // Reset outcome display message
-    setShowOutcomeDisplay(false); // Reset outcome display visibility
-    setLastGameBetAmount(0); // Reset total bet for the new game
-    toast.info("Using cryptographically stronger randomness for card shuffling (client-side).");
-  }, []);
-
-  useEffect(() => {
-    initializeGame();
-  }, [initializeGame]);
-
-  // Modified endGame to accept a specific message for the outcome display
-  const endGame = useCallback((outcome: "win" | "lose" | "push", basePayout: number, finalMessage: string) => {
-    setGameState("gameOver");
-    let balanceChange = 0;
-    const houseEdge = globalSettings.globalHouseEdge; // Get the current house edge
-    const houseEdgeFactor = 1 - (houseEdge / 100);
-
-    console.log(`--- Game End Debug ---`);
-    console.log(`Outcome: ${outcome}`);
-    console.log(`Bet Amount (from state): ${betAmount}`); // Log current betAmount state
-    console.log(`Last Game Bet Amount (for calculations): ${lastGameBetAmount}`);
-    console.log(`Global House Edge: ${houseEdge}%`);
-    console.log(`Base Payout (before house edge): ${basePayout}`);
-
-    if (outcome === "win") {
-      const actualPayout = basePayout * houseEdgeFactor;
-      balanceChange = actualPayout - lastGameBetAmount; // Use lastGameBetAmount for correct deduction
-      toast.success(`${finalMessage} Gained ${balanceChange.toLocaleString()} $USD.`);
-      console.log(`Actual Payout (after house edge): ${actualPayout}`);
-      console.log(`Net Balance Change (Profit): ${balanceChange}`);
-    } else if (outcome === "lose") {
-      balanceChange = -lastGameBetAmount; // Use lastGameBetAmount for correct deduction
-      toast.error(`${finalMessage} Lost ${lastGameBetAmount.toLocaleString()} $USD.`);
-      console.log(`Net Balance Change (Loss): ${balanceChange}`);
-    } else { // push
-      balanceChange = 0; // This is correct for a push, bet is returned, net change is 0
-      toast.info(`${finalMessage} Your bet is returned.`);
-      console.log(`Net Balance Change (Push): ${balanceChange}`);
-    }
-    updateBalance(balanceChange);
-
-    const newResult: GameResult = {
-      betAmount: lastGameBetAmount, // Record the actual bet amount for the game
-      outcome,
-      payout: balanceChange,
-      timestamp: new Date().toLocaleTimeString(),
-    };
-    setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
-
-    // Set states for GameOutcomeDisplay
-    setLastGameOutcome(outcome);
-    setLastGamePayout(balanceChange);
-    setLastGameBetAmount(lastGameBetAmount); // Ensure this is correctly passed
-    setLastGameMessage(finalMessage); // Explicitly set the message for the display
-    
-    // Show outcome display after a delay
-    console.log("endGame - lastGameBetAmount before showing outcome:", lastGameBetAmount);
-    setTimeout(() => {
-      setShowOutcomeDisplay(true);
-    }, 1500); // 1.5 second delay
-    console.log(`--- End Debug ---`);
-  }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount, betAmount]);
-
-  const resolveGame = useCallback((finalDealerHand: GameCard[]) => {
-    const playerValue = calculateHandValue(playerHand);
-    const dealerValue = calculateHandValue(finalDealerHand);
-
-    let outcome: "win" | "lose" | "push";
-    let basePayout = 0;
-    let finalMessage = "";
-
-    if (playerValue > 21) {
-      outcome = "lose";
-      finalMessage = "You busted!";
-    } else if (dealerValue > 21) {
-      outcome = "win";
-      basePayout = lastGameBetAmount * 2; // Standard 1:1 payout for non-blackjack win
-      finalMessage = "Dealer busted! You win!";
-    } else if (playerValue > dealerValue) {
-      outcome = "win";
-      basePayout = lastGameBetAmount * 2; // Standard 1:1 payout
-      finalMessage = "You win!";
-    } else if (dealerValue > playerValue) {
-      outcome = "lose";
-      finalMessage = "Dealer wins!";
-    } else {
-      outcome = "push";
-      basePayout = lastGameBetAmount; // Return original bet
-      finalMessage = "It's a push!";
-    }
-    endGame(outcome, basePayout, finalMessage);
-  }, [playerHand, endGame, lastGameBetAmount]);
-
-  const dealerTurn = useCallback(() => {
-    setGameState("dealerTurn");
-    let currentDealerHand = [...dealerHand];
-    let currentDeck = [...deck];
-
-    const playDealer = () => {
-      let dealerValue = calculateHandValue(currentDealerHand);
-      if (dealerValue < 17) {
-        setMessage("Dealer hits...");
-        setTimeout(() => {
-          const newCard = currentDeck.pop()!;
-          currentDealerHand.push(newCard);
-          setDealerHand([...currentDealerHand]);
-          setDeck([...currentDeck]);
-          setAnimateDealerCardIndex(currentDealerHand.length - 1); // Animate the new card
-          setTimeout(() => setAnimateDealerCardIndex(null), 500); // Reset after animation
-          playDealer();
-        }, 1500);
-      } else {
-        resolveGame(currentDealerHand);
-      }
-    };
-    playDealer();
-  }, [dealerHand, deck, resolveGame]);
-
-  const dealInitialCards = () => {
-    if (!user) {
-      toast.error("You must be logged in to play.");
-      return;
-    }
-    if (betAmount <= 0 || isNaN(betAmount)) {
-      toast.error("Bet amount must be positive.");
-      return;
-    }
-    if (user.balance < betAmount) {
-      toast.error("Insufficient funds.");
-      return;
-    }
-      
-    if (deck.length < 10) {
-        setDeck(createDeck());
-        toast.info("Shuffling the deck!");
-    }
-
-    console.log(`--- Deal Initial Cards Debug ---`);
-    console.log(`Current betAmount state before deduction: ${betAmount}`);
-
-    updateBalance(-betAmount); // Deduct initial bet immediately
-    console.log("dealInitialCards - betAmount before setting lastGameBetAmount:", betAmount);
-    setLastGameBetAmount(betAmount); // Store initial bet for game resolution
-
-    const newDeck = [...deck];
-    const newPlayerHand: GameCard[] = [];
-    const newDealerHand: GameCard[] = [];
-
-    // Deal cards with a slight delay for animation effect
-    setGameState("dealing");
-    setMessage("Dealing cards...");
-
-    // Player Card 1
-    setTimeout(() => {
-        newPlayerHand.push(newDeck.pop()!);
-        setPlayerHand([...newPlayerHand]);
-        setAnimatePlayerCardIndex(0); // Animate first player card
-    }, 500);
-
-    // Dealer Card 1
-    setTimeout(() => {
-        newDealerHand.push(newDeck.pop()!);
-        setDealerHand([...newDealerHand]);
-        setAnimateDealerCardIndex(0); // Animate first dealer card
-    }, 1000);
-
-    // Player Card 2
-    setTimeout(() => {
-        newPlayerHand.push(newDeck.pop()!);
-        setPlayerHand([...newPlayerHand]);
-        setAnimatePlayerCardIndex(1); // Animate second player card
-    }, 1500);
-
-    // Dealer Card 2
-    setTimeout(() => {
-        newDealerHand.push(newDeck.pop()!);
-        setDealerHand([...newDealerHand]);
-        setAnimateDealerCardIndex(1); // Animate second dealer card
-        setDeck(newDeck); // Update deck after all initial cards are dealt
-        
-        // Reset animation indices after initial deal
-        setTimeout(() => {
-            setAnimatePlayerCardIndex(null);
-            setAnimateDealerCardIndex(null);
-            
-            const playerValue = calculateHandValue(newPlayerHand);
-            const dealerFullValue = calculateHandValue(newDealerHand); // Both cards
-
-            if (playerValue === 21) {
-                // Player has Blackjack. Now reveal dealer's second card and check for dealer Blackjack.
-                setMessage("Player has Blackjack! Revealing dealer's hand...");
-                setGameState("dealerTurn"); // Temporarily set to dealerTurn to reveal the card
-                
-                setTimeout(() => {
-                    if (dealerFullValue === 21) {
-                        endGame("push", betAmount, "Both have Blackjack! It's a push.");
-                    } else {
-                        endGame("win", betAmount * 2.5, "Blackjack! You win with Blackjack!");
-                    }
-                }, 1500); // Delay to allow dealer's second card to be seen
-            } else {
-                // No immediate Blackjack, proceed to player's turn
-                setGameState("playerTurn");
-                setMessage("Your turn!");
-            }
-        }, 500); // Allow initial deal animations to finish
-    }, 2000); // Delay for dealer's second card
-  };
-
-  const hit = () => {
-    if (gameState !== "playerTurn" || deck.length === 0) return;
-
-    const newDeck = [...deck];
-    const newCard = newDeck.pop()!;
-    const newPlayerHand = [...playerHand, newCard];
-    setPlayerHand(newPlayerHand);
-    setDeck(newDeck);
-    setAnimatePlayerCardIndex(newPlayerHand.length - 1); // Animate the new card
-
-    setTimeout(() => setAnimatePlayerCardIndex(null), 500); // Reset after animation
-
-    const playerValue = calculateHandValue(newPlayerHand);
-    if (playerValue > 21) {
-      endGame("lose", 0, "Bust! You went over 21.");
-    } else if (playerValue === 21) {
-      setMessage("21! Dealer's turn.");
-      setTimeout(dealerTurn, 1000);
-    }
-  };
-
-  const stand = () => {
-    if (gameState !== "playerTurn") return;
-    setMessage("You stand. Dealer's turn.");
-    setTimeout(dealerTurn, 1000);
-  };
-
-  // Removed handleDoubleDown function
-
-  const playerValue = calculateHandValue(playerHand);
-  const dealerVisibleValue = dealerHand.length > 0 ? calculateHandValue([dealerHand[0]]) : 0;
-  const dealerFullValue = calculateHandValue(dealerHand);
+  const { user, globalSettings } = useAuth();
+  const {
+    deck,
+    playerHand,
+    dealerHand,
+    betAmount,
+    setBetAmount,
+    gameState,
+    gameResults,
+    message,
+    animatePlayerCardIndex,
+    animateDealerCardIndex,
+    lastGameOutcome,
+    lastGamePayout,
+    lastGameBetAmount,
+    lastGameMessage,
+    showOutcomeDisplay,
+    playerValue,
+    dealerVisibleValue,
+    dealerFullValue,
+    initializeGame,
+    dealInitialCards,
+    hit,
+    stand,
+  } = useBlackjackGame();
 
   return (
     <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
@@ -384,7 +55,6 @@ const BlackjackGame = () => {
             <CheckCircle className="h-5 w-5" /> Fair Play
           </div>
         </CardHeader>
-        {/* Game Message moved here, outside the table */}
         <div className="text-center text-2xl font-bold text-primary animate-fade-in z-20 py-4">
           {message}
         </div>
@@ -395,12 +65,10 @@ const BlackjackGame = () => {
         )}
         <CardContent className="flex flex-col gap-6 p-6 h-full">
           <div className="relative w-full flex-grow max-h-[60vh] min-h-[300px] bg-gradient-to-br from-green-800 to-green-950 rounded-lg shadow-inner flex flex-col justify-between items-center p-4 border border-green-700">
-            {/* Table Oval */}
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="w-3/4 h-3/4 border-2 border-green-600 rounded-full opacity-30"></div>
             </div>
 
-            {/* Dealer's Hand */}
             <div className="flex flex-col items-center space-y-2 z-10">
               <h3 className="text-sm font-semibold text-transparent bg-clip-text bg-gradient-to-r from-red-300 to-orange-400">
                 Dealer ({gameState === "gameOver" ? dealerFullValue : dealerVisibleValue})
@@ -412,7 +80,7 @@ const BlackjackGame = () => {
                     card={card}
                     hidden={gameState !== "gameOver" && index === 1}
                     className={cn(
-                      "w-10 h-16 md:w-12 md:h-18 lg:w-14 lg:h-20 text-xs md:text-sm lg:text-base", // Smaller size for dealer cards
+                      "w-10 h-16 md:w-12 md:h-18 lg:w-14 lg:h-20 text-xs md:text-sm lg:text-base",
                       animateDealerCardIndex === index && "animate-deal-dealer-card"
                     )}
                     style={{ animationDelay: animateDealerCardIndex === index ? "0s" : undefined }}
@@ -421,7 +89,6 @@ const BlackjackGame = () => {
               </div>
             </div>
 
-            {/* Player's Hand */}
             <div className="flex flex-col items-center space-y-2 z-10">
               <div className="flex gap-2 justify-center">
                 {playerHand.map((card, index) => (
@@ -436,15 +103,12 @@ const BlackjackGame = () => {
               <h3 className="text-sm font-semibold text-transparent bg-clip-text bg-gradient-to-r from-blue-300 to-purple-400">Your Hand ({playerValue})</h3>
             </div>
 
-            {/* Deck (simulated) */}
             <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col items-center space-y-1">
                 <div className="w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 rounded-lg shadow-md border card-back-pattern">
-                    {/* Removed 'USD' text */}
                 </div>
             </div>
           </div>
 
-          {/* Game Controls */}
           <div className="flex flex-col md:flex-row gap-4 justify-center items-center mt-4 bg-gray-700 p-4 rounded-lg">
             <div className="grid gap-2 w-full md:w-auto">
               <Label htmlFor="bet-amount" className="text-muted-foreground">Bet Amount ($USD)</Label>
@@ -478,7 +142,6 @@ const BlackjackGame = () => {
                   <Button onClick={() => { stand(); }} className="flex-1 text-lg py-6 bg-purple-600 hover:bg-purple-700 text-white">
                     <XCircle className="mr-2 h-5 w-5" /> Stand
                   </Button>
-                  {/* Removed Double Down Button */}
                   <Button variant="outline" className="flex-1 text-lg py-6 bg-secondary hover:bg-secondary/80 text-secondary-foreground" disabled>
                     Split
                   </Button>
@@ -490,7 +153,6 @@ const BlackjackGame = () => {
 
           <Separator className="bg-border" />
 
-          {/* Recent Games History */}
           <h3 className="text-xl font-semibold flex items-center gap-2 text-foreground">
             <History className="h-5 w-5" /> Recent Games
           </h3>

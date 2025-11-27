@@ -17,6 +17,8 @@ export type GameState = "betting" | "dealing" | "gameOver";
 export type BetType = "player" | "banker" | "tie";
 export type Bets = Record<BetType, number>;
 
+const LOCAL_STORAGE_KEY = "baccaratGameState";
+
 export const useBaccaratGame = () => {
   const { user, updateBalance, globalSettings } = useAuth();
   const [deck, setDeck] = useState<GameCard[]>([]);
@@ -25,23 +27,62 @@ export const useBaccaratGame = () => {
   const [message, setMessage] = useState<string>("Place your bets!");
   const [gameResults, setGameResults] = useState<GameResult[]>([]);
   const [bets, setBets] = useState<Bets>({ player: 0, banker: 0, tie: 0 });
-  // Removed: const [lastBets, setLastBets] = useState<Bets>({ player: 0, banker: 0, tie: 0 });
 
-  const [betAmount, setBetAmount] = useState<number>(10); // Current chip denomination for placing bets
+  const [betAmount, setBetAmount] = useState<number>(10);
   const [gameState, setGameState] = useState<GameState>("betting");
-  const [currentBetOn, setCurrentBetOn] = useState<BetType | null>(null); // Tracks last clicked bet zone
+  const [currentBetOn, setCurrentBetOn] = useState<BetType | null>(null);
   const [totalBet, setTotalBet] = useState<number>(0);
 
-  // Animation states
   const [animatePlayerCardIndex, setAnimatePlayerCardIndex] = useState<number | null>(null);
   const [animateBankerCardIndex, setAnimateBankerCardIndex] = useState<number | null>(null);
 
-  // GameOutcomeDisplay states
   const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
   const [lastGamePayout, setLastGamePayout] = useState<number>(0);
   const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
+
+  // Load state from local storage on mount
+  useEffect(() => {
+    try {
+      const storedState = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (storedState) {
+        const parsedState = JSON.parse(storedState);
+        setBetAmount(parsedState.betAmount || 10);
+        setGameResults(parsedState.gameResults || []);
+        // Reset active game state to 'betting'
+        setDeck(createDeck());
+        setPlayerHand([]);
+        setBankerHand([]);
+        setGameState("betting");
+        setMessage("Place your bets!");
+        setAnimatePlayerCardIndex(null);
+        setAnimateBankerCardIndex(null);
+        setLastGameOutcome(null);
+        setLastGameMessage("");
+        setShowOutcomeDisplay(false);
+        setBets({ player: 0, banker: 0, tie: 0 });
+        setCurrentBetOn(null);
+        setTotalBet(0);
+        setLastGameBetAmount(0);
+        toast.info("Baccarat game state loaded. Starting a new round.");
+      } else {
+        initializeGame(); // If no stored state, initialize normally
+      }
+    } catch (error) {
+      console.error("Failed to load Baccarat game state from local storage:", error);
+      initializeGame(); // Fallback to initial state on error
+    }
+  }, []);
+
+  // Save state to local storage whenever relevant state changes
+  useEffect(() => {
+    const stateToSave = {
+      betAmount,
+      gameResults,
+    };
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(stateToSave));
+  }, [betAmount, gameResults]);
 
   const initializeGame = useCallback(() => {
     setDeck(createDeck());
@@ -57,6 +98,7 @@ export const useBaccaratGame = () => {
     setBets({ player: 0, banker: 0, tie: 0 });
     setCurrentBetOn(null);
     setTotalBet(0);
+    setLastGameBetAmount(0);
   }, []);
 
   useEffect(() => {
@@ -83,12 +125,6 @@ export const useBaccaratGame = () => {
     const playerFinalValue = calculateBaccaratHandValue(pHand);
     const bankerFinalValue = calculateBaccaratHandValue(bHand);
 
-    console.log("--- Baccarat Determine Winner Debug ---");
-    console.log("Player Hand:", pHand, "Value:", playerFinalValue);
-    console.log("Banker Hand:", bHand, "Value:", bankerFinalValue);
-    console.log("Current Round Bets:", currentRoundBets); // Use currentRoundBets
-    console.log("Global House Edge:", globalSettings.globalHouseEdge);
-
     let messageText = "";
     let winningHandType: BetType;
 
@@ -102,61 +138,50 @@ export const useBaccaratGame = () => {
       winningHandType = "banker";
       messageText = "Banker Wins!";
     }
-    console.log("Determined Winning Hand Type:", winningHandType);
 
-    const totalInitialBet = currentRoundBets.player + currentRoundBets.banker + currentRoundBets.tie; // Use currentRoundBets
-    let grossWinnings = 0; // This will be the total amount returned, including original bet
+    const totalInitialBet = currentRoundBets.player + currentRoundBets.banker + currentRoundBets.tie;
+    let grossWinnings = 0;
 
     if (winningHandType === "player") {
-      if (currentRoundBets.player > 0) grossWinnings += currentRoundBets.player * 2; // Player bet wins 1:1 (original bet + 1x profit)
-      if (currentRoundBets.banker > 0) grossWinnings += currentRoundBets.banker * 0; // Banker bet loses
-      if (currentRoundBets.tie > 0) grossWinnings += currentRoundBets.tie * 0; // Tie bet loses
+      if (currentRoundBets.player > 0) grossWinnings += currentRoundBets.player * 2;
     } else if (winningHandType === "banker") {
-      if (currentRoundBets.player > 0) grossWinnings += currentRoundBets.player * 0; // Player bet loses
-      if (currentRoundBets.banker > 0) grossWinnings += currentRoundBets.banker * 1.95; // Banker bet wins 1:1 minus 5% commission (original bet + 0.95x profit)
-      if (currentRoundBets.tie > 0) grossWinnings += currentRoundBets.tie * 0; // Tie bet loses
+      if (currentRoundBets.banker > 0) grossWinnings += currentRoundBets.banker * 1.95;
     } else { // winningHandType === "tie"
-      if (currentRoundBets.player > 0) grossWinnings += currentRoundBets.player * 1; // Player bet pushes (original bet returned)
-      if (currentRoundBets.banker > 0) grossWinnings += currentRoundBets.banker * 1; // Banker bet pushes (original bet returned)
-      if (currentRoundBets.tie > 0) grossWinnings += currentRoundBets.tie * 9;    // Tie bet wins 8:1 (original bet + 8x profit)
+      if (currentRoundBets.player > 0) grossWinnings += currentRoundBets.player * 1;
+      if (currentRoundBets.banker > 0) grossWinnings += currentRoundBets.banker * 1;
+      if (currentRoundBets.tie > 0) grossWinnings += currentRoundBets.tie * 9;
     }
-    console.log("Gross Winnings (before house edge):", grossWinnings);
 
     let netProfitBeforeEdge = grossWinnings - totalInitialBet;
-    console.log("Net Profit Before Edge:", netProfitBeforeEdge);
 
     if (netProfitBeforeEdge > 0) {
       const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
       netProfitBeforeEdge *= houseEdgeFactor;
-      console.log("Net Profit After House Edge:", netProfitBeforeEdge);
     }
     
-    const finalNetChange = netProfitBeforeEdge; // This is the actual profit/loss
-    console.log("Final Net Change (profit/loss to add to user balance):", finalNetChange);
+    const finalNetChange = netProfitBeforeEdge;
 
-    updateBalance(finalNetChange); // Pass the actual net change to updateBalance
+    updateBalance(finalNetChange);
 
     setMessage(messageText);
     setGameState("gameOver");
 
     let outcome: "win" | "lose" | "push";
-    if (finalNetChange > 0) outcome = "win"; // Player made a profit
-    else if (finalNetChange < 0) outcome = "lose"; // Player lost money
-    else outcome = "push"; // Player broke even
-    console.log("Game Outcome:", outcome);
+    if (finalNetChange > 0) outcome = "win";
+    else if (finalNetChange < 0) outcome = "lose";
+    else outcome = "push";
 
     addGameResult(outcome, finalNetChange, winningHandType, totalInitialBet);
 
     setLastGameOutcome(outcome);
-    setLastGamePayout(finalNetChange); // Payout is the net change
-    setLastGameBetAmount(totalInitialBet); // This is the total initial bet
+    setLastGamePayout(finalNetChange);
+    setLastGameBetAmount(totalInitialBet);
     setLastGameMessage(messageText);
 
     setTimeout(() => {
       setShowOutcomeDisplay(true);
     }, 1500);
-    console.log("--- End Determine Winner Debug ---");
-  }, [updateBalance, globalSettings.globalHouseEdge, setGameState, addGameResult]); // Removed lastBets from dependencies
+  }, [updateBalance, globalSettings.globalHouseEdge, setGameState, addGameResult]);
 
   const resolveGame = useCallback(async (pHand: GameCard[], bHand: GameCard[], currentDeck: GameCard[], currentRoundBets: Bets) => {
     let tempPlayerHand = [...pHand];
@@ -185,17 +210,14 @@ export const useBaccaratGame = () => {
       return newCard;
     };
 
-    // Check for naturals
     if (playerInitialValue >= 8 || bankerInitialValue >= 8) {
         setMessage("Checking for Naturals...");
         await new Promise(resolve => setTimeout(resolve, 1000));
     } else {
-        // Player's third card rule
         if (playerInitialValue <= 5) {
             await animateCardDraw(setPlayerHand, setAnimatePlayerCardIndex, tempPlayerHand, tempDeck, 2, "Player draws a third card...");
         }
         
-        // Banker's third card rule
         const playerThirdCardValue = tempPlayerHand.length === 3 ? tempPlayerHand[2].value : -1;
         const bankerCurrentValue = calculateBaccaratHandValue(tempBankerHand);
 
@@ -213,15 +235,15 @@ export const useBaccaratGame = () => {
     setDeck(tempDeck);
 
     await new Promise(resolve => setTimeout(resolve, 1000));
-    determineWinner(tempPlayerHand, tempBankerHand, currentRoundBets); // Pass currentRoundBets
+    determineWinner(tempPlayerHand, tempBankerHand, currentRoundBets);
   }, [setPlayerHand, setAnimatePlayerCardIndex, setBankerHand, setAnimateBankerCardIndex, setDeck, setMessage, determineWinner]);
 
 
-  const dealCards = useCallback(async (currentRoundBets: Bets) => { // Accept currentRoundBets
+  const dealCards = useCallback(async (currentRoundBets: Bets) => {
     if (deck.length < 10) {
       setDeck(createDeck());
       toast.info("Shuffling the deck!");
-      await new Promise(resolve => setTimeout(resolve, 500)); // Small delay after shuffle message
+      await new Promise(resolve => setTimeout(resolve, 500));
     }
 
     setGameState("dealing");
@@ -231,37 +253,32 @@ export const useBaccaratGame = () => {
     let newPlayerHand: GameCard[] = [];
     let newBankerHand: GameCard[] = [];
 
-    // Deal Player Card 1
     await new Promise(resolve => setTimeout(resolve, 500));
     newPlayerHand.push(newDeck.pop()!);
     setPlayerHand([...newPlayerHand]);
     setAnimatePlayerCardIndex(0);
 
-    // Deal Banker Card 1
     await new Promise(resolve => setTimeout(resolve, 500));
     newBankerHand.push(newDeck.pop()!);
     setBankerHand([...newBankerHand]);
     setAnimateBankerCardIndex(0);
 
-    // Deal Player Card 2
     await new Promise(resolve => setTimeout(resolve, 500));
     newPlayerHand.push(newDeck.pop()!);
     setPlayerHand([...newPlayerHand]);
     setAnimatePlayerCardIndex(1);
 
-    // Deal Banker Card 2
     await new Promise(resolve => setTimeout(resolve, 500));
     newBankerHand.push(newDeck.pop()!);
     setBankerHand([...newBankerHand]);
     setAnimateBankerCardIndex(1);
-    setDeck(newDeck); // Update deck after all initial cards are dealt
+    setDeck(newDeck);
 
-    // Reset animation indices after initial deal
     await new Promise(resolve => setTimeout(resolve, 500));
     setAnimatePlayerCardIndex(null);
     setAnimateBankerCardIndex(null);
     
-    resolveGame(newPlayerHand, newBankerHand, newDeck, currentRoundBets); // Pass currentRoundBets
+    resolveGame(newPlayerHand, newBankerHand, newDeck, currentRoundBets);
   }, [deck, resolveGame]);
 
   const handlePlaceBetZone = (betType: BetType) => {
@@ -298,10 +315,9 @@ export const useBaccaratGame = () => {
       return;
     }
 
-    // Pass the current 'bets' object directly
-    updateBalance(-currentTotalBet); // Deduct total bet upfront
+    updateBalance(-currentTotalBet);
     setLastGameBetAmount(currentTotalBet);
-    dealCards(bets); // Pass the current 'bets' object
+    dealCards(bets);
   };
 
   const onUndoBet = () => {
@@ -328,7 +344,6 @@ export const useBaccaratGame = () => {
   const bankerValue = calculateBaccaratHandValue(bankerHand);
 
   return {
-    // State
     deck,
     playerHand,
     bankerHand,
@@ -348,7 +363,6 @@ export const useBaccaratGame = () => {
     showOutcomeDisplay,
     playerValue,
     bankerValue,
-    // Actions
     setBetAmount,
     handlePlaceBetZone,
     handleBetAndDeal,
