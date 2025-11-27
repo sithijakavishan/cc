@@ -124,6 +124,8 @@ const CrashGame = () => {
   const lastPointX = multiplierHistory.length > 0 ? mapIndexToX(multiplierHistory.length - 1) : 0;
   const lastPointY = multiplierHistory.length > 0 ? mapMultiplierToY(currentMultiplier) : 0;
 
+  console.log("CrashGame: showOutcomeDisplay =", showOutcomeDisplay, "lastGameOutcome =", lastGameOutcome);
+
   return (
     <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
       <Card className="w-full max-w-4xl bg-gray-800 border-gray-700 shadow-2xl">

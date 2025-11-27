@@ -41,7 +41,7 @@ export const useCrashGame = () => {
   const lastTrailPointTime = useRef<DOMHighResTimeStamp | null>(null);
 
   const animationFrameId = useRef<number | null>(null);
-  const startTime = useRef<DOMHighResTimeStamp | null>(null);
+  const startTime = useRef<DOMHighHighResTimeStamp | null>(null);
 
   const resetGame = useCallback(() => {
     if (animationFrameId.current) {
@@ -93,6 +93,7 @@ export const useCrashGame = () => {
     if (animationFrameId.current) {
       cancelAnimationFrame(animationFrameId.current);
     }
+    console.log("endGame called. Outcome:", outcome, "Final Multiplier:", finalMultiplier.toFixed(2));
 
     let netChange = 0; // This will be the total amount returned to the user's balance
     let profitOrLoss = 0; // This will be the net profit/loss for display
@@ -127,14 +128,19 @@ export const useCrashGame = () => {
     setLastGameBetAmount(bet);
     setLastGameMessage(messageText);
     setShowOutcomeDisplay(true);
+    console.log("endGame: setShowOutcomeDisplay(true) called.");
   }, [updateBalance, globalSettings.globalHouseEdge]);
 
   const cashOut = useCallback((forcedMultiplier?: number) => {
-    if (gameState !== "running") return;
+    if (gameState !== "running") {
+      console.log("cashOut: Not in 'running' state, returning.");
+      return;
+    }
 
     const finalMultiplier = forcedMultiplier || currentMultiplier;
     setCashedOutMultiplier(finalMultiplier);
     setGameState("cashed_out");
+    console.log("cashOut called. GameState set to 'cashed_out'. Multiplier:", finalMultiplier.toFixed(2));
     endGame("cashed_out", finalMultiplier, betAmount, crashPoint, `Cashed out at ${finalMultiplier.toFixed(2)}x!`);
   }, [gameState, currentMultiplier, betAmount, crashPoint, endGame]);
 
@@ -178,6 +184,7 @@ export const useCrashGame = () => {
 
       // Auto Cash Out check
       if (autoCashOutMultiplier > 0 && newMultiplier >= autoCashOutMultiplier) { // Check if active and reached
+        console.log("Auto cash out triggered at:", newMultiplier.toFixed(2));
         cashOut(autoCashOutMultiplier); // Trigger auto cash out
         return; // Stop animation frame requests
       }
