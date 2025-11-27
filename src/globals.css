@@ -35,11 +35,13 @@
     --mines-tile-background: 230 25% 21%; /* Custom dark blue for Mines tiles */
     --mines-tile-hover: 230 20% 28%; /* Slightly lighter for hover */
     
-    --card-back-blue-dark: 220 50% 20%; /* Dark blue for card back */
-    --card-back-blue-light: 220 50% 30%; /* Lighter blue for card back */
+    --card-back-dark: 220 50% 20%; /* Dark base for card back */
+    --card-back-light: 220 50% 30%; /* Lighter base for card back */
 
-    --neon-blue: 240 100% 70%; /* Bright blue for neon effect */
-    --neon-glow-color: 240 100% 50%; /* Deeper blue for the glow shadow */
+    --neon-pink: 330 100% 70%; /* Bright neon pink */
+    --neon-purple: 280 100% 60%; /* Vibrant neon purple */
+    --neon-cyan: 180 100% 60%; /* Bright neon cyan */
+    --neon-glow-color: 290 100% 50%; /* A blend for the glow */
 
     --radius: 0.5rem;
   }
@@ -77,11 +79,13 @@
     --mines-tile-background: 230 25% 21%;
     --mines-tile-hover: 230 20% 28%;
     
-    --card-back-blue-dark: 220 50% 20%;
-    --card-back-blue-light: 220 50% 30%;
+    --card-back-dark: 220 50% 20%;
+    --card-back-light: 220 50% 30%;
 
-    --neon-blue: 240 100% 70%;
-    --neon-glow-color: 240 100% 50%;
+    --neon-pink: 330 100% 70%;
+    --neon-purple: 280 100% 60%;
+    --neon-cyan: 180 100% 60%;
+    --neon-glow-color: 290 100% 50%;
   }
 }
 
@@ -162,14 +166,16 @@
 
 /* Custom card back pattern */
 .card-back-pattern {
-  background-image: linear-gradient(
-    135deg,
-    hsl(var(--card-back-blue-dark)) 0%,
-    hsl(var(--card-back-blue-light)) 30%,
-    hsl(var(--neon-blue)) 60%,
-    hsl(var(--card-back-blue-dark)) 100%
+  background-image: repeating-linear-gradient(
+    45deg,
+    hsl(var(--card-back-dark)) 0%,
+    hsl(var(--card-back-dark)) 10px,
+    hsl(var(--neon-pink)) 10px,
+    hsl(var(--neon-purple)) 15px, /* Mixed neon line */
+    hsl(var(--card-back-light)) 15px,
+    hsl(var(--card-back-light)) 25px /* Lighter base section */
   );
-  border-color: hsl(var(--neon-blue));
+  border-color: hsl(var(--neon-cyan)); /* Cyan border */
   box-shadow: 0 0 8px 2px hsl(var(--neon-glow-color)), inset 0 0 4px 1px hsl(var(--neon-glow-color));
   transition: all 0.3s ease-in-out;
 }
