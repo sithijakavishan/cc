@@ -24,7 +24,7 @@ const MainSidebar = () => {
   const [activeTab, setActiveTab] = useState("casino"); // State for Casino/Sports toggle
 
   return (
-    <aside className="w-64 bg-background text-foreground p-4 flex flex-col h-full animate-slide-in-left">
+    <aside className="w-64 bg-background text-foreground p-4 flex flex-col h-full animate-slide-in-left border-r border-border">
       {/* Logo */}
       <Link to="/" className="text-3xl font-bold flex items-center gap-2 mb-4 text-foreground">
         <Gem className="h-8 w-8 text-primary" />
