@@ -18,26 +18,23 @@ interface CardDisplayProps {
 }
 
 const CardDisplay = ({ card, hidden = false, highlighted = false, className, style }: CardDisplayProps) => {
-  const isRedSuit = card.suit === "♥" || card.suit === "♦";
+  // Removed isRedSuit logic as all cards will be neon colored
 
   return (
     <div
       className={cn(
-        "relative w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-white rounded-lg shadow-md flex flex-col items-center justify-center text-sm md:text-base lg:text-lg font-bold border-2 border-gray-300", // Smaller card size and text
+        "relative w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-card rounded-lg shadow-md flex flex-col items-center justify-center text-sm md:text-base lg:text-lg font-bold border-2 border-neon-border", // Dark background, neon border
         hidden && "card-back-pattern",
-        highlighted && "border-green-500 ring-2 ring-green-500", // Green border when highlighted
+        highlighted && "border-neon-border ring-2 ring-neon-border", // Neon border when highlighted
         className
       )}
-      style={{
-        color: isRedSuit ? "red" : "black",
-        ...style
-      }}
+      style={style} // Apply passed style, removed color attribute
     >
       {!hidden ? (
         <>
-          <span className="absolute top-1 left-1">{card.rank}</span>
-          <span className="absolute bottom-1 right-1 transform rotate-180">{card.rank}</span>
-          <span className="text-xl md:text-2xl lg:text-3xl">{card.suit}</span> {/* Smaller suit text */}
+          <span className="absolute top-1 left-1 text-neon-text">{card.rank}</span>
+          <span className="absolute bottom-1 right-1 transform rotate-180 text-neon-text">{card.rank}</span>
+          <span className="text-xl md:text-2xl lg:text-3xl text-neon-text">{card.suit}</span> {/* Neon suit text */}
         </>
       ) : null}
     </div>

@@ -74,20 +74,17 @@ const calculateHandValue = (hand: GameCard[]): number => {
 const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCard; hidden?: boolean; className?: string; style?: React.CSSProperties }) => (
   <div
     className={cn(
-      "relative w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-white rounded-lg shadow-md flex flex-col items-center justify-center text-sm md:text-base lg:text-lg font-bold border border-gray-300", // Smaller card size and text
+      "relative w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-card rounded-lg shadow-md flex flex-col items-center justify-center text-sm md:text-base lg:text-lg font-bold border border-neon-border", // Dark background, neon border
       hidden && "card-back-pattern", // Use the new pattern class
       className
     )}
-    style={{
-      color: card.suit === "♥" || card.suit === "♦" ? "red" : "black",
-      ...style // Apply passed style
-    }}
+    style={style} // Apply passed style, removed color attribute
   >
     {!hidden ? (
       <>
-        <span className="absolute top-1 left-1">{card.rank}</span>
-        <span className="absolute bottom-1 right-1 transform rotate-180">{card.rank}</span>
-        <span className="text-xl md:text-2xl lg:text-3xl">{card.suit}</span> {/* Smaller suit text */}
+        <span className="absolute top-1 left-1 text-neon-text">{card.rank}</span>
+        <span className="absolute bottom-1 right-1 transform rotate-180 text-neon-text">{card.rank}</span>
+        <span className="text-xl md:text-2xl lg:text-3xl text-neon-text">{card.suit}</span> {/* Neon suit text */}
       </>
     ) : (
       // Removed the "USD" text for hidden cards

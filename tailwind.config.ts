@@ -56,6 +56,8 @@ export default {
           DEFAULT: "hsl(var(--mines-tile-background))",
           hover: "hsl(var(--mines-tile-hover))",
         },
+        "neon-text": "hsl(var(--neon-green-light))", // New: Bright neon green for text
+        "neon-border": "hsl(var(--neon-green-medium))", // New: Medium neon green for borders
       },
       borderRadius: {
         lg: "var(--radius)",
