@@ -17,7 +17,8 @@ export type GameState = "betting" | "dealing" | "gameOver";
 export type BetType = "player" | "banker" | "tie";
 export type Bets = Record<BetType, number>;
 
-const LOCAL_STORAGE_KEY = "baccaratGameState";
+const LOCAL_STORAGE_PREFERENCES_KEY = "baccaratGamePreferences";
+const LOCAL_STORAGE_ACTIVE_GAME_KEY = "baccaratActiveGameState";
 
 export const useBaccaratGame = () => {
   const { user, updateBalance, globalSettings } = useAuth();
@@ -42,32 +43,32 @@ export const useBaccaratGame = () => {
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
 
-  // Load state from local storage on mount
+  // Initialize game or load active state
   useEffect(() => {
     try {
-      const storedState = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (storedState) {
-        const parsedState = JSON.parse(storedState);
-        setBetAmount(parsedState.betAmount || 10);
-        setGameResults(parsedState.gameResults || []);
-        // Reset active game state to 'betting'
-        setDeck(createDeck());
-        setPlayerHand([]);
-        setBankerHand([]);
-        setGameState("betting");
-        setMessage("Place your bets!");
-        setAnimatePlayerCardIndex(null);
-        setAnimateBankerCardIndex(null);
-        setLastGameOutcome(null);
-        setLastGameMessage("");
-        setShowOutcomeDisplay(false);
-        setBets({ player: 0, banker: 0, tie: 0 });
-        setCurrentBetOn(null);
-        setTotalBet(0);
-        setLastGameBetAmount(0); // Ensure this is reset on load
-        toast.info("Baccarat game state loaded. Starting a new round.");
+      const storedActiveState = localStorage.getItem(LOCAL_STORAGE_ACTIVE_GAME_KEY);
+      if (storedActiveState) {
+        const parsedActiveState = JSON.parse(storedActiveState);
+        setDeck(parsedActiveState.deck);
+        setPlayerHand(parsedActiveState.playerHand);
+        setBankerHand(parsedActiveState.bankerHand);
+        setBetAmount(parsedActiveState.betAmount);
+        setGameState(parsedActiveState.gameState);
+        setGameResults(parsedActiveState.gameResults);
+        setMessage(parsedActiveState.message);
+        setBets(parsedActiveState.bets);
+        setCurrentBetOn(parsedActiveState.currentBetOn);
+        setTotalBet(parsedActiveState.totalBet);
+        setLastGameBetAmount(parsedActiveState.lastGameBetAmount);
+        toast.info("Baccarat game resumed from previous state.");
       } else {
-        initializeGame(); // If no stored state, initialize normally
+        const storedPreferences = localStorage.getItem(LOCAL_STORAGE_PREFERENCES_KEY);
+        if (storedPreferences) {
+          const parsedPreferences = JSON.parse(storedPreferences);
+          setBetAmount(parsedPreferences.betAmount || 10);
+          setGameResults(parsedPreferences.gameResults || []);
+        }
+        initializeGame(); // Initialize a new game if no active state
       }
     } catch (error) {
       console.error("Failed to load Baccarat game state from local storage:", error);
@@ -75,14 +76,37 @@ export const useBaccaratGame = () => {
     }
   }, []);
 
-  // Save state to local storage whenever relevant state changes
+  // Persist preferences (betAmount, gameResults) to local storage
   useEffect(() => {
-    const stateToSave = {
+    const preferencesToSave = {
       betAmount,
       gameResults,
     };
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(stateToSave));
+    localStorage.setItem(LOCAL_STORAGE_PREFERENCES_KEY, JSON.stringify(preferencesToSave));
   }, [betAmount, gameResults]);
+
+  // Persist active game state to local storage
+  useEffect(() => {
+    if (gameState !== "betting" && gameState !== "gameOver") {
+      const activeStateToSave = {
+        deck,
+        playerHand,
+        bankerHand,
+        betAmount,
+        gameState,
+        gameResults, // Include gameResults for consistency
+        message,
+        bets,
+        currentBetOn,
+        totalBet,
+        lastGameBetAmount,
+      };
+      localStorage.setItem(LOCAL_STORAGE_ACTIVE_GAME_KEY, JSON.stringify(activeStateToSave));
+    } else if (gameState === "gameOver") {
+      localStorage.removeItem(LOCAL_STORAGE_ACTIVE_GAME_KEY); // Clear active state after game over
+    }
+  }, [deck, playerHand, bankerHand, betAmount, gameState, gameResults, message, bets, currentBetOn, totalBet, lastGameBetAmount]);
+
 
   const initializeGame = useCallback(() => {
     setDeck(createDeck());
@@ -102,8 +126,12 @@ export const useBaccaratGame = () => {
   }, []);
 
   useEffect(() => {
-    initializeGame();
-  }, [initializeGame]);
+    // This useEffect is now only for initial setup if no active game state is found
+    // The main loading logic is in the first useEffect
+    if (gameState === "betting" && deck.length === 0) {
+      initializeGame();
+    }
+  }, [gameState, deck.length, initializeGame]);
 
   useEffect(() => {
     const currentTotalBet = bets.player + bets.banker + bets.tie;

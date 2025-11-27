@@ -62,7 +62,8 @@ const calculateHandValue = (hand: GameCard[]): number => {
   return value;
 };
 
-const LOCAL_STORAGE_KEY = "blackjackGameState";
+const LOCAL_STORAGE_PREFERENCES_KEY = "blackjackGamePreferences";
+const LOCAL_STORAGE_ACTIVE_GAME_KEY = "blackjackActiveGameState";
 
 export const useBlackjackGame = () => {
   const { user, updateBalance, globalSettings } = useAuth();
@@ -85,29 +86,29 @@ export const useBlackjackGame = () => {
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
 
-  // Load state from local storage on mount
+  // Initialize game or load active state
   useEffect(() => {
     try {
-      const storedState = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (storedState) {
-        const parsedState = JSON.parse(storedState);
-        setBetAmount(parsedState.betAmount || 10);
-        setGameResults(parsedState.gameResults || []);
-        // Reset active game state to 'betting' to avoid resuming mid-round
-        setDeck(createDeck());
-        setPlayerHand([]);
-        setDealerHand([]);
-        setGameState("betting");
-        setMessage("Place your bet!");
-        setAnimatePlayerCardIndex(null);
-        setAnimateDealerCardIndex(null);
-        setLastGameOutcome(null);
-        setLastGameMessage("");
-        setShowOutcomeDisplay(false);
-        setLastGameBetAmount(0); // Ensure this is reset on load
-        toast.info("Blackjack game state loaded. Starting a new round.");
+      const storedActiveState = localStorage.getItem(LOCAL_STORAGE_ACTIVE_GAME_KEY);
+      if (storedActiveState) {
+        const parsedActiveState = JSON.parse(storedActiveState);
+        setDeck(parsedActiveState.deck);
+        setPlayerHand(parsedActiveState.playerHand);
+        setDealerHand(parsedActiveState.dealerHand);
+        setBetAmount(parsedActiveState.betAmount);
+        setGameState(parsedActiveState.gameState);
+        setGameResults(parsedActiveState.gameResults);
+        setMessage(parsedActiveState.message);
+        setLastGameBetAmount(parsedActiveState.lastGameBetAmount);
+        toast.info("Blackjack game resumed from previous state.");
       } else {
-        initializeGame(); // If no stored state, initialize normally
+        const storedPreferences = localStorage.getItem(LOCAL_STORAGE_PREFERENCES_KEY);
+        if (storedPreferences) {
+          const parsedPreferences = JSON.parse(storedPreferences);
+          setBetAmount(parsedPreferences.betAmount || 10);
+          setGameResults(parsedPreferences.gameResults || []);
+        }
+        initializeGame(); // Initialize a new game if no active state
       }
     } catch (error) {
       console.error("Failed to load Blackjack game state from local storage:", error);
@@ -115,14 +116,34 @@ export const useBlackjackGame = () => {
     }
   }, []);
 
-  // Save state to local storage whenever relevant state changes
+  // Persist preferences (betAmount, gameResults) to local storage
   useEffect(() => {
-    const stateToSave = {
+    const preferencesToSave = {
       betAmount,
       gameResults,
     };
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(stateToSave));
+    localStorage.setItem(LOCAL_STORAGE_PREFERENCES_KEY, JSON.stringify(preferencesToSave));
   }, [betAmount, gameResults]);
+
+  // Persist active game state to local storage
+  useEffect(() => {
+    if (gameState !== "betting" && gameState !== "gameOver") {
+      const activeStateToSave = {
+        deck,
+        playerHand,
+        dealerHand,
+        betAmount,
+        gameState,
+        gameResults, // Include gameResults for consistency
+        message,
+        lastGameBetAmount,
+      };
+      localStorage.setItem(LOCAL_STORAGE_ACTIVE_GAME_KEY, JSON.stringify(activeStateToSave));
+    } else if (gameState === "gameOver") {
+      localStorage.removeItem(LOCAL_STORAGE_ACTIVE_GAME_KEY); // Clear active state after game over
+    }
+  }, [deck, playerHand, dealerHand, betAmount, gameState, gameResults, message, lastGameBetAmount]);
+
 
   const initializeGame = useCallback(() => {
     setDeck(createDeck());

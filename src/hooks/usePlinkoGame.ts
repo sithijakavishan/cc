@@ -86,7 +86,8 @@ const getMultipliers = (rows: number, risk: RiskLevel): number[] => {
     return finalMultipliers;
 };
 
-const LOCAL_STORAGE_KEY = "plinkoGameState";
+const LOCAL_STORAGE_PREFERENCES_KEY = "plinkoGamePreferences";
+const LOCAL_STORAGE_ACTIVE_GAME_KEY = "plinkoActiveGameState";
 
 export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
     const { user, updateBalance, globalSettings } = useAuth();
@@ -115,31 +116,37 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
 
     const [pegPositions, setPegPositions] = useState<Array<Array<{ x: number; y: number }>>>([]);
 
-    // Load state from local storage on mount
+    // Initialize game or load active state
     useEffect(() => {
         try {
-            const storedState = localStorage.getItem(LOCAL_STORAGE_KEY);
-            if (storedState) {
-                const parsedState = JSON.parse(storedState);
-                setBetAmount(parsedState.betAmount || 1);
-                setRisk(parsedState.risk || "medium");
-                setRows(parsedState.rows || [10]);
-                setChipsToDropNextClick(parsedState.chipsToDropNextClick || 1);
-                setGameResults(parsedState.gameResults || []);
-                // Reset active game state to 'betting'
-                setGameState("betting");
-                setCurrentRunResults([]);
-                setFinalMultiplier(null);
-                setChipPositions([]);
-                setFinalMultiplierIndex(null);
-                setMessage("Place your bet and drop the chip!");
-                animationFrameIds.current.forEach(id => cancelAnimationFrame(id));
-                animationFrameIds.current.clear();
-                setChipsInPlay(0);
-                setLastGameBetAmount(0); // Ensure this is reset on load
-                toast.info("Plinko game state loaded. Starting a new round.");
+            const storedActiveState = localStorage.getItem(LOCAL_STORAGE_ACTIVE_GAME_KEY);
+            if (storedActiveState) {
+                const parsedActiveState = JSON.parse(storedActiveState);
+                setBetAmount(parsedActiveState.betAmount);
+                setRisk(parsedActiveState.risk);
+                setRows(parsedActiveState.rows);
+                setChipsToDropNextClick(parsedActiveState.chipsToDropNextClick);
+                setGameState(parsedActiveState.gameState);
+                setCurrentRunResults(parsedActiveState.currentRunResults);
+                setFinalMultiplier(parsedActiveState.finalMultiplier);
+                setGameResults(parsedActiveState.gameResults);
+                setChipPositions(parsedActiveState.chipPositions);
+                setFinalMultiplierIndex(parsedActiveState.finalMultiplierIndex);
+                setMessage(parsedActiveState.message);
+                setChipsInPlay(parsedActiveState.chipsInPlay);
+                setLastGameBetAmount(parsedActiveState.lastGameBetAmount);
+                toast.info("Plinko game resumed from previous state.");
             } else {
-                initializeGame(); // If no stored state, initialize normally
+                const storedPreferences = localStorage.getItem(LOCAL_STORAGE_PREFERENCES_KEY);
+                if (storedPreferences) {
+                    const parsedPreferences = JSON.parse(storedPreferences);
+                    setBetAmount(parsedPreferences.betAmount || 1);
+                    setRisk(parsedPreferences.risk || "medium");
+                    setRows(parsedPreferences.rows || [10]);
+                    setChipsToDropNextClick(parsedPreferences.chipsToDropNextClick || 1);
+                    setGameResults(parsedPreferences.gameResults || []);
+                }
+                initializeGame(); // Initialize a new game if no active state
             }
         } catch (error) {
             console.error("Failed to load Plinko game state from local storage:", error);
@@ -147,17 +154,42 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
         }
     }, []);
 
-    // Save state to local storage whenever relevant state changes
+    // Persist preferences (betAmount, risk, rows, chipsToDropNextClick, gameResults) to local storage
     useEffect(() => {
-        const stateToSave = {
+        const preferencesToSave = {
             betAmount,
             risk,
             rows,
             chipsToDropNextClick,
             gameResults,
         };
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(stateToSave));
+        localStorage.setItem(LOCAL_STORAGE_PREFERENCES_KEY, JSON.stringify(preferencesToSave));
     }, [betAmount, risk, rows, chipsToDropNextClick, gameResults]);
+
+    // Persist active game state to local storage
+    useEffect(() => {
+        if (gameState === "dropping" || (gameState === "gameOver" && chipsInPlay > 0)) { // Persist while chips are falling
+            const activeStateToSave = {
+                betAmount,
+                risk,
+                rows,
+                chipsToDropNextClick,
+                gameState,
+                currentRunResults,
+                finalMultiplier,
+                gameResults, // Include gameResults for consistency
+                chipPositions,
+                finalMultiplierIndex,
+                message,
+                chipsInPlay,
+                lastGameBetAmount,
+            };
+            localStorage.setItem(LOCAL_STORAGE_ACTIVE_GAME_KEY, JSON.stringify(activeStateToSave));
+        } else if (gameState === "gameOver" && chipsInPlay === 0) {
+            localStorage.removeItem(LOCAL_STORAGE_ACTIVE_GAME_KEY); // Clear active state after all chips have landed
+        }
+    }, [betAmount, risk, rows, chipsToDropNextClick, gameState, currentRunResults, finalMultiplier, gameResults, chipPositions, finalMultiplierIndex, message, chipsInPlay, lastGameBetAmount]);
+
 
     const calculatePegPositions = useCallback(() => {
         const numRows = rows[0];
@@ -218,11 +250,12 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
     }, []);
 
     useEffect(() => {
-        if (boardRef.current) {
+        // This useEffect is now only for initial setup if no active game state is found
+        // The main loading logic is in the first useEffect
+        if (gameState === "betting" && pegPositions.length === 0) {
             calculatePegPositions();
         }
-        initializeGame();
-    }, [initializeGame, rows[0], risk, calculatePegPositions, boardRef]);
+    }, [gameState, pegPositions.length, calculatePegPositions]);
 
     const handleBetAmountChange = (value: number) => {
         setBetAmount(Math.max(1, Math.floor(value)));
@@ -456,7 +489,7 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
         
         if (chipsInPlay > 0) {
             setGameState("dropping");
-            setMessage(`**${chipsInPlay} chips** currently in play. Next drop: ${chipsToDropNextNextClick} chip${chipsToDropNextClick > 1 ? 's' : ''}.`);
+            setMessage(`**${chipsInPlay} chips** currently in play. Next drop: ${chipsToDropNextClick} chip${chipsToDropNextClick > 1 ? 's' : ''}.`);
         } else if (currentRunResults.length === 0) {
             setGameState("betting");
             setMessage("Place your bet and drop the chip!");
