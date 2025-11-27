@@ -28,14 +28,14 @@ const Index = () => {
       {/* Tab Content */}
       {activeTab === "lobby" && (
         <div className="space-y-8">
-          <GameSection title="Stake Originals" games={stakeOriginals.slice(0, 6)} link="/games" />
+          <GameSection title="FUN Originals" games={stakeOriginals.slice(0, 6)} link="/games" />
           {/* Removed Slots and Providers sections */}
         </div>
       )}
 
       {activeTab === "stake-originals" && (
         <div className="space-y-8">
-          <GameSection title="All Stake Originals" games={stakeOriginals} />
+          <GameSection title="All FUN Originals" games={stakeOriginals} />
         </div>
       )}
 

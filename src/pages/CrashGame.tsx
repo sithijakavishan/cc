@@ -429,4 +429,4 @@ const CrashGame = () => {
   );
 };
 
-export default PlinkoGame;
+export default CrashGame;

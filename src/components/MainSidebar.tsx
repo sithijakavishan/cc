@@ -28,7 +28,7 @@ const MainSidebar = () => {
       {/* Logo */}
       <Link to="/" className="text-3xl font-bold flex items-center gap-2 mb-4 text-sidebar-foreground">
         <Gem className="h-8 w-8 text-primary" />
-        Stake
+        FUN Casino
       </Link>
 
       {/* Casino / Sports Toggle */}
@@ -88,7 +88,7 @@ const MainSidebar = () => {
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="w-full justify-start relative h-10 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+              <Button variant="ghost" className="w-full justify-start relative h-1- rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
                 <Avatar className="h-8 w-8 mr-2">
                   <AvatarFallback className="bg-primary text-primary-foreground">{user.email.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
