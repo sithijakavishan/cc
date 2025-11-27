@@ -72,16 +72,39 @@ export const useCrashGame = () => {
   }, [resetGame]);
 
   const generateCrashPoint = useCallback(() => {
-    // 8% chance to crash at 1.01x (player loses entire bet)
-    if (Math.random() < 0.08) {
-      return 1.01; // Minimum crash point
-    }
+    const RTP = 0.99; // Return to Player percentage for the game's inherent probability
+    const MIN_CRASH_POINT = 1.01;
+    const INSTANT_CRASH_PROBABILITY = 0.08; // 8% chance to crash at 1.01x
 
-    const randomValue = Math.random();
-    // Adjusting the constant to make the average crash point lower (e.g., from -0.02 to -0.06)
-    // This makes the game crash earlier on average, reducing overall payouts.
-    const rawCrashPoint = Math.max(1.01, 1 + Math.log(randomValue) / -0.06); 
-    return parseFloat(rawCrashPoint.toFixed(2));
+    let randomValue = Math.random(); // Uniform random number [0, 1)
+
+    if (randomValue < INSTANT_CRASH_PROBABILITY) {
+      // 8% of the time, force crash at 1.01x
+      return MIN_CRASH_POINT;
+    } else {
+      // For the remaining (1 - INSTANT_CRASH_PROBABILITY) range,
+      // map the random value to the effective range for the formula.
+      // The random value `randomValue` is now in `[INSTANT_CRASH_PROBABILITY, 1)`.
+      // We need to scale it to `[0, 1)` for the inverse CDF formula.
+      const scaledRandomValue = (randomValue - INSTANT_CRASH_PROBABILITY) / (1 - INSTANT_CRASH_PROBABILITY);
+
+      // Use the inverse CDF formula: X = RTP / (1 - U)
+      // Where U is the probability of crashing *before* X.
+      // So, P(CrashPoint < X) = U.
+      // scaledRandomValue = 1 - (RTP / X)
+      // RTP / X = 1 - scaledRandomValue
+      // X = RTP / (1 - scaledRandomValue)
+
+      // Ensure 1 - scaledRandomValue is not zero or too close to zero.
+      // scaledRandomValue is in [0, 1). So 1 - scaledRandomValue is in (0, 1].
+      // This is safe.
+      let crashPoint = RTP / (1 - scaledRandomValue);
+
+      // Even with this scaling, the formula might produce values slightly below 1.01
+      // if scaledRandomValue is very small (close to 0).
+      // So, we still need to cap it at MIN_CRASH_POINT.
+      return parseFloat(Math.max(MIN_CRASH_POINT, crashPoint).toFixed(2));
+    }
   }, []);
 
   const endGame = useCallback((outcome: "cashed_out" | "crashed", finalMultiplier: number, bet: number, crashAt: number, messageText: string) => {
@@ -152,10 +175,10 @@ export const useCrashGame = () => {
 
       // Adjust speed based on multiplier for a more dynamic feel
       // Reduced speed factors to make the multiplier grow slower
-      let speedFactor = 0.0005; // Base speed
-      if (currentMultiplier >= 2) speedFactor = 0.0004;
-      if (currentMultiplier >= 5) speedFactor = 0.0003;
-      if (currentMultiplier >= 10) speedFactor = 0.0002;
+      let speedFactor = 0.00025; // Base speed
+      if (currentMultiplier >= 2) speedFactor = 0.0002;
+      if (currentMultiplier >= 5) speedFactor = 0.00015;
+      if (currentMultiplier >= 10) speedFactor = 0.0001;
 
       const newMultiplier = 1 + elapsed * speedFactor; // Linear increase for simplicity
 
