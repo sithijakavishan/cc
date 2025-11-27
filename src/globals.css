@@ -19,12 +19,6 @@
     --secondary: 220 10% 18%;   /* Darker gray for secondary elements */
     --secondary-foreground: 220 20% 90%;
 
-    --muted: 220 10% 18%;
-    --muted-foreground: 220 10% 50%; /* Medium gray for muted text */
-
-    --accent: 220 10% 18%;
-    --accent-foreground: 220 20% 90%;
-
     --destructive: 0 84.2% 60.2%; /* Red for destructive actions */
     --destructive-foreground: 210 40% 98%;
 
@@ -35,13 +29,13 @@
     --mines-tile-background: 230 25% 21%; /* Custom dark blue for Mines tiles */
     --mines-tile-hover: 230 20% 28%; /* Slightly lighter for hover */
     
-    --card-back-dark: 120 50% 15%; /* Dark green base for card back */
-    --card-back-light: 120 50% 25%; /* Lighter green base for card back */
+    --card-back-dark: 270 50% 15%; /* Dark purple base for card back */
+    --card-back-light: 270 50% 25%; /* Lighter purple base for card back */
 
-    --neon-green-light: 100 100% 70%; /* Bright lime green */
-    --neon-green-medium: 120 100% 60%; /* Pure vibrant green */
-    --neon-green-dark: 140 100% 50%; /* Deeper green, no teal */
-    --neon-glow-color: 120 100% 50%; /* Central green for the glow */
+    --neon-green-light: 270 100% 70%; /* Bright purple */
+    --neon-green-medium: 270 100% 60%; /* Pure vibrant purple */
+    --neon-green-dark: 270 100% 50%; /* Deeper purple */
+    --neon-glow-color: 270 100% 50%; /* Central purple for the glow */
 
     --radius: 0.5rem;
   }
@@ -79,13 +73,13 @@
     --mines-tile-background: 230 25% 21%;
     --mines-tile-hover: 230 20% 28%;
     
-    --card-back-dark: 120 50% 15%;
-    --card-back-light: 120 50% 25%;
+    --card-back-dark: 270 50% 15%;
+    --card-back-light: 270 50% 25%;
 
-    --neon-green-light: 100 100% 70%;
-    --neon-green-medium: 120 100% 60%;
-    --neon-green-dark: 140 100% 50%;
-    --neon-glow-color: 120 100% 50%;
+    --neon-green-light: 270 100% 70%;
+    --neon-green-medium: 270 100% 60%;
+    --neon-green-dark: 270 100% 50%;
+    --neon-glow-color: 270 100% 50%;
   }
 }
 
