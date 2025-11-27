@@ -51,10 +51,7 @@ const Layout = () => {
         </main>
 
         <footer className="bg-card text-muted-foreground p-4 text-center text-sm border-t border-border shadow-custom-light">
-          <p className="mb-2">
-            This is a simulation for entertainment and testing. No real value. Not a gambling site.
-          </p>
-          <MadeWithDyad />
+          <MadeWithDyad message="Play responsibly" />
         </footer>
       </div>
 
