@@ -51,7 +51,7 @@ const MainSidebar = () => {
       <VipCard
         userEmail={user?.email}
         userRole={user?.role}
-        userId={user?.id} // Pass user ID instead of balance
+        // Removed userId prop
       />
 
       <ScrollArea className="flex-grow pr-2 -mr-2">

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Gem, Crown, User as UserIcon, LogIn, Hash } from "lucide-react"; // Changed DollarSign to Hash
+import { Gem, Crown, User as UserIcon, LogIn } from "lucide-react"; 
 import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -10,10 +10,10 @@ import { Button } from "@/components/ui/button";
 interface VipCardProps {
   userEmail?: string;
   userRole?: "player" | "admin";
-  userId?: string; // Changed from userBalance to userId
+  // Removed userId prop
 }
 
-const VipCard = ({ userEmail, userRole, userId }: VipCardProps) => {
+const VipCard = ({ userEmail, userRole }: VipCardProps) => { // Removed userId from destructuring
   const isLoggedIn = !!userEmail;
   const isVip = userRole === "admin"; // Simple logic for VIP status, can be expanded
 
@@ -53,12 +53,7 @@ const VipCard = ({ userEmail, userRole, userId }: VipCardProps) => {
               <span>Role:</span>
               <span className={cn(isVip ? "text-yellow-300" : "text-blue-300")}>{userRole?.toUpperCase()}</span>
             </div>
-            <div className="flex items-center justify-between text-white text-base font-medium">
-              <span>User ID:</span> {/* Changed label to User ID */}
-              <span className="flex items-center text-primary">
-                <Hash className="h-4 w-4 mr-1" /> {userId?.substring(0, 8)}... {/* Display truncated ID */}
-              </span>
-            </div>
+            {/* Removed User ID display */}
           </>
         ) : (
           <Link to="/login" className="w-full">
@@ -67,6 +62,9 @@ const VipCard = ({ userEmail, userRole, userId }: VipCardProps) => {
             </Button>
           </Link>
         )}
+        <p className="text-right text-white text-2xl font-signature mt-4 opacity-80">
+          Leo Bets
+        </p>
       </CardContent>
     </Card>
   );

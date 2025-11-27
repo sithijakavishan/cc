@@ -18,6 +18,9 @@ export default {
       },
     },
     extend: {
+      fontFamily: { // Added custom font family
+        signature: ['"Dancing Script"', 'cursive'],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
