@@ -169,16 +169,18 @@ export const useCrashGame = () => {
     setMultiplierHistory([1.0]); // Start history with initial multiplier
     lastTrailPointTime.current = performance.now(); // Initialize for trail
 
-    // Define a constant growth rate for exponential increase
-    // This value can be tuned for desired animation speed
-    const GROWTH_RATE = 0.001; // e.g., 0.001 means e^(0.001 * 1000ms) = e^1 = ~2.71x in 1 second
-
     const animateMultiplier = (timestamp: DOMHighResTimeStamp) => {
       if (!startTime.current) startTime.current = timestamp;
       const elapsed = timestamp - startTime.current;
 
-      // Exponential increase: M(t) = e^(k*t)
-      const newMultiplier = Math.exp(elapsed * GROWTH_RATE);
+      // Adjust speed based on multiplier for a more dynamic feel
+      // Reduced speed factors to make the multiplier grow slower
+      let speedFactor = 0.00025; // Base speed
+      if (currentMultiplier >= 2) speedFactor = 0.0002;
+      if (currentMultiplier >= 5) speedFactor = 0.00015;
+      if (currentMultiplier >= 10) speedFactor = 0.0001;
+
+      const newMultiplier = 1 + elapsed * speedFactor; // Linear increase for simplicity
 
       if (newMultiplier >= newCrashPoint) {
         setCurrentMultiplier(newCrashPoint);
@@ -202,7 +204,7 @@ export const useCrashGame = () => {
     };
 
     animationFrameId.current = requestAnimationFrame(animateMultiplier);
-  }, [user, betAmount, updateBalance, generateCrashPoint, endGame]); // Removed currentMultiplier from dependencies as it's derived
+  }, [user, betAmount, updateBalance, generateCrashPoint, endGame, currentMultiplier]);
 
   const cashOut = useCallback(() => {
     if (gameState !== "running") return;
