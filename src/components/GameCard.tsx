@@ -37,7 +37,7 @@ const GameCard = ({ game }: GameCardProps) => {
         {/* Game Info Overlay (highest layer) */}
         <div className="absolute inset-0 flex flex-col justify-end p-3 text-white z-30">
           <h3 className="text-xl font-bold uppercase leading-tight">{game.name}</h3>
-          <p className="text-xs font-medium text-gray-300 mt-1">STAKE ORIGINALS</p>
+          <p className="text-xs font-medium text-gray-300 mt-1">LEO ORIGINALS</p>
           <div className="flex items-center text-xs text-gray-300 mt-2">
             <span className="h-2 w-2 rounded-full bg-green-500 mr-1"></span>
             <span>{game.players}</span>

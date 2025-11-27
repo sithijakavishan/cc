@@ -26,7 +26,7 @@ const Login = () => {
         <CardHeader>
           <CardTitle className="text-2xl">Login</CardTitle>
           <CardDescription>
-            Enter your credentials to access the FUN Casino.
+            Enter your credentials to access Leo Bets.
             <br />
             <span className="font-semibold">Try:</span> admin@example.com / password <br />
             <span className="font-semibold">Or:</span> player@example.com / password

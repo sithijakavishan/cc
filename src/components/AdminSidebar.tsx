@@ -43,7 +43,7 @@ const AdminSidebar = () => {
       {/* Logo/App Name */}
       <Link to="/" className="text-2xl font-bold flex items-center gap-2 mb-6 text-sidebar-foreground">
         <Gem className="h-7 w-7 text-primary" />
-        FUN Casino
+        Leo Bets
       </Link>
 
       <h2 className="text-xl font-bold mb-4 text-sidebar-foreground">Admin Panel</h2>

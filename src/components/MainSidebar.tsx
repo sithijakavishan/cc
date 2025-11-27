@@ -28,7 +28,7 @@ const MainSidebar = () => {
       {/* Logo */}
       <Link to="/" className="text-3xl font-bold flex items-center gap-2 mb-4 text-sidebar-foreground">
         <Gem className="h-8 w-8 text-primary" />
-        FUN Casino
+        Leo Bets
       </Link>
 
       {/* Casino / Sports Toggle */}

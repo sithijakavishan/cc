@@ -1,6 +1,6 @@
 "use client";
 
-import React, {
+import React,
   createContext,
   useContext,
   useState,
@@ -41,9 +41,9 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const LOCAL_STORAGE_USERS_KEY = "fun_casino_users";
-const LOCAL_STORAGE_CURRENT_USER_KEY = "fun_casino_current_user";
-const LOCAL_STORAGE_GLOBAL_SETTINGS_KEY = "fun_casino_global_settings"; // New: Key for global settings
+const LOCAL_STORAGE_USERS_KEY = "leo_bets_users";
+const LOCAL_STORAGE_CURRENT_USER_KEY = "leo_bets_current_user";
+const LOCAL_STORAGE_GLOBAL_SETTINGS_KEY = "leo_bets_global_settings"; // New: Key for global settings
 
 const generateUniqueId = () => Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
 
@@ -103,7 +103,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return false;
       }
       setUser(foundUser);
-      toast.success(`Welcome, ${foundUser.email}!`);
+      toast.success(`Welcome to Leo Bets, ${foundUser.email}!`);
       return true;
     } else {
       toast.error("Simulated login failed: Invalid credentials");

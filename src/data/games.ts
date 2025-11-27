@@ -15,7 +15,7 @@ export const sidebarNavItems = [
     section: "Casino",
     items: [
       {
-        name: "FUN Originals",
+        name: "Leo Originals",
         href: "/games",
         icon: Diamond,
       },
