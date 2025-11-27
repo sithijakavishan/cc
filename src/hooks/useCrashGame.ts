@@ -17,7 +17,6 @@ export type GameState = "betting" | "running" | "crashed" | "cashed_out";
 
 export const TRAIL_INTERVAL_MS = 50; // Add a trail point every 50ms
 export const MAX_TRAIL_POINTS = 30; // Keep a maximum of 30 trail points for the line
-// The total duration shown on the graph is MAX_TRAIL_POINTS * TRAIL_INTERVAL_MS (e.g., 30 * 50ms = 1500ms = 1.5 seconds)
 
 export const useCrashGame = () => {
   const { user, updateBalance, globalSettings } = useAuth();
@@ -28,6 +27,7 @@ export const useCrashGame = () => {
   const [cashedOutMultiplier, setCashedOutMultiplier] = useState<number | null>(null);
   const [gameResults, setGameResults] = useState<GameResult[]>([]);
   const [message, setMessage] = useState<string>("Place your bet and click Start!");
+  const [autoCashOutMultiplier, setAutoCashOutMultiplier] = useState<number>(0); // New state for auto cash out, 0 means inactive
 
   // For GameOutcomeDisplay
   const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
@@ -60,6 +60,7 @@ export const useCrashGame = () => {
     setShowOutcomeDisplay(false);
     setMultiplierHistory([]); // Reset multiplier history
     lastTrailPointTime.current = null;
+    // setAutoCashOutMultiplier(0); // Keep auto cash out value for next round
   }, []);
 
   useEffect(() => {
@@ -82,27 +83,8 @@ export const useCrashGame = () => {
       // 8% of the time, force crash at 1.01x
       return MIN_CRASH_POINT;
     } else {
-      // For the remaining (1 - INSTANT_CRASH_PROBABILITY) range,
-      // map the random value to the effective range for the formula.
-      // The random value `randomValue` is now in `[INSTANT_CRASH_PROBABILITY, 1)`.
-      // We need to scale it to `[0, 1)` for the inverse CDF formula.
       const scaledRandomValue = (randomValue - INSTANT_CRASH_PROBABILITY) / (1 - INSTANT_CRASH_PROBABILITY);
-
-      // Use the inverse CDF formula: X = RTP / (1 - U)
-      // Where U is the probability of crashing *before* X.
-      // So, P(CrashPoint < X) = U.
-      // scaledRandomValue = 1 - (RTP / X)
-      // RTP / X = 1 - scaledRandomValue
-      // X = RTP / (1 - scaledRandomValue)
-
-      // Ensure 1 - scaledRandomValue is not zero or too close to zero.
-      // scaledRandomValue is in [0, 1). So 1 - scaledRandomValue is in (0, 1].
-      // This is safe.
       let crashPoint = RTP / (1 - scaledRandomValue);
-
-      // Even with this scaling, the formula might produce values slightly below 1.01
-      // if scaledRandomValue is very small (close to 0).
-      // So, we still need to cap it at MIN_CRASH_POINT.
       return parseFloat(Math.max(MIN_CRASH_POINT, crashPoint).toFixed(2));
     }
   }, []);
@@ -143,6 +125,15 @@ export const useCrashGame = () => {
     setShowOutcomeDisplay(true);
   }, [updateBalance, globalSettings.globalHouseEdge]);
 
+  const cashOut = useCallback((forcedMultiplier?: number) => {
+    if (gameState !== "running") return;
+
+    const finalMultiplier = forcedMultiplier || currentMultiplier;
+    setCashedOutMultiplier(finalMultiplier);
+    setGameState("cashed_out");
+    endGame("cashed_out", finalMultiplier, betAmount, crashPoint, `Cashed out at ${finalMultiplier.toFixed(2)}x!`);
+  }, [gameState, currentMultiplier, betAmount, crashPoint, endGame]);
+
   const startGame = useCallback(() => {
     if (!user) {
       toast.error("You must be logged in to play.");
@@ -154,6 +145,10 @@ export const useCrashGame = () => {
     }
     if (user.balance < betAmount) {
       toast.error("Insufficient funds.");
+      return;
+    }
+    if (autoCashOutMultiplier > 0 && autoCashOutMultiplier <= 1.00) {
+      toast.error("Auto Cash Out multiplier must be greater than 1.00x.");
       return;
     }
 
@@ -173,9 +168,14 @@ export const useCrashGame = () => {
       if (!startTime.current) startTime.current = timestamp;
       const elapsed = timestamp - startTime.current; // in ms
 
-      // Exponential growth for a more dynamic feel
-      const growthRate = 0.1; // Adjusted growth rate for faster, more engaging animation
-      const newMultiplier = Math.exp(growthRate * elapsed / 1000); // elapsed is in ms, convert to seconds
+      const growthRate = 0.1;
+      const newMultiplier = Math.exp(growthRate * elapsed / 1000);
+
+      // Auto Cash Out check
+      if (autoCashOutMultiplier > 1.00 && newMultiplier >= autoCashOutMultiplier) {
+        cashOut(autoCashOutMultiplier); // Trigger auto cash out
+        return; // Stop animation frame requests
+      }
 
       if (newMultiplier >= newCrashPoint) {
         setCurrentMultiplier(newCrashPoint);
@@ -199,16 +199,7 @@ export const useCrashGame = () => {
     };
 
     animationFrameId.current = requestAnimationFrame(animateMultiplier);
-  }, [user, betAmount, updateBalance, generateCrashPoint, endGame, currentMultiplier]);
-
-  const cashOut = useCallback(() => {
-    if (gameState !== "running") return;
-
-    const finalMultiplier = currentMultiplier;
-    setCashedOutMultiplier(finalMultiplier);
-    setGameState("cashed_out");
-    endGame("cashed_out", finalMultiplier, betAmount, crashPoint, `Cashed out at ${finalMultiplier.toFixed(2)}x!`);
-  }, [gameState, currentMultiplier, betAmount, crashPoint, endGame]);
+  }, [user, betAmount, updateBalance, generateCrashPoint, endGame, autoCashOutMultiplier, cashOut]);
 
   return {
     // State
@@ -224,12 +215,14 @@ export const useCrashGame = () => {
     lastGameBetAmount,
     lastGameMessage,
     showOutcomeDisplay,
-    multiplierHistory, // Expose multiplierHistory
-    MAX_TRAIL_POINTS, // Expose MAX_TRAIL_POINTS
+    multiplierHistory,
+    autoCashOutMultiplier, // Expose autoCashOutMultiplier
+    MAX_TRAIL_POINTS,
     // Actions
     setBetAmount,
     startGame,
     cashOut,
     resetGame,
+    setAutoCashOutMultiplier, // Expose setAutoCashOutMultiplier
   };
 };

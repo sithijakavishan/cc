@@ -29,10 +29,12 @@ const CrashGame = () => {
     lastGameMessage,
     showOutcomeDisplay,
     multiplierHistory,
+    autoCashOutMultiplier, // Get autoCashOutMultiplier from hook
     setBetAmount,
     startGame,
     cashOut,
     resetGame,
+    setAutoCashOutMultiplier, // Get setAutoCashOutMultiplier from hook
   } = useCrashGame();
 
   const handleBetAmountChange = (value: number) => {
@@ -156,6 +158,26 @@ const CrashGame = () => {
               </div>
             </div>
 
+            {/* Auto Cash Out Multiplier */}
+            <div className="space-y-2">
+              <Label htmlFor="auto-cash-out-multiplier" className="text-gray-300">Auto Cash Out Multiplier</Label>
+              <Input
+                id="auto-cash-out-multiplier"
+                type="number"
+                value={autoCashOutMultiplier > 0 ? autoCashOutMultiplier.toFixed(2) : ""}
+                onChange={(e) => {
+                  const value = parseFloat(e.target.value);
+                  setAutoCashOutMultiplier(isNaN(value) || value <= 1 ? 0 : value);
+                }}
+                min="1.01"
+                step="0.01"
+                placeholder="e.g., 2.00"
+                className="text-lg text-center bg-gray-900 border-gray-600 text-white flex-grow"
+                disabled={gameState !== "betting"}
+              />
+              <p className="text-sm text-muted-foreground">Set a multiplier to automatically cash out.</p>
+            </div>
+
             {/* Game Buttons */}
             {gameState === "betting" && (
               <Button onClick={startGame} className="w-full text-lg py-6 bg-blue-600 hover:bg-blue-700 text-white" disabled={!user}>
@@ -163,7 +185,7 @@ const CrashGame = () => {
               </Button>
             )}
             {gameState === "running" && (
-              <Button onClick={cashOut} className="w-full text-lg py-6 bg-green-600 hover:bg-green-700 text-white">
+              <Button onClick={() => cashOut()} className="w-full text-lg py-6 bg-green-600 hover:bg-green-700 text-white">
                 <DollarSign className="mr-2 h-5 w-5" /> Cash Out ({currentMultiplier.toFixed(2)}x)
               </Button>
             )}
