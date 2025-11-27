@@ -12,7 +12,7 @@ interface GameCard {
 
 interface GameResult {
   betAmount: number;
-  outcome: "win" | "lose" | "push";
+  outcome: "win" | "lose" | "push" | "refunded"; // Added 'refunded' outcome
   payout: number;
   timestamp: string;
 }
@@ -81,7 +81,7 @@ export const useBlackjackGame = () => {
 
   const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
   const [lastGamePayout, setLastGamePayout] = useState<number>(0);
-  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
+  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0); // Track bet for current round
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
 
@@ -104,7 +104,7 @@ export const useBlackjackGame = () => {
         setLastGameOutcome(null);
         setLastGameMessage("");
         setShowOutcomeDisplay(false);
-        setLastGameBetAmount(0);
+        setLastGameBetAmount(0); // Ensure this is reset on load
         toast.info("Blackjack game state loaded. Starting a new round.");
       } else {
         initializeGame(); // If no stored state, initialize normally
@@ -135,7 +135,7 @@ export const useBlackjackGame = () => {
     setLastGameOutcome(null);
     setLastGameMessage("");
     setShowOutcomeDisplay(false);
-    setLastGameBetAmount(0);
+    setLastGameBetAmount(0); // Reset last bet amount
     toast.info("Using cryptographically stronger randomness for card shuffling (client-side).");
   }, []);
 
@@ -174,7 +174,7 @@ export const useBlackjackGame = () => {
     setTimeout(() => {
       setShowOutcomeDisplay(true);
     }, 1500);
-  }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount]);
+  }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount, setGameResults]);
 
   const resolveGame = useCallback((finalDealerHand: GameCard[]) => {
     const playerValue = calculateHandValue(playerHand);
@@ -251,7 +251,7 @@ export const useBlackjackGame = () => {
     }
 
     updateBalance(-betAmount);
-    setLastGameBetAmount(betAmount);
+    setLastGameBetAmount(betAmount); // Set the bet amount for the current round
 
     const newDeck = [...deck];
     const newPlayerHand: GameCard[] = [];
@@ -340,6 +340,27 @@ export const useBlackjackGame = () => {
   const playerValue = calculateHandValue(playerHand);
   const dealerVisibleValue = dealerHand.length > 0 ? calculateHandValue([dealerHand[0]]) : 0;
   const dealerFullValue = calculateHandValue(dealerHand);
+
+  // Effect to handle unmounting during an active game
+  useEffect(() => {
+    return () => {
+      // Check if the game was in an active state (not betting or game over)
+      // and if a bet was placed for the current round (lastGameBetAmount > 0)
+      if (gameState !== "betting" && gameState !== "gameOver" && lastGameBetAmount > 0) {
+        // Refund the bet if the game was abandoned mid-round
+        updateBalance(lastGameBetAmount);
+        toast.info(`Your bet of ${lastGameBetAmount.toLocaleString()} $USD was refunded due to leaving the game mid-round.`);
+        
+        const newResult: GameResult = {
+          betAmount: lastGameBetAmount,
+          outcome: "refunded",
+          payout: 0, // Net change is 0 after refund
+          timestamp: new Date().toLocaleTimeString(),
+        };
+        setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
+      }
+    };
+  }, [gameState, lastGameBetAmount, updateBalance, setGameResults]);
 
   return {
     deck,

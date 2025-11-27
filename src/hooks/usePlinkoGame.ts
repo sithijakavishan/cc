@@ -28,6 +28,7 @@ interface GameResult {
     timestamp: string;
     risk: "low" | "medium" | "high";
     rows: number;
+    outcome: "win" | "lose" | "push" | "refunded"; // Added 'refunded' outcome
 }
 
 type RiskLevel = "low" | "medium" | "high";
@@ -106,6 +107,7 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
     const [message, setMessage] = useState<string>("Place your bet and drop the chip!");
     
     const [chipsInPlay, setChipsInPlay] = useState<number>(0); 
+    const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0); // Track bet for current round
 
     const animationFrameIds = useRef<Map<number, number>>(new Map());
     const chipIdCounter = useRef<number>(0);
@@ -134,6 +136,7 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
                 animationFrameIds.current.forEach(id => cancelAnimationFrame(id));
                 animationFrameIds.current.clear();
                 setChipsInPlay(0);
+                setLastGameBetAmount(0); // Ensure this is reset on load
                 toast.info("Plinko game state loaded. Starting a new round.");
             } else {
                 initializeGame(); // If no stored state, initialize normally
@@ -211,6 +214,7 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
         animationFrameIds.current.forEach(id => cancelAnimationFrame(id));
         animationFrameIds.current.clear();
         setChipsInPlay(0); 
+        setLastGameBetAmount(0); // Reset last bet amount
     }, []);
 
     useEffect(() => {
@@ -240,13 +244,20 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
     };
 
     const addGameResult = (multiplier: number, totalWinnings: number, totalBet: number) => {
+        const netWinnings = totalWinnings - totalBet;
+        let outcome: "win" | "lose" | "push";
+        if (netWinnings > 0) outcome = "win";
+        else if (netWinnings < 0) outcome = "lose";
+        else outcome = "push";
+
         const newResult: GameResult = {
             betAmount: totalBet, 
             multiplier,
-            winnings: totalWinnings - totalBet, 
+            winnings: netWinnings, 
             timestamp: new Date().toLocaleTimeString(),
             risk,
             rows: rows[0],
+            outcome, // Add outcome here
         };
         setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
     };
@@ -401,6 +412,7 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
         }
 
         updateBalance(-totalBet);
+        setLastGameBetAmount(totalBet); // Set the bet amount for the current round
         setGameState("dropping");
         setMessage(`Dropped ${chipsToDrop} chips. Total bet: ${totalBet.toLocaleString()} $USD.`);
 
@@ -450,6 +462,30 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
             setMessage("Place your bet and drop the chip!");
         }
     }, [chipsInPlay, currentRunResults, betAmount, updateBalance, chipsToDropNextClick]);
+
+    // Effect to handle unmounting during an active game
+    useEffect(() => {
+        return () => {
+            // Check if the game was in an active state (not betting or game over)
+            // and if a bet was placed for the current round (lastGameBetAmount > 0)
+            if (gameState !== "betting" && gameState !== "gameOver" && lastGameBetAmount > 0) {
+                // Refund the bet if the game was abandoned mid-round
+                updateBalance(lastGameBetAmount);
+                toast.info(`Your bet of ${lastGameBetAmount.toLocaleString()} $USD was refunded due to leaving the game mid-round.`);
+                
+                const newResult: GameResult = {
+                    betAmount: lastGameBetAmount,
+                    multiplier: 1, // Neutral multiplier for refunded
+                    winnings: 0, // Net change is 0 after refund
+                    timestamp: new Date().toLocaleTimeString(),
+                    risk,
+                    rows: rows[0],
+                    outcome: "refunded", // New outcome type
+                };
+                setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
+            }
+        };
+    }, [gameState, lastGameBetAmount, updateBalance, setGameResults, risk, rows]);
 
     return {
         betAmount,

@@ -15,7 +15,7 @@ interface GameResult {
   betAmount: number;
   mines: number;
   cellsClicked: number;
-  outcome: "cashed_out" | "hit_mine";
+  outcome: "cashed_out" | "hit_mine" | "refunded"; // Added 'refunded' outcome
   winnings: number;
   timestamp: string;
 }
@@ -35,7 +35,7 @@ export const useMinesGame = () => {
 
   const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
   const [lastGamePayout, setLastGamePayout] = useState<number>(0);
-  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
+  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0); // Track bet for current round
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
 
@@ -56,7 +56,7 @@ export const useMinesGame = () => {
         setLastGameOutcome(null);
         setLastGameMessage("");
         setShowOutcomeDisplay(false);
-        setLastGameBetAmount(0);
+        setLastGameBetAmount(0); // Ensure this is reset on load
         toast.info("Mines game state loaded. Starting a new round.");
       } else {
         initializeGame(); // If no stored state, initialize normally
@@ -104,7 +104,7 @@ export const useMinesGame = () => {
     setLastGameOutcome(null);
     setLastGameMessage("");
     setShowOutcomeDisplay(false);
-    setLastGameBetAmount(0);
+    setLastGameBetAmount(0); // Reset last bet amount
   }, [numberOfMines, generateGrid]);
 
   useEffect(() => {
@@ -162,7 +162,7 @@ export const useMinesGame = () => {
     }
 
     updateBalance(-betAmount);
-    setLastGameBetAmount(betAmount);
+    setLastGameBetAmount(betAmount); // Set the bet amount for the current round
 
     generateGrid(numberOfMines[0]);
     setGameState("playing");
@@ -174,7 +174,7 @@ export const useMinesGame = () => {
     toast.info(`Game started! Bet: ${betAmount} $USD, Mines: ${numberOfMines[0]}`);
   };
 
-  const addGameResult = (outcome: "cashed_out" | "hit_mine", winnings: number) => {
+  const addGameResult = (outcome: "cashed_out" | "hit_mine" | "refunded", winnings: number) => {
     const newResult: GameResult = {
       betAmount: lastGameBetAmount, // Use lastGameBetAmount for consistency
       mines: numberOfMines[0],
@@ -275,6 +275,29 @@ export const useMinesGame = () => {
   };
 
   const potentialWinnings = lastGameBetAmount * currentMultiplier * (1 - (globalSettings.globalHouseEdge / 100));
+
+  // Effect to handle unmounting during an active game
+  useEffect(() => {
+    return () => {
+      // Check if the game was in an active state (not betting or game over)
+      // and if a bet was placed for the current round (lastGameBetAmount > 0)
+      if (gameState !== "betting" && gameState !== "gameOver" && lastGameBetAmount > 0) {
+        // Refund the bet if the game was abandoned mid-round
+        updateBalance(lastGameBetAmount);
+        toast.info(`Your bet of ${lastGameBetAmount.toLocaleString()} $USD was refunded due to leaving the game mid-round.`);
+        
+        const newResult: GameResult = {
+          betAmount: lastGameBetAmount,
+          mines: numberOfMines[0],
+          cellsClicked: cellsClickedCount,
+          outcome: "refunded",
+          winnings: 0, // Net change is 0 after refund
+          timestamp: new Date().toLocaleTimeString(),
+        };
+        setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
+      }
+    };
+  }, [gameState, lastGameBetAmount, updateBalance, setGameResults, numberOfMines, cellsClickedCount]);
 
   return {
     betAmount,

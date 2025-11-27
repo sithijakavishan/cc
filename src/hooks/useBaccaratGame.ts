@@ -8,7 +8,7 @@ import { GameCard, createDeck, shuffleDeck, calculateBaccaratHandValue } from "@
 export interface GameResult {
   betAmount: number;
   winningHand: "player" | "banker" | "tie";
-  outcome: "win" | "lose" | "push";
+  outcome: "win" | "lose" | "push" | "refunded"; // Added 'refunded' outcome
   payout: number;
   timestamp: string;
 }
@@ -38,7 +38,7 @@ export const useBaccaratGame = () => {
 
   const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
   const [lastGamePayout, setLastGamePayout] = useState<number>(0);
-  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
+  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0); // Track bet for current round
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
 
@@ -64,7 +64,7 @@ export const useBaccaratGame = () => {
         setBets({ player: 0, banker: 0, tie: 0 });
         setCurrentBetOn(null);
         setTotalBet(0);
-        setLastGameBetAmount(0);
+        setLastGameBetAmount(0); // Ensure this is reset on load
         toast.info("Baccarat game state loaded. Starting a new round.");
       } else {
         initializeGame(); // If no stored state, initialize normally
@@ -98,7 +98,7 @@ export const useBaccaratGame = () => {
     setBets({ player: 0, banker: 0, tie: 0 });
     setCurrentBetOn(null);
     setTotalBet(0);
-    setLastGameBetAmount(0);
+    setLastGameBetAmount(0); // Reset last bet amount
   }, []);
 
   useEffect(() => {
@@ -110,7 +110,7 @@ export const useBaccaratGame = () => {
     setTotalBet(currentTotalBet);
   }, [bets]);
 
-  const addGameResult = useCallback((outcome: "win" | "lose" | "push", netPayout: number, winningHand: BetType, totalBetMade: number) => {
+  const addGameResult = useCallback((outcome: "win" | "lose" | "push" | "refunded", netPayout: number, winningHand: BetType, totalBetMade: number) => {
     const newResult: GameResult = {
       betAmount: totalBetMade,
       winningHand: winningHand,
@@ -119,7 +119,7 @@ export const useBaccaratGame = () => {
       timestamp: new Date().toLocaleTimeString(),
     };
     setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
-  }, []);
+  }, [setGameResults]);
 
   const determineWinner = useCallback((pHand: GameCard[], bHand: GameCard[], currentRoundBets: Bets) => {
     const playerFinalValue = calculateBaccaratHandValue(pHand);
@@ -316,7 +316,7 @@ export const useBaccaratGame = () => {
     }
 
     updateBalance(-currentTotalBet);
-    setLastGameBetAmount(currentTotalBet);
+    setLastGameBetAmount(currentTotalBet); // Set the bet amount for the current round
     dealCards(bets);
   };
 
@@ -342,6 +342,28 @@ export const useBaccaratGame = () => {
 
   const playerValue = calculateBaccaratHandValue(playerHand);
   const bankerValue = calculateBaccaratHandValue(bankerHand);
+
+  // Effect to handle unmounting during an active game
+  useEffect(() => {
+    return () => {
+      // Check if the game was in an active state (not betting or game over)
+      // and if a bet was placed for the current round (lastGameBetAmount > 0)
+      if (gameState !== "betting" && gameState !== "gameOver" && lastGameBetAmount > 0) {
+        // Refund the bet if the game was abandoned mid-round
+        updateBalance(lastGameBetAmount);
+        toast.info(`Your bet of ${lastGameBetAmount.toLocaleString()} $USD was refunded due to leaving the game mid-round.`);
+        
+        const newResult: GameResult = {
+          betAmount: lastGameBetAmount,
+          winningHand: "player", // Default for refunded, as actual winner is unknown
+          outcome: "refunded",
+          payout: 0, // Net change is 0 after refund
+          timestamp: new Date().toLocaleTimeString(),
+        };
+        setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
+      }
+    };
+  }, [gameState, lastGameBetAmount, updateBalance, setGameResults]);
 
   return {
     deck,
