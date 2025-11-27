@@ -11,6 +11,7 @@ interface GameCard {
 }
 
 interface GameResult {
+  betId: string; // New: Unique ID for the bet
   betAmount: number;
   outcome: "win" | "lose" | "push";
   payout: number;
@@ -66,7 +67,7 @@ const LOCAL_STORAGE_PREFERENCES_KEY = "blackjackGamePreferences";
 const LOCAL_STORAGE_ACTIVE_GAME_KEY = "blackjackActiveGameState";
 
 export const useBlackjackGame = () => {
-  const { user, updateBalance, globalSettings } = useAuth();
+  const { user, updateBalance, globalSettings, logBet } = useAuth(); // Added logBet
   const [deck, setDeck] = useState<GameCard[]>([]);
   const [playerHand, setPlayerHand] = useState<GameCard[]>([]);
   const [dealerHand, setDealerHand] = useState<GameCard[]>([]);
@@ -85,6 +86,7 @@ export const useBlackjackGame = () => {
   const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0); // Track bet for current round
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
+  const [lastBetId, setLastBetId] = useState<string | null>(null); // New: Store the betId for reporting
 
   // Initialize game or load active state
   useEffect(() => {
@@ -100,6 +102,7 @@ export const useBlackjackGame = () => {
         setGameResults(parsedActiveState.gameResults);
         setMessage(parsedActiveState.message);
         setLastGameBetAmount(parsedActiveState.lastGameBetAmount);
+        setLastBetId(parsedActiveState.lastBetId); // Load lastBetId
         toast.info("Blackjack game resumed from previous state.");
       } else {
         const storedPreferences = localStorage.getItem(LOCAL_STORAGE_PREFERENCES_KEY);
@@ -137,12 +140,13 @@ export const useBlackjackGame = () => {
         gameResults, // Include gameResults for consistency
         message,
         lastGameBetAmount,
+        lastBetId, // Save lastBetId
       };
       localStorage.setItem(LOCAL_STORAGE_ACTIVE_GAME_KEY, JSON.stringify(activeStateToSave));
     } else if (gameState === "gameOver") {
       localStorage.removeItem(LOCAL_STORAGE_ACTIVE_GAME_KEY); // Clear active state after game over
     }
-  }, [deck, playerHand, dealerHand, betAmount, gameState, gameResults, message, lastGameBetAmount]);
+  }, [deck, playerHand, dealerHand, betAmount, gameState, gameResults, message, lastGameBetAmount, lastBetId]);
 
 
   const initializeGame = useCallback(() => {
@@ -157,6 +161,7 @@ export const useBlackjackGame = () => {
     setLastGameMessage("");
     setShowOutcomeDisplay(false);
     setLastGameBetAmount(0); // Reset last bet amount
+    setLastBetId(null); // Reset last bet ID
     toast.info("Using cryptographically stronger randomness for card shuffling (client-side).");
   }, []);
 
@@ -177,9 +182,22 @@ export const useBlackjackGame = () => {
       balanceChange = 0;
       toast.info(`${finalMessage} Your bet is returned.`);
     }
-    updateBalance(balanceChange);
+    
+    if (user) {
+      updateBalance(balanceChange, "game_winnings", `Blackjack game outcome: ${outcome}`, lastBetId || undefined);
+      const betDetails = {
+        playerHand: playerHand.map(card => ({ rank: card.rank, suit: card.suit })),
+        dealerHand: dealerHand.map(card => ({ rank: card.rank, suit: card.suit })),
+        playerFinalValue: calculateHandValue(playerHand),
+        dealerFinalValue: calculateHandValue(dealerHand),
+        houseEdge: globalSettings.globalHouseEdge,
+      };
+      // Log the final outcome of the bet
+      logBet(user.id, "blackjack", lastGameBetAmount, outcome, balanceChange, betDetails);
+    }
 
     const newResult: GameResult = {
+      betId: lastBetId || "unknown", // Use the stored betId
       betAmount: lastGameBetAmount,
       outcome,
       payout: balanceChange,
@@ -195,7 +213,7 @@ export const useBlackjackGame = () => {
     setTimeout(() => {
       setShowOutcomeDisplay(true);
     }, 1500);
-  }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount, setGameResults]);
+  }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount, setGameResults, user, playerHand, dealerHand, logBet, lastBetId]);
 
   const resolveGame = useCallback((finalDealerHand: GameCard[]) => {
     const playerValue = calculateHandValue(playerHand);
@@ -225,7 +243,7 @@ export const useBlackjackGame = () => {
       finalMessage = "It's a push!";
     }
     endGame(outcome, basePayout, finalMessage);
-  }, [playerHand, endGame, lastGameBetAmount]);
+  }, [playerHand, endGame, lastGameBetAmount, dealerHand]); // Added dealerHand to dependencies
 
   const dealerTurn = useCallback(() => {
     setGameState("dealerTurn");
@@ -271,7 +289,11 @@ export const useBlackjackGame = () => {
         toast.info("Shuffling the deck!");
     }
 
-    updateBalance(-betAmount);
+    // Log the initial bet
+    const betId = logBet(user.id, "blackjack", betAmount, "in_progress", -betAmount, { initialBet: betAmount });
+    setLastBetId(betId); // Store betId for later use
+
+    updateBalance(-betAmount, "game_bet", "Blackjack initial bet", betId);
     setLastGameBetAmount(betAmount); // Set the bet amount for the current round
 
     const newDeck = [...deck];
@@ -378,6 +400,7 @@ export const useBlackjackGame = () => {
     lastGameBetAmount,
     lastGameMessage,
     showOutcomeDisplay,
+    lastBetId, // Expose lastBetId for GameOutcomeDisplay
     playerValue,
     dealerVisibleValue,
     dealerFullValue,

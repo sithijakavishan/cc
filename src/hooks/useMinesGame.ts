@@ -12,6 +12,7 @@ interface Cell {
 }
 
 interface GameResult {
+  betId: string; // New: Unique ID for the bet
   betAmount: number;
   mines: number;
   cellsClicked: number;
@@ -25,7 +26,7 @@ const LOCAL_STORAGE_PREFERENCES_KEY = "minesGamePreferences";
 const LOCAL_STORAGE_ACTIVE_GAME_KEY = "minesActiveGameState";
 
 export const useMinesGame = () => {
-  const { user, updateBalance, globalSettings } = useAuth();
+  const { user, updateBalance, globalSettings, logBet } = useAuth(); // Added logBet
   const [betAmount, setBetAmount] = useState<number>(10);
   const [numberOfMines, setNumberOfMines] = useState<number[]>([3]);
   const [grid, setGrid] = useState<Cell[]>([]);
@@ -39,6 +40,7 @@ export const useMinesGame = () => {
   const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0); // Track bet for current round
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
+  const [lastBetId, setLastBetId] = useState<string | null>(null); // New: Store the betId for reporting
 
   // Initialize game or load active state
   useEffect(() => {
@@ -54,6 +56,7 @@ export const useMinesGame = () => {
         setCellsClickedCount(parsedActiveState.cellsClickedCount);
         setGameResults(parsedActiveState.gameResults);
         setLastGameBetAmount(parsedActiveState.lastGameBetAmount);
+        setLastBetId(parsedActiveState.lastBetId); // Load lastBetId
         toast.info("Mines game resumed from previous state.");
       } else {
         const storedPreferences = localStorage.getItem(LOCAL_STORAGE_PREFERENCES_KEY);
@@ -93,12 +96,13 @@ export const useMinesGame = () => {
         cellsClickedCount,
         gameResults, // Include gameResults for consistency
         lastGameBetAmount,
+        lastBetId, // Save lastBetId
       };
       localStorage.setItem(LOCAL_STORAGE_ACTIVE_GAME_KEY, JSON.stringify(activeStateToSave));
     } else if (gameState === "gameOver") {
       localStorage.removeItem(LOCAL_STORAGE_ACTIVE_GAME_KEY); // Clear active state after game over
     }
-  }, [betAmount, numberOfMines, grid, gameState, currentMultiplier, cellsClickedCount, gameResults, lastGameBetAmount]);
+  }, [betAmount, numberOfMines, grid, gameState, currentMultiplier, cellsClickedCount, gameResults, lastGameBetAmount, lastBetId]);
 
 
   const generateGrid = useCallback((minesCount: number) => {
@@ -129,10 +133,8 @@ export const useMinesGame = () => {
     setLastGameMessage("");
     setShowOutcomeDisplay(false);
     setLastGameBetAmount(0); // Reset last bet amount
+    setLastBetId(null); // Reset last bet ID
   }, [numberOfMines, generateGrid]);
-
-  // Removed the redundant useEffect that called initializeGame()
-  // The initial useEffect now handles both loading active state and initializing a new game.
 
   const calculatePotentialMultiplier = useCallback((safeClicks: number, totalTiles: number, totalMines: number): number => {
     if (safeClicks === 0) return 1;
@@ -184,7 +186,11 @@ export const useMinesGame = () => {
       return;
     }
 
-    updateBalance(-betAmount);
+    // Log the initial bet
+    const betId = logBet(user.id, "mines", betAmount, "in_progress", -betAmount, { initialBet: betAmount, minesCount: numberOfMines[0] });
+    setLastBetId(betId); // Store betId for later use
+
+    updateBalance(-betAmount, "game_bet", "Mines initial bet", betId);
     setLastGameBetAmount(betAmount); // Set the bet amount for the current round
 
     generateGrid(numberOfMines[0]);
@@ -199,6 +205,7 @@ export const useMinesGame = () => {
 
   const addGameResult = (outcome: "cashed_out" | "hit_mine", winnings: number) => {
     const newResult: GameResult = {
+      betId: lastBetId || "unknown", // Use the stored betId
       betAmount: lastGameBetAmount, // Use lastGameBetAmount for consistency
       mines: numberOfMines[0],
       cellsClicked: cellsClickedCount,
@@ -216,7 +223,7 @@ export const useMinesGame = () => {
   };
 
   const handleCellClick = (id: number) => {
-    if (gameState !== "playing") return;
+    if (gameState !== "playing" || !user) return;
 
     const newGrid = grid.map((cell) =>
       cell.id === id ? { ...cell, isClicked: true, isRevealed: true } : cell
@@ -236,19 +243,30 @@ export const useMinesGame = () => {
       setLastGameBetAmount(lastGameBetAmount);
       setLastGameMessage(messageText);
       setShowOutcomeDisplay(true);
+
+      const betDetails = {
+        minesCount: numberOfMines[0],
+        cellsClicked: cellsClickedCount,
+        clickedCellId: id,
+        gridState: newGrid.map(cell => ({ id: cell.id, hasMine: cell.hasMine, isRevealed: cell.isRevealed })),
+        houseEdge: globalSettings.globalHouseEdge,
+      };
+      logBet(user.id, "mines", lastGameBetAmount, "hit_mine", -lastGameBetAmount, betDetails);
+
     } else {
       setCellsClickedCount((prev) => prev + 1);
-      toast.success(`Safe! Potential winnings: ${(lastGameBetAmount * calculatePotentialMultiplier(cellsClickedCount + 1, GRID_SIZE, numberOfMines[0])).toLocaleString()} $USD`);
+      const potentialWinnings = (lastGameBetAmount * calculatePotentialMultiplier(cellsClickedCount + 1, GRID_SIZE, numberOfMines[0]) * (1 - (globalSettings.globalHouseEdge / 100)));
+      toast.success(`Safe! Potential winnings: ${potentialWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $USD`);
 
       const revealedSafeCells = newGrid.filter(cell => cell.isClicked && !cell.hasMine).length;
       if (revealedSafeCells === (GRID_SIZE - numberOfMines[0])) {
         const finalMultiplier = calculatePotentialMultiplier(revealedSafeCells, GRID_SIZE, numberOfMines[0]);
         const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
         const totalWinnings = lastGameBetAmount * finalMultiplier * houseEdgeFactor;
-        updateBalance(totalWinnings);
+        updateBalance(totalWinnings, "game_winnings", "Mines auto-cashout", lastBetId || undefined);
         setGameState("gameOver");
         revealAllCells();
-        const messageText = `All safe cells revealed! Auto-cashed out ${totalWinnings.toLocaleString()} $USD.`;
+        const messageText = `All safe cells revealed! Auto-cashed out ${totalWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $USD.`;
         toast.success(messageText);
         addGameResult("cashed_out", totalWinnings - lastGameBetAmount);
         setLastGameOutcome("cashed_out");
@@ -256,22 +274,31 @@ export const useMinesGame = () => {
         setLastGameBetAmount(lastGameBetAmount);
         setLastGameMessage(messageText);
         setShowOutcomeDisplay(true);
+
+        const betDetails = {
+          minesCount: numberOfMines[0],
+          cellsClicked: revealedSafeCells,
+          finalMultiplier,
+          gridState: newGrid.map(cell => ({ id: cell.id, hasMine: cell.hasMine, isRevealed: cell.isRevealed })),
+          houseEdge: globalSettings.globalHouseEdge,
+        };
+        logBet(user.id, "mines", lastGameBetAmount, "cashed_out", totalWinnings - lastGameBetAmount, betDetails);
       }
     }
   };
 
   const handleCashOut = () => {
-    if (gameState !== "playing" || cellsClickedCount === 0) {
+    if (gameState !== "playing" || cellsClickedCount === 0 || !user) {
       toast.error("You need to click at least one safe cell to cash out.");
       return;
     }
     const finalMultiplier = calculatePotentialMultiplier(cellsClickedCount, GRID_SIZE, numberOfMines[0]);
     const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
     const totalWinnings = lastGameBetAmount * finalMultiplier * houseEdgeFactor;
-    updateBalance(totalWinnings);
+    updateBalance(totalWinnings, "game_winnings", "Mines cashout", lastBetId || undefined);
     setGameState("gameOver");
     revealAllCells();
-    const messageText = `Cashed out! You won ${totalWinnings.toLocaleString()} $USD.`;
+    const messageText = `Cashed out! You won ${totalWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $USD.`;
     toast.success(messageText);
     addGameResult("cashed_out", totalWinnings - lastGameBetAmount);
     setLastGameOutcome("cashed_out");
@@ -279,6 +306,15 @@ export const useMinesGame = () => {
     setLastGameBetAmount(lastGameBetAmount);
     setLastGameMessage(messageText);
     setShowOutcomeDisplay(true);
+
+    const betDetails = {
+      minesCount: numberOfMines[0],
+      cellsClicked: cellsClickedCount,
+      finalMultiplier,
+      gridState: grid.map(cell => ({ id: cell.id, hasMine: cell.hasMine, isRevealed: cell.isRevealed })),
+      houseEdge: globalSettings.globalHouseEdge,
+    };
+    logBet(user.id, "mines", lastGameBetAmount, "cashed_out", totalWinnings - lastGameBetAmount, betDetails);
   };
 
   const handlePickRandomTile = () => {
@@ -314,6 +350,7 @@ export const useMinesGame = () => {
     lastGameBetAmount,
     lastGameMessage,
     showOutcomeDisplay,
+    lastBetId, // Expose lastBetId for GameOutcomeDisplay
     potentialWinnings,
     initializeGame,
     handleBetAmountChange,

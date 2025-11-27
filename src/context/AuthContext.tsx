@@ -23,13 +23,49 @@ interface GlobalGameSettings {
   // Add other global settings here as needed, e.g., rngOverride, payoutMultipliers
 }
 
+// --- New Log Interfaces ---
+interface BetLog {
+  id: string;
+  userId: string;
+  gameType: string; // e.g., 'blackjack', 'mines', 'baccarat', 'plinko'
+  betAmount: number;
+  outcome: string; // e.g., 'win', 'lose', 'push', 'cashed_out', 'hit_mine'
+  payout: number; // Net change in balance (winnings - bet or -bet)
+  details: any; // Store game-specific details (e.g., cards, mines revealed, multipliers)
+  timestamp: string;
+}
+
+interface BalanceAdjustmentLog {
+  id: string;
+  userId: string;
+  amount: number; // Positive for additions, negative for deductions
+  type: string; // e.g., 'deposit', 'game_winnings', 'admin_adjustment', 'game_bet'
+  reason: string; // Description of the adjustment
+  relatedBetId?: string; // Link to a bet if applicable
+  timestamp: string;
+}
+
+interface ReportedBet {
+  id: string;
+  userId: string;
+  betLogId: string;
+  reportReason: string;
+  status: "pending" | "reviewed" | "resolved";
+  timestamp: string;
+}
+// --- End New Log Interfaces ---
+
 interface AuthContextType {
   user: User | null;
   users: User[]; // Added to manage all users
   globalSettings: GlobalGameSettings; // New: Global game settings
+  betsLog: BetLog[]; // New: All bets logged
+  balanceAdjustmentsLog: BalanceAdjustmentLog[]; // New: All balance adjustments logged
+  reportedBets: ReportedBet[]; // New: All reported bets
+
   login: (email: string, password: string) => void;
   logout: () => void;
-  updateBalance: (amount: number) => void; // For the currently logged-in user
+  updateBalance: (amount: number, type: string, reason: string, relatedBetId?: string) => void; // For the currently logged-in user
   getUsers: () => User[];
   addUser: (email: string, role: "player" | "admin", initialBalance: number, status: "active" | "banned") => boolean;
   updateUser: (id: string, email: string, role: "player" | "admin", balance: number, status: "active" | "banned") => boolean;
@@ -37,13 +73,21 @@ interface AuthContextType {
   adjustUserBalance: (id: string, amount: number, reason: string) => boolean;
   updateUserStatus: (id: string, status: "active" | "banned") => boolean; // New function to update status
   updateGlobalHouseEdge: (edge: number) => void; // New: Function to update global house edge
+
+  // New logging functions
+  logBet: (userId: string, gameType: string, betAmount: number, outcome: string, payout: number, details: any) => string;
+  reportBet: (userId: string, betLogId: string, reason: string) => void;
+  updateReportStatus: (reportId: string, newStatus: "pending" | "reviewed" | "resolved") => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const LOCAL_STORAGE_USERS_KEY = "leo_bets_users";
 const LOCAL_STORAGE_CURRENT_USER_KEY = "leo_bets_current_user";
-const LOCAL_STORAGE_GLOBAL_SETTINGS_KEY = "leo_bets_global_settings"; // New: Key for global settings
+const LOCAL_STORAGE_GLOBAL_SETTINGS_KEY = "leo_bets_global_settings";
+const LOCAL_STORAGE_BETS_LOG_KEY = "leo_bets_log"; // New: Key for bets log
+const LOCAL_STORAGE_BALANCE_ADJUSTMENTS_LOG_KEY = "leo_bets_balance_adjustments_log"; // New: Key for balance adjustments log
+const LOCAL_STORAGE_REPORTED_BETS_KEY = "leo_bets_reported_bets"; // New: Key for reported bets
 
 const generateUniqueId = () => Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
 
@@ -73,6 +117,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return { globalHouseEdge: 2 }; // Default global house edge 2%
   });
 
+  // New log states
+  const [betsLog, setBetsLog] = useState<BetLog[]>(() => {
+    const storedLogs = localStorage.getItem(LOCAL_STORAGE_BETS_LOG_KEY);
+    return storedLogs ? JSON.parse(storedLogs) : [];
+  });
+
+  const [balanceAdjustmentsLog, setBalanceAdjustmentsLog] = useState<BalanceAdjustmentLog[]>(() => {
+    const storedLogs = localStorage.getItem(LOCAL_STORAGE_BALANCE_ADJUSTMENTS_LOG_KEY);
+    return storedLogs ? JSON.parse(storedLogs) : [];
+  });
+
+  const [reportedBets, setReportedBets] = useState<ReportedBet[]>(() => {
+    const storedReports = localStorage.getItem(LOCAL_STORAGE_REPORTED_BETS_KEY);
+    return storedReports ? JSON.parse(storedReports) : [];
+  });
+
   // Persist users to localStorage whenever the users state changes
   useEffect(() => {
     localStorage.setItem(LOCAL_STORAGE_USERS_KEY, JSON.stringify(users));
@@ -92,10 +152,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     localStorage.setItem(LOCAL_STORAGE_GLOBAL_SETTINGS_KEY, JSON.stringify(globalSettings));
   }, [globalSettings]);
 
+  // Persist new log states
+  useEffect(() => {
+    localStorage.setItem(LOCAL_STORAGE_BETS_LOG_KEY, JSON.stringify(betsLog));
+  }, [betsLog]);
+
+  useEffect(() => {
+    localStorage.setItem(LOCAL_STORAGE_BALANCE_ADJUSTMENTS_LOG_KEY, JSON.stringify(balanceAdjustmentsLog));
+  }, [balanceAdjustmentsLog]);
+
+  useEffect(() => {
+    localStorage.setItem(LOCAL_STORAGE_REPORTED_BETS_KEY, JSON.stringify(reportedBets));
+  }, [reportedBets]);
+
+
   const login = useCallback((email: string, password: string) => {
-    // In a real app, you'd verify credentials securely.
-    // For simulation, we just check email and a hardcoded password.
-    const foundUser = users.find(u => u.email === email && password === "password"); // Simplified password check
+    const foundUser = users.find(u => u.email === email && password === "password");
 
     if (foundUser) {
       if (foundUser.status === "banned") {
@@ -116,14 +188,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     toast.info("You have been logged out.");
   }, []);
 
-  const updateBalance = useCallback((amount: number) => {
+  // New: Function to log balance adjustments
+  const logBalanceAdjustment = useCallback((userId: string, amount: number, type: string, reason: string, relatedBetId?: string) => {
+    const newLog: BalanceAdjustmentLog = {
+      id: generateUniqueId(),
+      userId,
+      amount,
+      type,
+      reason,
+      relatedBetId,
+      timestamp: new Date().toISOString(),
+    };
+    setBalanceAdjustmentsLog(prev => [...prev, newLog]);
+  }, []);
+
+  const updateBalance = useCallback((amount: number, type: string, reason: string, relatedBetId?: string) => {
     setUser((prevUser) => {
       if (!prevUser) return null;
       const newBalance = prevUser.balance + amount;
-      if (newBalance < 0) {
+      if (newBalance < 0 && type !== "game_bet") { // Allow negative balance temporarily for game bets, but not for other deductions
         toast.error("Insufficient funds.");
-        return prevUser; // Prevent negative balance for current user
+        return prevUser;
       }
+      
+      // Log the balance adjustment
+      logBalanceAdjustment(prevUser.id, amount, type, reason, relatedBetId);
+
       // Also update the user in the global users list
       setUsers(currentUsers =>
         currentUsers.map(u =>
@@ -132,7 +222,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       );
       return { ...prevUser, balance: newBalance };
     });
-  }, []);
+  }, [logBalanceAdjustment]);
 
   const getUsers = useCallback(() => {
     return users;
@@ -151,15 +241,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       status,
     };
     setUsers(prevUsers => [...prevUsers, newUser]);
+    logBalanceAdjustment(newUser.id, initialBalance, "admin_deposit", "Initial balance for new user");
     toast.success(`User ${email} created successfully.`);
     return true;
-  }, [users]);
+  }, [users, logBalanceAdjustment]);
 
   const updateUser = useCallback((id: string, email: string, role: "player" | "admin", balance: number, status: "active" | "banned") => {
+    const userToUpdate = users.find(u => u.id === id);
+    if (!userToUpdate) return false;
+
     const userExists = users.some(u => u.email === email && u.id !== id);
     if (userExists) {
       toast.error("Another user with this email already exists.");
       return false;
+    }
+
+    const oldBalance = userToUpdate.balance;
+    const balanceDiff = balance - oldBalance;
+    if (balanceDiff !== 0) {
+      logBalanceAdjustment(id, balanceDiff, "admin_adjustment", `Admin updated user balance from ${oldBalance} to ${balance}`);
     }
 
     setUsers(prevUsers =>
@@ -171,7 +271,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(prevUser => (prevUser && prevUser.id === id) ? { ...prevUser, email, role, balance, status } : prevUser);
     toast.success(`User ${email} updated successfully.`);
     return true;
-  }, [users]);
+  }, [users, logBalanceAdjustment]);
 
   const deleteUser = useCallback((id: string) => {
     if (user && user.id === id) {
@@ -179,6 +279,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return false;
     }
     setUsers(prevUsers => prevUsers.filter(u => u.id !== id));
+    // Optionally, also remove their logs, but for now, we'll keep them for history
     toast.success("User deleted successfully.");
     return true;
   }, [users, user]);
@@ -192,8 +293,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             toast.error(`Cannot set negative balance for user ${u.email}.`);
             return u; // Prevent negative balance
           }
-          // Log the action (simulated)
-          console.log(`Admin action: User ${u.email} balance adjusted by ${amount} for reason: ${reason}. New balance: ${newBalance}`);
+          logBalanceAdjustment(id, amount, "admin_adjustment", reason);
           toast.success(`Balance for ${u.email} adjusted by ${amount}.`);
           // If the adjusted user is the currently logged-in user, update their state too
           if (user && user.id === id) {
@@ -205,7 +305,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       })
     );
     return true;
-  }, [user]);
+  }, [user, logBalanceAdjustment]);
 
   const updateUserStatus = useCallback((id: string, newStatus: "active" | "banned") => {
     if (user && user.id === id && newStatus === "banned") {
@@ -228,12 +328,55 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     toast.success(`Global House Edge set to ${edge}%.`);
   }, []);
 
+  // New: Function to log a bet
+  const logBet = useCallback((userId: string, gameType: string, betAmount: number, outcome: string, payout: number, details: any): string => {
+    const betId = generateUniqueId();
+    const newLog: BetLog = {
+      id: betId,
+      userId,
+      gameType,
+      betAmount,
+      outcome,
+      payout,
+      details,
+      timestamp: new Date().toISOString(),
+    };
+    setBetsLog(prev => [...prev, newLog]);
+    return betId;
+  }, []);
+
+  // New: Function for players to report a bet
+  const reportBet = useCallback((userId: string, betLogId: string, reason: string) => {
+    const newReport: ReportedBet = {
+      id: generateUniqueId(),
+      userId,
+      betLogId,
+      reportReason: reason,
+      status: "pending",
+      timestamp: new Date().toISOString(),
+    };
+    setReportedBets(prev => [...prev, newReport]);
+    toast.success("Your report has been submitted and will be reviewed.");
+  }, []);
+
+  // New: Function for admin to update report status
+  const updateReportStatus = useCallback((reportId: string, newStatus: "pending" | "reviewed" | "resolved") => {
+    setReportedBets(prev => prev.map(report => 
+      report.id === reportId ? { ...report, status: newStatus, timestamp: new Date().toISOString() } : report
+    ));
+    toast.success(`Report status updated to ${newStatus}.`);
+  }, []);
+
+
   return (
     <AuthContext.Provider
       value={{
         user,
         users,
-        globalSettings, // Provide global settings
+        globalSettings,
+        betsLog,
+        balanceAdjustmentsLog,
+        reportedBets,
         login,
         logout,
         updateBalance,
@@ -243,7 +386,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         deleteUser,
         adjustUserBalance,
         updateUserStatus,
-        updateGlobalHouseEdge, // Provide update function
+        updateGlobalHouseEdge,
+        logBet,
+        reportBet,
+        updateReportStatus,
       }}
     >
       {children}

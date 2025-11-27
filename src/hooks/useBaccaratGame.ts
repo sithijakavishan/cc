@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { GameCard, createDeck, shuffleDeck, calculateBaccaratHandValue } from "@/utils/baccarat";
 
 export interface GameResult {
+  betId: string; // New: Unique ID for the bet
   betAmount: number;
   winningHand: "player" | "banker" | "tie";
   outcome: "win" | "lose" | "push";
@@ -21,7 +22,7 @@ const LOCAL_STORAGE_PREFERENCES_KEY = "baccaratGamePreferences";
 const LOCAL_STORAGE_ACTIVE_GAME_KEY = "baccaratActiveGameState";
 
 export const useBaccaratGame = () => {
-  const { user, updateBalance, globalSettings } = useAuth();
+  const { user, updateBalance, globalSettings, logBet } = useAuth(); // Added logBet
   const [deck, setDeck] = useState<GameCard[]>([]);
   const [playerHand, setPlayerHand] = useState<GameCard[]>([]);
   const [bankerHand, setBankerHand] = useState<GameCard[]>([]);
@@ -42,6 +43,7 @@ export const useBaccaratGame = () => {
   const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0); // Track bet for current round
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
+  const [lastBetId, setLastBetId] = useState<string | null>(null); // New: Store the betId for reporting
 
   // Initialize game or load active state
   useEffect(() => {
@@ -60,6 +62,7 @@ export const useBaccaratGame = () => {
         setCurrentBetOn(parsedActiveState.currentBetOn);
         setTotalBet(parsedActiveState.totalBet);
         setLastGameBetAmount(parsedActiveState.lastGameBetAmount);
+        setLastBetId(parsedActiveState.lastBetId); // Load lastBetId
         toast.info("Baccarat game resumed from previous state.");
       } else {
         const storedPreferences = localStorage.getItem(LOCAL_STORAGE_PREFERENCES_KEY);
@@ -100,12 +103,13 @@ export const useBaccaratGame = () => {
         currentBetOn,
         totalBet,
         lastGameBetAmount,
+        lastBetId, // Save lastBetId
       };
       localStorage.setItem(LOCAL_STORAGE_ACTIVE_GAME_KEY, JSON.stringify(activeStateToSave));
     } else if (gameState === "gameOver") {
       localStorage.removeItem(LOCAL_STORAGE_ACTIVE_GAME_KEY); // Clear active state after game over
     }
-  }, [deck, playerHand, bankerHand, betAmount, gameState, gameResults, message, bets, currentBetOn, totalBet, lastGameBetAmount]);
+  }, [deck, playerHand, bankerHand, betAmount, gameState, gameResults, message, bets, currentBetOn, totalBet, lastGameBetAmount, lastBetId]);
 
 
   const initializeGame = useCallback(() => {
@@ -123,11 +127,10 @@ export const useBaccaratGame = () => {
     setCurrentBetOn(null);
     setTotalBet(0);
     setLastGameBetAmount(0); // Reset last bet amount
+    setLastBetId(null); // Reset last bet ID
   }, []);
 
   useEffect(() => {
-    // This useEffect is now only for initial setup if no active game state is found
-    // The main loading logic is in the first useEffect
     if (gameState === "betting" && deck.length === 0) {
       initializeGame();
     }
@@ -140,6 +143,7 @@ export const useBaccaratGame = () => {
 
   const addGameResult = useCallback((outcome: "win" | "lose" | "push", netPayout: number, winningHand: BetType, totalBetMade: number) => {
     const newResult: GameResult = {
+      betId: lastBetId || "unknown", // Use the stored betId
       betAmount: totalBetMade,
       winningHand: winningHand,
       outcome,
@@ -147,7 +151,7 @@ export const useBaccaratGame = () => {
       timestamp: new Date().toLocaleTimeString(),
     };
     setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
-  }, [setGameResults]);
+  }, [setGameResults, lastBetId]);
 
   const determineWinner = useCallback((pHand: GameCard[], bHand: GameCard[], currentRoundBets: Bets) => {
     const playerFinalValue = calculateBaccaratHandValue(pHand);
@@ -189,7 +193,19 @@ export const useBaccaratGame = () => {
     
     const finalNetChange = netProfitBeforeEdge;
 
-    updateBalance(finalNetChange);
+    if (user) {
+      updateBalance(finalNetChange, "game_winnings", `Baccarat game outcome: ${winningHandType} wins`, lastBetId || undefined);
+      const betDetails = {
+        playerHand: pHand.map(card => ({ rank: card.rank, suit: card.suit })),
+        bankerHand: bHand.map(card => ({ rank: card.rank, suit: card.suit })),
+        playerFinalValue,
+        bankerFinalValue,
+        winningHandType,
+        bets: currentRoundBets,
+        houseEdge: globalSettings.globalHouseEdge,
+      };
+      logBet(user.id, "baccarat", totalInitialBet, winningHandType, finalNetChange, betDetails);
+    }
 
     setMessage(messageText);
     setGameState("gameOver");
@@ -209,7 +225,7 @@ export const useBaccaratGame = () => {
     setTimeout(() => {
       setShowOutcomeDisplay(true);
     }, 1500);
-  }, [updateBalance, globalSettings.globalHouseEdge, setGameState, addGameResult]);
+  }, [updateBalance, globalSettings.globalHouseEdge, setGameState, addGameResult, user, logBet, lastBetId]);
 
   const resolveGame = useCallback(async (pHand: GameCard[], bHand: GameCard[], currentDeck: GameCard[], currentRoundBets: Bets) => {
     let tempPlayerHand = [...pHand];
@@ -343,7 +359,11 @@ export const useBaccaratGame = () => {
       return;
     }
 
-    updateBalance(-currentTotalBet);
+    // Log the initial bet
+    const betId = logBet(user.id, "baccarat", currentTotalBet, "in_progress", -currentTotalBet, { initialBets: bets });
+    setLastBetId(betId); // Store betId for later use
+
+    updateBalance(-currentTotalBet, "game_bet", "Baccarat initial bet", betId);
     setLastGameBetAmount(currentTotalBet); // Set the bet amount for the current round
     dealCards(bets);
   };
@@ -389,6 +409,7 @@ export const useBaccaratGame = () => {
     lastGameBetAmount,
     lastGameMessage,
     showOutcomeDisplay,
+    lastBetId, // Expose lastBetId for GameOutcomeDisplay
     playerValue,
     bankerValue,
     setBetAmount,

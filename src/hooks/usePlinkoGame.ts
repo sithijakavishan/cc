@@ -22,6 +22,7 @@ const nCk = (n: number, k: number): number => {
 };
 
 interface GameResult {
+    betId: string; // New: Unique ID for the bet
     betAmount: number;
     multiplier: number;
     winnings: number;
@@ -90,7 +91,7 @@ const LOCAL_STORAGE_PREFERENCES_KEY = "plinkoGamePreferences";
 const LOCAL_STORAGE_ACTIVE_GAME_KEY = "plinkoActiveGameState";
 
 export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
-    const { user, updateBalance, globalSettings } = useAuth();
+    const { user, updateBalance, globalSettings, logBet } = useAuth(); // Added logBet
     const [betAmount, setBetAmount] = useState<number>(1);
     const [risk, setRisk] = useState<RiskLevel>("medium");
     const [rows, setRows] = useState<number[]>([10]);
@@ -109,6 +110,7 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
     
     const [chipsInPlay, setChipsInPlay] = useState<number>(0); 
     const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0); // Track bet for current round
+    const [lastBetId, setLastBetId] = useState<string | null>(null); // New: Store the betId for reporting
 
     const animationFrameIds = useRef<Map<number, number>>(new Map());
     const chipIdCounter = useRef<number>(0);
@@ -135,6 +137,7 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
                 setMessage(parsedActiveState.message);
                 setChipsInPlay(parsedActiveState.chipsInPlay);
                 setLastGameBetAmount(parsedActiveState.lastGameBetAmount);
+                setLastBetId(parsedActiveState.lastBetId); // Load lastBetId
                 toast.info("Plinko game resumed from previous state.");
             } else {
                 const storedPreferences = localStorage.getItem(LOCAL_STORAGE_PREFERENCES_KEY);
@@ -183,12 +186,13 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
                 message,
                 chipsInPlay,
                 lastGameBetAmount,
+                lastBetId, // Save lastBetId
             };
             localStorage.setItem(LOCAL_STORAGE_ACTIVE_GAME_KEY, JSON.stringify(activeStateToSave));
         } else if (gameState === "gameOver" && chipsInPlay === 0) {
             localStorage.removeItem(LOCAL_STORAGE_ACTIVE_GAME_KEY); // Clear active state after all chips have landed
         }
-    }, [betAmount, risk, rows, chipsToDropNextClick, gameState, currentRunResults, finalMultiplier, gameResults, chipPositions, finalMultiplierIndex, message, chipsInPlay, lastGameBetAmount]);
+    }, [betAmount, risk, rows, chipsToDropNextClick, gameState, currentRunResults, finalMultiplier, gameResults, chipPositions, finalMultiplierIndex, message, chipsInPlay, lastGameBetAmount, lastBetId]);
 
 
     const calculatePegPositions = useCallback(() => {
@@ -247,11 +251,10 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
         animationFrameIds.current.clear();
         setChipsInPlay(0); 
         setLastGameBetAmount(0); // Reset last bet amount
+        setLastBetId(null); // Reset last bet ID
     }, []);
 
     useEffect(() => {
-        // This useEffect is now only for initial setup if no active game state is found
-        // The main loading logic is in the first useEffect
         if (gameState === "betting" && pegPositions.length === 0) {
             calculatePegPositions();
         }
@@ -276,7 +279,7 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
         });
     };
 
-    const addGameResult = (multiplier: number, totalWinnings: number, totalBet: number) => {
+    const addGameResult = useCallback((multiplier: number, totalWinnings: number, totalBet: number) => {
         const netWinnings = totalWinnings - totalBet;
         let outcome: "win" | "lose" | "push";
         if (netWinnings > 0) outcome = "win";
@@ -284,6 +287,7 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
         else outcome = "push";
 
         const newResult: GameResult = {
+            betId: lastBetId || "unknown", // Use the stored betId
             betAmount: totalBet, 
             multiplier,
             winnings: netWinnings, 
@@ -293,7 +297,7 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
             outcome, // Add outcome here
         };
         setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
-    };
+    }, [risk, rows, lastBetId]);
 
     let lastPegHitTime = useRef(0);
     const PEG_HIT_COOLDOWN = 50;
@@ -444,7 +448,11 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
             return;
         }
 
-        updateBalance(-totalBet);
+        // Log the initial bet
+        const betId = logBet(user.id, "plinko", totalBet, "in_progress", -totalBet, { initialBet: totalBet, chipsToDrop, risk, rows: rows[0] });
+        setLastBetId(betId); // Store betId for later use
+
+        updateBalance(-totalBet, "game_bet", "Plinko initial bet", betId);
         setLastGameBetAmount(totalBet); // Set the bet amount for the current round
         setGameState("dropping");
         setMessage(`Dropped ${chipsToDrop} chips. Total bet: ${totalBet.toLocaleString()} $USD.`);
@@ -472,12 +480,23 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
             
             const displayResult = currentRunResults.reduce((max, current) => current.multiplier > max.multiplier ? current : max, currentRunResults[0]);
 
-            updateBalance(totalWinnings);
+            if (user) {
+                updateBalance(totalWinnings, "game_winnings", "Plinko game outcome", lastBetId || undefined);
+                const betDetails = {
+                    chipsDropped: currentRunResults.length,
+                    finalMultipliers: currentRunResults.map(r => r.multiplier),
+                    risk,
+                    rows: rows[0],
+                    houseEdge: globalSettings.globalHouseEdge,
+                };
+                logBet(user.id, "plinko", totalBetMade, netWinnings >= 0 ? "win" : "lose", netWinnings, betDetails);
+            }
+
             setFinalMultiplier(displayResult.multiplier);
             setFinalMultiplierIndex(displayResult.index);
             setGameState("gameOver");
             
-            const messageText = `All drops finished! Net Winnings: ${netWinnings >= 0 ? '+' : ''}${netWinnings.toLocaleString()} $USD.`;
+            const messageText = `All drops finished! Net Winnings: ${netWinnings >= 0 ? '+' : ''}${netWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $USD.`;
             setMessage(messageText);
             toast.success(messageText);
             
@@ -494,7 +513,7 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
             setGameState("betting");
             setMessage("Place your bet and drop the chip!");
         }
-    }, [chipsInPlay, currentRunResults, betAmount, updateBalance, chipsToDropNextClick]);
+    }, [chipsInPlay, currentRunResults, betAmount, updateBalance, chipsToDropNextClick, user, risk, rows, globalSettings.globalHouseEdge, logBet, lastBetId, addGameResult]);
 
     return {
         betAmount,
