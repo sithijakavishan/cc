@@ -5,12 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { History, Play, DollarSign, RefreshCw } from "lucide-react"; // Removed Rocket import
+import { History, Play, DollarSign, RefreshCw } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import GameOutcomeDisplay from "@/components/GameOutcomeDisplay";
-import { useCrashGame, MAX_TRAIL_POINTS, TRAIL_INTERVAL_MS } from "@/hooks/useCrashGame"; // Import constants
+import { useCrashGame, MAX_TRAIL_POINTS, TRAIL_INTERVAL_MS } from "@/hooks/useCrashGame";
 import { useAuth } from "@/context/AuthContext";
 
 const CrashGame = () => {
@@ -212,7 +212,8 @@ const CrashGame = () => {
           </div>
 
           {/* Right Column: Game Display (Graph) */}
-          <div className="flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner relative overflow-hidden flex-grow">
+          <div className="flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner relative overflow-hidden flex-grow"
+               style={{ backgroundImage: 'radial-gradient(circle at 50% 50%, rgba(25, 25, 35, 0.8) 0%, rgba(10, 10, 15, 0.9) 50%, rgba(5, 5, 10, 1) 100%)' }}>
             <div className="relative w-full aspect-square flex items-center justify-center">
               <svg className="absolute inset-0 w-full h-full z-0" viewBox="0 0 100 100" preserveAspectRatio="none">
                 <defs>
@@ -222,10 +223,9 @@ const CrashGame = () => {
                   </linearGradient>
                 </defs>
 
-                {/* Y-axis grid lines and labels */}
+                {/* Y-axis labels */}
                 {multiplierLabels.map((label, index) => (
                   <React.Fragment key={`y-axis-${index}`}>
-                    {/* Removed Y-axis grid lines */}
                     <text
                       x="3" // Position near the left edge
                       y={mapMultiplierToY(label.mult)}
@@ -238,9 +238,6 @@ const CrashGame = () => {
                     </text>
                   </React.Fragment>
                 ))}
-
-                {/* X-axis grid lines */}
-                {/* Removed X-axis grid lines */}
 
                 {/* Filled area below the line */}
                 {multiplierHistory.length > 0 && (
