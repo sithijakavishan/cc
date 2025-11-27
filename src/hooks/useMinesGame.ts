@@ -131,13 +131,8 @@ export const useMinesGame = () => {
     setLastGameBetAmount(0); // Reset last bet amount
   }, [numberOfMines, generateGrid]);
 
-  useEffect(() => {
-    // This useEffect is now only for initial setup if no active game state is found
-    // The main loading logic is in the first useEffect
-    if (gameState === "betting" && grid.length === 0) {
-      initializeGame();
-    }
-  }, [gameState, grid.length, initializeGame]);
+  // Removed the redundant useEffect that called initializeGame()
+  // The initial useEffect now handles both loading active state and initializing a new game.
 
   const calculatePotentialMultiplier = useCallback((safeClicks: number, totalTiles: number, totalMines: number): number => {
     if (safeClicks === 0) return 1;
