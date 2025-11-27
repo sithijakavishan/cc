@@ -94,16 +94,20 @@ export const useCrashGame = () => {
       cancelAnimationFrame(animationFrameId.current);
     }
 
-    let netChange = 0;
+    let netChange = 0; // This will be the total amount returned to the user's balance
+    let profitOrLoss = 0; // This will be the net profit/loss for display
+
     if (outcome === "cashed_out") {
       const grossWinnings = bet * finalMultiplier;
-      const profit = grossWinnings - bet;
       const houseEdgeFactor = 1 - (globalSettings.globalHouseEdge / 100);
-      netChange = bet + (profit * houseEdgeFactor); // Original bet + profit after house edge
+      netChange = grossWinnings * houseEdgeFactor; // Apply house edge to the entire payout
+      profitOrLoss = netChange - bet; // Calculate actual profit/loss
+
       updateBalance(netChange);
-      toast.success(`Cashed out at ${finalMultiplier.toFixed(2)}x! Gained ${(netChange - bet).toLocaleString()} $FUN.`);
+      toast.success(`Cashed out at ${finalMultiplier.toFixed(2)}x! Gained ${profitOrLoss.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $FUN.`);
     } else { // crashed
-      netChange = -bet;
+      netChange = -bet; // User loses their bet
+      profitOrLoss = -bet;
       updateBalance(netChange);
       toast.error(`Crashed at ${crashAt.toFixed(2)}x! Lost ${bet.toLocaleString()} $FUN.`);
     }
@@ -113,13 +117,13 @@ export const useCrashGame = () => {
       cashOutMultiplier: outcome === "cashed_out" ? finalMultiplier : null,
       crashPoint: crashAt,
       outcome,
-      payout: netChange,
+      payout: profitOrLoss, // Store net profit/loss here
       timestamp: new Date().toLocaleTimeString(),
     };
     setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
 
     setLastGameOutcome(outcome === "cashed_out" ? "cashed_out" : "lose");
-    setLastGamePayout(netChange);
+    setLastGamePayout(profitOrLoss); // Pass profit/loss to outcome display
     setLastGameBetAmount(bet);
     setLastGameMessage(messageText);
     setShowOutcomeDisplay(true);
@@ -147,8 +151,9 @@ export const useCrashGame = () => {
       toast.error("Insufficient funds.");
       return;
     }
-    if (autoCashOutMultiplier > 0 && autoCashOutMultiplier <= 1.00) {
-      toast.error("Auto Cash Out multiplier must be greater than 1.00x.");
+    // Validate autoCashOutMultiplier here
+    if (autoCashOutMultiplier > 0 && autoCashOutMultiplier < 1.01) { // Must be >= 1.01
+      toast.error("Auto Cash Out multiplier must be 1.01x or greater.");
       return;
     }
 
@@ -172,7 +177,7 @@ export const useCrashGame = () => {
       const newMultiplier = Math.exp(growthRate * elapsed / 1000);
 
       // Auto Cash Out check
-      if (autoCashOutMultiplier > 1.00 && newMultiplier >= autoCashOutMultiplier) {
+      if (autoCashOutMultiplier > 0 && newMultiplier >= autoCashOutMultiplier) { // Check if active and reached
         cashOut(autoCashOutMultiplier); // Trigger auto cash out
         return; // Stop animation frame requests
       }

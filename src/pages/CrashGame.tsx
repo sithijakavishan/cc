@@ -167,15 +167,16 @@ const CrashGame = () => {
                 value={autoCashOutMultiplier > 0 ? autoCashOutMultiplier.toFixed(2) : ""}
                 onChange={(e) => {
                   const value = parseFloat(e.target.value);
+                  // Set to 0 if NaN, <= 1, or empty string
                   setAutoCashOutMultiplier(isNaN(value) || value <= 1 ? 0 : value);
                 }}
                 min="1.01"
                 step="0.01"
-                placeholder="e.g., 2.00"
+                placeholder="e.g., 2.00 (0 to disable)"
                 className="text-lg text-center bg-gray-900 border-gray-600 text-white flex-grow"
                 disabled={gameState !== "betting"}
               />
-              <p className="text-sm text-muted-foreground">Set a multiplier to automatically cash out.</p>
+              <p className="text-sm text-muted-foreground">Set a multiplier to automatically cash out. Set to 0 to disable.</p>
             </div>
 
             {/* Game Buttons */}
@@ -222,8 +223,8 @@ const CrashGame = () => {
                         </span>
                         <span className="font-bold">
                           {result.outcome === "cashed_out"
-                            ? `Cashed Out @ ${result.cashOutMultiplier?.toFixed(2)}x (+${(result.payout - result.betAmount).toLocaleString()})`
-                            : `Crashed @ ${result.crashPoint.toFixed(2)}x (-${result.betAmount.toLocaleString()})`} $FUN
+                            ? `Cashed Out @ ${result.cashOutMultiplier?.toFixed(2)}x (${result.payout >= 0 ? '+' : ''}${result.payout.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`
+                            : `Crashed @ ${result.crashPoint.toFixed(2)}x (${result.payout.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`} $FUN
                         </span>
                       </div>
                     ))}
