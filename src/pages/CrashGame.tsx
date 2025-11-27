@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { History, Play, DollarSign, RefreshCw, Rocket } from "lucide-react"; // Import Rocket icon
+import { History, Play, DollarSign, RefreshCw } from "lucide-react"; // Removed Rocket import
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -225,14 +225,7 @@ const CrashGame = () => {
                 {/* Y-axis grid lines and labels */}
                 {multiplierLabels.map((label, index) => (
                   <React.Fragment key={`y-axis-${index}`}>
-                    <line
-                      x1="5"
-                      y1={mapMultiplierToY(label.mult)}
-                      x2="95"
-                      y2={mapMultiplierToY(label.mult)}
-                      stroke="rgba(156, 163, 175, 0.2)" // Tailwind gray-400 with opacity
-                      strokeDasharray="1,1"
-                    />
+                    {/* Removed Y-axis grid lines */}
                     <text
                       x="3" // Position near the left edge
                       y={mapMultiplierToY(label.mult)}
@@ -247,17 +240,7 @@ const CrashGame = () => {
                 ))}
 
                 {/* X-axis grid lines */}
-                {dynamicTimeLabels.map((label, index) => (
-                  <line
-                    key={`x-axis-grid-${index}`}
-                    x1={label.x}
-                    y1="10" // Start from top of graph area
-                    x2={label.x}
-                    y2="90" // End at bottom of graph area
-                    stroke="rgba(156, 163, 175, 0.2)" // Tailwind gray-400 with opacity
-                    strokeDasharray="1,1"
-                  />
-                ))}
+                {/* Removed X-axis grid lines */}
 
                 {/* Filled area below the line */}
                 {multiplierHistory.length > 0 && (
@@ -289,17 +272,17 @@ const CrashGame = () => {
                 ))}
               </svg>
 
-              {/* Rocket icon as an absolutely positioned div */}
+              {/* Casino chip as an absolutely positioned div */}
               {multiplierHistory.length > 0 && gameState === "running" && (
                 <div
-                  className="absolute z-10"
+                  className="absolute z-10 w-5 h-5 bg-white rounded-full shadow-lg border border-gray-300"
                   style={{
                     left: `${lastPointX}%`, // Use % for positioning within viewBox
                     top: `${lastPointY}%`,
-                    transform: 'translate(-50%, -50%) rotate(-45deg)', // Center and rotate for upward angle
+                    transform: 'translate(-50%, -50%)', // Center the chip
                   }}
                 >
-                  <Rocket className="h-6 w-6 text-green-500" />
+                  {/* Optional: Add a small icon or text inside the chip */}
                 </div>
               )}
 
