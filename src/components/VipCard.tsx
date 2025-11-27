@@ -53,7 +53,6 @@ const VipCard = ({ userEmail, userRole }: VipCardProps) => { // Removed userId f
               <span>Role:</span>
               <span className={cn(isVip ? "text-yellow-300" : "text-blue-300")}>{userRole?.toUpperCase()}</span>
             </div>
-            {/* Removed User ID display */}
           </>
         ) : (
           <Link to="/login" className="w-full">
@@ -62,7 +61,7 @@ const VipCard = ({ userEmail, userRole }: VipCardProps) => { // Removed userId f
             </Button>
           </Link>
         )}
-        <p className="text-right text-white text-2xl font-signature mt-4 opacity-80">
+        <p className="text-right text-white text-4xl font-signature font-bold mt-4 opacity-80">
           Leo Bets
         </p>
       </CardContent>
