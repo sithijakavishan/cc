@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 import { History, Crown, XCircle, Hand, CheckCircle, Info } from "lucide-react";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { ScrollArea } => "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import GameOutcomeDisplay from "@/components/GameOutcomeDisplay"; // Import the new component
@@ -71,27 +71,29 @@ const calculateHandValue = (hand: GameCard[]): number => {
   return value;
 };
 
-const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCard; hidden?: boolean; className?: string; style?: React.CSSProperties }) => (
-  <div
-    className={cn(
-      "relative w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-card rounded-lg shadow-md flex flex-col items-center justify-center text-sm md:text-base lg:text-lg font-bold border border-neon-border", // Dark background, neon border
-      hidden && "card-back-pattern", // Use the new pattern class
-      className
-    )}
-    style={style} // Apply passed style, removed color attribute
-  >
-    {!hidden ? (
-      <>
-        <span className="absolute top-1 left-1 text-neon-text">{card.rank}</span>
-        <span className="absolute bottom-1 right-1 transform rotate-180 text-neon-text">{card.rank}</span>
-        <span className="text-xl md:text-2xl lg:text-3xl text-neon-text">{card.suit}</span> {/* Neon suit text */}
-      </>
-    ) : (
-      // Removed the "USD" text for hidden cards
+const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCard; hidden?: boolean; className?: string; style?: React.CSSProperties }) => {
+  const isRedSuit = card.suit === "♥" || card.suit === "♦";
+  return (
+    <div
+      className={cn(
+        "relative w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-card rounded-lg shadow-md flex flex-col items-center justify-center text-sm md:text-base lg:text-lg font-bold border border-neon-border", // Dark background, neon border
+        hidden && "card-back-pattern", // Use the new pattern class
+        className
+      )}
+      style={style} // Apply passed style, removed color attribute
+    >
+      {!hidden ? (
+        <>
+          <span className={cn("absolute top-1 left-1", isRedSuit ? "text-red-500" : "text-black")}>{card.rank}</span>
+          <span className={cn("absolute bottom-1 right-1 transform rotate-180", isRedSuit ? "text-red-500" : "text-black")}>{card.rank}</span>
+          <span className={cn("text-xl md:text-2xl lg:text-3xl", isRedSuit ? "text-red-500" : "text-black")}>{card.suit}</span>
+        </>
+      ) : (
       null
     )}
   </div>
 );
+}
 
 const BlackjackGame = () => {
   const { user, updateBalance, globalSettings } = useAuth();

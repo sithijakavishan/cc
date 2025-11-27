@@ -18,7 +18,7 @@ interface CardDisplayProps {
 }
 
 const CardDisplay = ({ card, hidden = false, highlighted = false, className, style }: CardDisplayProps) => {
-  // Removed isRedSuit logic as all cards will be neon colored
+  const isRedSuit = card.suit === "♥" || card.suit === "♦";
 
   return (
     <div
@@ -32,9 +32,9 @@ const CardDisplay = ({ card, hidden = false, highlighted = false, className, sty
     >
       {!hidden ? (
         <>
-          <span className="absolute top-1 left-1 text-neon-text">{card.rank}</span>
-          <span className="absolute bottom-1 right-1 transform rotate-180 text-neon-text">{card.rank}</span>
-          <span className="text-xl md:text-2xl lg:text-3xl text-neon-text">{card.suit}</span> {/* Neon suit text */}
+          <span className={cn("absolute top-1 left-1", isRedSuit ? "text-red-500" : "text-black")}>{card.rank}</span>
+          <span className={cn("absolute bottom-1 right-1 transform rotate-180", isRedSuit ? "text-red-500" : "text-black")}>{card.rank}</span>
+          <span className={cn("text-xl md:text-2xl lg:text-3xl", isRedSuit ? "text-red-500" : "text-black")}>{card.suit}</span>
         </>
       ) : null}
     </div>
