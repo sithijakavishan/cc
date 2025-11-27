@@ -90,7 +90,7 @@ const CardDisplay = ({ card, hidden = false, className, style }: { card: GameCar
         <span className="text-xl md:text-2xl lg:text-3xl">{card.suit}</span> {/* Smaller suit text */}
       </>
     ) : (
-      // Removed the "FUN" text for hidden cards
+      // Removed the "USD" text for hidden cards
       null
     )}
   </div>
@@ -156,12 +156,12 @@ const BlackjackGame = () => {
     if (outcome === "win") {
       const actualPayout = basePayout * houseEdgeFactor;
       balanceChange = actualPayout - lastGameBetAmount; // Use lastGameBetAmount for correct deduction
-      toast.success(`${finalMessage} Gained ${balanceChange.toLocaleString()} $FUN.`);
+      toast.success(`${finalMessage} Gained ${balanceChange.toLocaleString()} $USD.`);
       console.log(`Actual Payout (after house edge): ${actualPayout}`);
       console.log(`Net Balance Change (Profit): ${balanceChange}`);
     } else if (outcome === "lose") {
       balanceChange = -lastGameBetAmount; // Use lastGameBetAmount for correct deduction
-      toast.error(`${finalMessage} Lost ${lastGameBetAmount.toLocaleString()} $FUN.`);
+      toast.error(`${finalMessage} Lost ${lastGameBetAmount.toLocaleString()} $USD.`);
       console.log(`Net Balance Change (Loss): ${balanceChange}`);
     } else { // push
       balanceChange = 0; // This is correct for a push, bet is returned, net change is 0
@@ -190,7 +190,7 @@ const BlackjackGame = () => {
       setShowOutcomeDisplay(true);
     }, 1500); // 1.5 second delay
     console.log(`--- End Debug ---`);
-  }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount, playerHand, betAmount]);
+  }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount, betAmount]);
 
   const resolveGame = useCallback((finalDealerHand: GameCard[]) => {
     const playerValue = calculateHandValue(playerHand);
@@ -440,7 +440,7 @@ const BlackjackGame = () => {
             {/* Deck (simulated) */}
             <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col items-center space-y-1">
                 <div className="w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 rounded-lg shadow-md border card-back-pattern">
-                    {/* Removed 'FUN' text */}
+                    {/* Removed 'USD' text */}
                 </div>
             </div>
           </div>
@@ -448,7 +448,7 @@ const BlackjackGame = () => {
           {/* Game Controls */}
           <div className="flex flex-col md:flex-row gap-4 justify-center items-center mt-4 bg-gray-700 p-4 rounded-lg">
             <div className="grid gap-2 w-full md:w-auto">
-              <Label htmlFor="bet-amount" className="text-muted-foreground">Bet Amount ($FUN)</Label>
+              <Label htmlFor="bet-amount" className="text-muted-foreground">Bet Amount ($USD)</Label>
               <Input
                 id="bet-amount"
                 type="number"
@@ -512,10 +512,10 @@ const BlackjackGame = () => {
                     }`}
                   >
                     <span>
-                      {result.timestamp} - Bet: {result.betAmount.toLocaleString()} $FUN
+                      {result.timestamp} - Bet: {result.betAmount.toLocaleString()} $USD
                     </span>
                     <span className="font-bold flex items-center gap-1">
-                      {result.outcome === "win" ? `+${result.payout.toLocaleString()}` : result.outcome === "lose" ? `-${result.betAmount.toLocaleString()}` : "Push"} $FUN
+                      {result.outcome === "win" ? `+${result.payout.toLocaleString()}` : result.outcome === "lose" ? `-${result.betAmount.toLocaleString()}` : "Push"} $USD
                     </span>
                   </div>
                 ))}

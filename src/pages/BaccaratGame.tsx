@@ -103,7 +103,7 @@ const BaccaratGame = () => {
 
           {gameState === "gameOver" && (
             <div className="absolute bottom-1/2 left-1/2 -translate-x-1/2 translate-y-1/2 bg-green-600 text-white px-4 py-2 rounded-md font-bold text-2xl z-30 animate-fade-in">
-              {lastGameOutcome === "win" ? `+${lastGamePayout.toLocaleString()} $FUN` : lastGameOutcome === "lose" ? `-${lastGameBetAmount.toLocaleString()} $FUN` : "Push"}
+              {lastGameOutcome === "win" ? `+${lastGamePayout.toLocaleString()} $USD` : lastGameOutcome === "lose" ? `-${lastGameBetAmount.toLocaleString()} $USD` : "Push"}
             </div>
           )}
 
@@ -119,7 +119,7 @@ const BaccaratGame = () => {
             >
               Player
               <span className="text-sm font-normal mt-1">1:1</span>
-              <span className="text-sm font-normal mt-1">{bets.player.toLocaleString()} $FUN</span>
+              <span className="text-sm font-normal mt-1">{bets.player.toLocaleString()} $USD</span>
             </div>
 
             <div
@@ -133,7 +133,7 @@ const BaccaratGame = () => {
             >
               Tie
               <span className="text-sm font-normal mt-1">8:1</span>
-              <span className="text-sm font-normal mt-1">{bets.tie.toLocaleString()} $FUN</span>
+              <span className="text-sm font-normal mt-1">{bets.tie.toLocaleString()} $USD</span>
             </div>
 
             <div
@@ -147,7 +147,7 @@ const BaccaratGame = () => {
             >
               Banker
               <span className="text-sm font-normal mt-1">0.95:1</span>
-              <span className="text-sm font-normal mt-1">{bets.banker.toLocaleString()} $FUN</span>
+              <span className="text-sm font-normal mt-1">{bets.banker.toLocaleString()} $USD</span>
             </div>
           </div>
 

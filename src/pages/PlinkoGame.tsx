@@ -378,7 +378,7 @@ const PlinkoGame = () => {
 
         updateBalance(-totalBet);
         setGameState("dropping");
-        setMessage(`Dropped ${chipsToDrop} chips. Total bet: ${totalBet.toLocaleString()} $FUN.`);
+        setMessage(`Dropped ${chipsToDrop} chips. Total bet: ${totalBet.toLocaleString()} $USD.`);
         // Removed: play("start_drop"); // Play sound for dropping the chip(s)
 
         for (let i = 0; i < chipsToDrop; i++) {
@@ -411,7 +411,7 @@ const PlinkoGame = () => {
             setFinalMultiplierIndex(displayResult.index);
             setGameState("gameOver");
             
-            const messageText = `All drops finished! Net Winnings: ${netWinnings >= 0 ? '+' : ''}${netWinnings.toLocaleString()} $FUN.`;
+            const messageText = `All drops finished! Net Winnings: ${netWinnings >= 0 ? '+' : ''}${netWinnings.toLocaleString()} $USD.`;
             setMessage(messageText);
             toast.success(messageText);
             
@@ -478,7 +478,7 @@ const PlinkoGame = () => {
                         
                         {/* Bet Amount */}
                         <div className="space-y-2">
-                            <Label htmlFor="bet-amount" className="text-gray-300">Bet per Chip</Label>
+                            <Label htmlFor="bet-amount" className="text-gray-300">Bet per Chip ($USD)</Label>
                             <div className="flex items-center gap-2">
                                 <Input
                                     id="bet-amount"
@@ -500,7 +500,7 @@ const PlinkoGame = () => {
                                     </Button>
                                 </div>
                             </div>
-                            <p className="text-sm text-gray-400">Total Bet per Click: **{(betAmount * chipsToDropNextClick).toLocaleString()} $FUN**</p>
+                            <p className="text-sm text-gray-400">Total Bet per Click: **{(betAmount * chipsToDropNextClick).toLocaleString()} $USD**</p>
                             <div className="flex gap-2 mt-2">
                                 <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(1)}>1</Button>
                                 <Button variant="outline" size="sm" className="flex-1 bg-gray-600 hover:bg-gray-500 text-white" onClick={() => handleQuickBet(10)}>10</Button>
@@ -609,10 +609,10 @@ const PlinkoGame = () => {
                                                 }`}
                                             >
                                                 <span>
-                                                    {result.timestamp} - Bet: {result.betAmount.toLocaleString()} $FUN, {result.risk.toUpperCase()} ({result.rows}R)
+                                                    {result.timestamp} - Bet: {result.betAmount.toLocaleString()} $USD, {result.risk.toUpperCase()} ({result.rows}R)
                                                 </span>
                                                 <span className="font-bold">
-                                                    {result.winnings >= 0 ? `+${result.winnings.toLocaleString()}` : result.winnings.toLocaleString()} $FUN ({result.multiplier.toFixed(2)}x)
+                                                    {result.winnings >= 0 ? `+${result.winnings.toLocaleString()}` : result.winnings.toLocaleString()} $USD ({result.multiplier.toFixed(2)}x)
                                                 </span>
                                             </div>
                                         ))}

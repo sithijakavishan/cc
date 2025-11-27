@@ -140,7 +140,7 @@ const CrashGame = () => {
           <div className="space-y-6">
             {/* Bet Amount */}
             <div className="space-y-2">
-              <Label htmlFor="bet-amount" className="text-gray-300">Bet Amount</Label>
+              <Label htmlFor="bet-amount" className="text-gray-300">Bet Amount ($USD)</Label>
               <div className="flex items-center gap-2">
                 <Input
                   id="bet-amount"
@@ -219,12 +219,12 @@ const CrashGame = () => {
                         }`}
                       >
                         <span>
-                          {result.timestamp} - Bet: {result.betAmount.toLocaleString()} $FUN
+                          {result.timestamp} - Bet: {result.betAmount.toLocaleString()} $USD
                         </span>
                         <span className="font-bold">
                           {result.outcome === "cashed_out"
                             ? `Cashed Out @ ${result.cashOutMultiplier?.toFixed(2)}x (${result.payout >= 0 ? '+' : ''}${result.payout.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`
-                            : `Crashed @ ${result.crashPoint.toFixed(2)}x (${result.payout.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`} $FUN
+                            : `Crashed @ ${result.crashPoint.toFixed(2)}x (${result.payout.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`} $USD
                         </span>
                       </div>
                     ))}
@@ -422,11 +422,11 @@ const CrashGame = () => {
           betAmount={lastGameBetAmount}
           payout={lastGamePayout}
           message={lastGameMessage}
-          onPlayAgain={resetGame}
+          onPlayAgain={initializeGame}
         />
       )}
     </div>
   );
 };
 
-export default CrashGame;
+export default PlinkoGame;

@@ -143,7 +143,7 @@ const MinesGame = () => {
     setLastGameOutcome(null);
     setLastGameMessage("");
     setShowOutcomeDisplay(false);
-    toast.info(`Game started! Bet: ${betAmount} $FUN, Mines: ${numberOfMines[0]}`);
+    toast.info(`Game started! Bet: ${betAmount} $USD, Mines: ${numberOfMines[0]}`);
     // Removed: play("chip"); // Play sound for starting game/placing bet
   };
 
@@ -161,7 +161,7 @@ const MinesGame = () => {
       // Hit a mine
       setGameState("gameOver");
       revealAllCells(); // Reveal all cells
-      const messageText = `BOOM! You hit a mine and lost ${betAmount.toLocaleString()} $FUN.`;
+      const messageText = `BOOM! You hit a mine and lost ${betAmount.toLocaleString()} $USD.`;
       toast.error(messageText);
       addGameResult("hit_mine", -betAmount); // Pass -betAmount for a loss
       setLastGameOutcome("lose");
@@ -174,7 +174,7 @@ const MinesGame = () => {
       // Safe click
       setCellsClickedCount((prev) => prev + 1);
       // Multiplier will be updated by useEffect
-      toast.success(`Safe! Potential winnings: ${(betAmount * calculatePotentialMultiplier(cellsClickedCount + 1, GRID_SIZE, numberOfMines[0])).toLocaleString()} $FUN`);
+      toast.success(`Safe! Potential winnings: ${(betAmount * calculatePotentialMultiplier(cellsClickedCount + 1, GRID_SIZE, numberOfMines[0])).toLocaleString()} $USD`);
       // Removed: play("gemReveal"); // Play sound for safe tile reveal
 
       // Check if all safe cells are revealed
@@ -187,7 +187,7 @@ const MinesGame = () => {
         updateBalance(totalWinnings);
         setGameState("gameOver");
         revealAllCells(); // Reveal all cells
-        const messageText = `All safe cells revealed! Auto-cashed out ${totalWinnings.toLocaleString()} $FUN.`;
+        const messageText = `All safe cells revealed! Auto-cashed out ${totalWinnings.toLocaleString()} $USD.`;
         toast.success(messageText);
         addGameResult("cashed_out", totalWinnings - betAmount); // Pass net profit
         setLastGameOutcome("cashed_out");
@@ -211,7 +211,7 @@ const MinesGame = () => {
     updateBalance(totalWinnings);
     setGameState("gameOver");
     revealAllCells(); // Reveal all cells
-    const messageText = `Cashed out! You won ${totalWinnings.toLocaleString()} $FUN.`;
+    const messageText = `Cashed out! You won ${totalWinnings.toLocaleString()} $USD.`;
     toast.success(messageText);
     addGameResult("cashed_out", totalWinnings - betAmount); // Pass net profit
     setLastGameOutcome("cashed_out");
@@ -278,7 +278,7 @@ const MinesGame = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="bet-amount" className="text-gray-300 text-base">Bet Amount</Label>
+              <Label htmlFor="bet-amount" className="text-gray-300 text-base">Bet Amount ($USD)</Label>
               <div className="flex items-center gap-2">
                 <Input
                   id="bet-amount"
@@ -338,7 +338,7 @@ const MinesGame = () => {
               <div className="flex items-center gap-2 bg-gray-700 p-2 rounded-md">
                 <DollarSign className="h-5 w-5 text-green-500" />
                 <span className="text-lg font-bold text-white flex-grow text-center">
-                  {potentialWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $FUN
+                  {potentialWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $USD
                 </span>
               </div>
             </div>
@@ -354,7 +354,7 @@ const MinesGame = () => {
                   <Sparkles className="mr-2 h-5 w-5" /> Pick random tile
                 </Button>
                 <Button onClick={() => { handleCashOut(); }} className="w-full text-lg py-6 bg-green-500 hover:bg-green-600 text-white">
-                  <DollarSign className="mr-2 h-5 w-5" /> Cashout ({potentialWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $FUN)
+                  <DollarSign className="mr-2 h-5 w-5" /> Cashout ({potentialWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $USD)
                 </Button>
               </>
             )}
@@ -379,10 +379,10 @@ const MinesGame = () => {
                                     }`}
                                 >
                                     <span>
-                                        {result.timestamp} - Bet: {result.betAmount.toLocaleString()} $FUN, Mines: {result.mines}
+                                        {result.timestamp} - Bet: {result.betAmount.toLocaleString()} $USD, Mines: {result.mines}
                                     </span>
                                     <span className="font-bold">
-                                        {result.winnings >= 0 ? `+${result.winnings.toLocaleString()}` : result.winnings.toLocaleString()} $FUN
+                                        {result.winnings >= 0 ? `+${result.winnings.toLocaleString()}` : result.winnings.toLocaleString()} $USD
                                     </span>
                                 </div>
                             ))}
@@ -432,7 +432,7 @@ const MinesGame = () => {
                   Current Multiplier: {currentMultiplier.toFixed(2)}x
                 </p>
                 <p className="text-3xl font-extrabold text-green-500">
-                  Potential Winnings: {potentialWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $FUN
+                  Potential Winnings: {potentialWinnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $USD
                 </p>
               </div>
             )}

@@ -62,7 +62,7 @@ const GameControlsSidebar = ({
             <Label className="text-sm text-muted-foreground">Total Bet</Label>
             <div className="flex items-center justify-between bg-secondary p-2 rounded-md">
               <span className="text-lg font-bold text-foreground">{totalBet.toLocaleString()}</span>
-              <span className="text-primary font-bold">$FUN</span>
+              <span className="text-primary font-bold">$USD</span>
             </div>
           </div>
 

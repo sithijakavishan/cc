@@ -47,12 +47,12 @@ const GameOutcomeDisplay = ({
         <CardContent className="space-y-3 p-4 pt-0">
           <div className="flex justify-between text-base font-medium">
             <span>Bet Amount:</span>
-            <span>{betAmount.toLocaleString()} $FUN</span>
+            <span>{betAmount.toLocaleString()} $USD</span>
           </div>
           <div className="flex justify-between text-base font-bold">
             <span>Net Change:</span> {/* Changed from Winnings/Losses/Returned to Net Change */}
             <span className={textColor}>
-              {payout >= 0 ? `+${payout.toLocaleString()}` : payout.toLocaleString()} $FUN
+              {payout >= 0 ? `+${payout.toLocaleString()}` : payout.toLocaleString()} $USD
             </span>
           </div>
           <Button onClick={onPlayAgain} className="w-full text-base py-4 mt-4 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white">
