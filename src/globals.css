@@ -181,3 +181,21 @@
   );
   border-color: hsl(var(--card-back-blue-dark));
 }
+
+/* Starfield animations */
+@keyframes twinkle {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+.animate-pulse-slow {
+  animation: twinkle 10s infinite alternate;
+}
+
+.animate-pulse-medium {
+  animation: twinkle 15s infinite alternate;
+}
+
+.animate-pulse-fast {
+  animation: twinkle 20s infinite alternate;
+}

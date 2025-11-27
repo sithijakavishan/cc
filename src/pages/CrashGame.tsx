@@ -212,10 +212,91 @@ const CrashGame = () => {
           </div>
 
           {/* Right Column: Game Display (Graph) */}
-          <div className="flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner relative overflow-hidden flex-grow"
-               style={{ backgroundImage: 'radial-gradient(circle at 50% 50%, rgba(25, 25, 35, 0.8) 0%, rgba(10, 10, 15, 0.9) 50%, rgba(5, 5, 10, 1) 100%)' }}>
-            <div className="relative w-full aspect-square flex items-center justify-center">
-              <svg className="absolute inset-0 w-full h-full z-0" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <div className="flex flex-col items-center justify-center p-4 bg-gray-900 rounded-lg shadow-inner relative overflow-hidden flex-grow">
+            {/* Starfield Background */}
+            <div className="absolute inset-0 z-0 overflow-hidden">
+              {/* Small stars */}
+              <div className="absolute inset-0 animate-pulse-slow" style={{
+                boxShadow: `
+                  10px 10px 0 0 rgba(255,255,255,0.8),
+                  50px 80px 0 0 rgba(255,255,255,0.8),
+                  120px 30px 0 0 rgba(255,255,255,0.8),
+                  180px 90px 0 0 rgba(255,255,255,0.8),
+                  250px 50px 0 0 rgba(255,255,255,0.8),
+                  300px 10px 0 0 rgba(255,255,255,0.8),
+                  350px 70px 0 0 rgba(255,255,255,0.8),
+                  400px 20px 0 0 rgba(255,255,255,0.8),
+                  450px 80px 0 0 rgba(255,255,255,0.8),
+                  500px 40px 0 0 rgba(255,255,255,0.8),
+                  550px 100px 0 0 rgba(255,255,255,0.8),
+                  600px 60px 0 0 rgba(255,255,255,0.8),
+                  650px 10px 0 0 rgba(255,255,255,0.8),
+                  700px 70px 0 0 rgba(255,255,255,0.8),
+                  750px 30px 0 0 rgba(255,255,255,0.8),
+                  800px 90px 0 0 rgba(255,255,255,0.8),
+                  850px 50px 0 0 rgba(255,255,255,0.8),
+                  900px 10px 0 0 rgba(255,255,255,0.8),
+                  950px 70px 0 0 rgba(255,255,255,0.8),
+                  1000px 30px 0 0 rgba(255,255,255,0.8)
+                `,
+                width: '1px', height: '1px', borderRadius: '50%',
+                animation: 'twinkle 10s infinite alternate'
+              }}></div>
+              {/* Medium stars */}
+              <div className="absolute inset-0 animate-pulse-medium" style={{
+                boxShadow: `
+                  20px 20px 0 0 rgba(255,255,255,0.6),
+                  70px 10px 0 0 rgba(255,255,255,0.6),
+                  150px 60px 0 0 rgba(255,255,255,0.6),
+                  220px 20px 0 0 rgba(255,255,255,0.6),
+                  280px 80px 0 0 rgba(255,255,255,0.6),
+                  330px 30px 0 0 rgba(255,255,255,0.6),
+                  380px 90px 0 0 rgba(255,255,255,0.6),
+                  430px 40px 0 0 rgba(255,255,255,0.6),
+                  480px 10px 0 0 rgba(255,255,255,0.6),
+                  530px 70px 0 0 rgba(255,255,255,0.6),
+                  580px 30px 0 0 rgba(255,255,255,0.6),
+                  630px 90px 0 0 rgba(255,255,255,0.6),
+                  680px 50px 0 0 rgba(255,255,255,0.6),
+                  730px 10px 0 0 rgba(255,255,255,0.6),
+                  780px 70px 0 0 rgba(255,255,255,0.6),
+                  830px 30px 0 0 rgba(255,255,255,0.6),
+                  880px 90px 0 0 rgba(255,255,255,0.6),
+                  930px 50px 0 0 rgba(255,255,255,0.6),
+                  980px 10px 0 0 rgba(255,255,255,0.6)
+                `,
+                width: '2px', height: '2px', borderRadius: '50%',
+                animation: 'twinkle 15s infinite alternate'
+              }}></div>
+              {/* Large stars */}
+              <div className="absolute inset-0 animate-pulse-fast" style={{
+                boxShadow: `
+                  30px 30px 0 0 rgba(255,255,255,0.4),
+                  80px 50px 0 0 rgba(255,255,255,0.4),
+                  170px 10px 0 0 rgba(255,255,255,0.4),
+                  240px 70px 0 0 rgba(255,255,255,0.4),
+                  310px 20px 0 0 rgba(255,255,255,0.4),
+                  360px 80px 0 0 rgba(255,255,255,0.4),
+                  410px 40px 0 0 rgba(255,255,255,0.4),
+                  460px 100px 0 0 rgba(255,255,255,0.4),
+                  510px 60px 0 0 rgba(255,255,255,0.4),
+                  560px 20px 0 0 rgba(255,255,255,0.4),
+                  610px 80px 0 0 rgba(255,255,255,0.4),
+                  660px 40px 0 0 rgba(255,255,255,0.4),
+                  710px 100px 0 0 rgba(255,255,255,0.4),
+                  760px 60px 0 0 rgba(255,255,255,0.4),
+                  810px 20px 0 0 rgba(255,255,255,0.4),
+                  860px 80px 0 0 rgba(255,255,255,0.4),
+                  910px 40px 0 0 rgba(255,255,255,0.4),
+                  960px 100px 0 0 rgba(255,255,255,0.4)
+                `,
+                width: '3px', height: '3px', borderRadius: '50%',
+                animation: 'twinkle 20s infinite alternate'
+              }}></div>
+            </div>
+
+            <div className="relative w-full aspect-square flex items-center justify-center z-10"> {/* Increased z-index for graph elements */}
+              <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
                 <defs>
                   <linearGradient id="graphGradient" x1="0%" y1="0%" x2="0%" y2="100%">
                     <stop offset="0%" stopColor="rgba(74, 222, 128, 0.8)" /> {/* Green, opaque */}
