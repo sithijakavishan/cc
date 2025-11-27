@@ -49,9 +49,9 @@ const MainSidebar = () => {
       <ScrollArea className="flex-grow pr-2 -mr-2"> {/* Added ScrollArea */}
         <nav className="space-y-1">
           {sidebarNavItems.map((section, sectionIndex) => (
-            <div key={sectionIndex} className="mb-4">
+            <div key={sectionIndex} className={cn("mb-4", sectionIndex > 0 && "pt-4")}> {/* Added pt-4 for spacing between sections */}
               {section.section !== "General" && ( // Only show section title if not 'General'
-                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-3">
+                <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-3 px-3"> {/* Increased text size and boldness, adjusted mb */}
                   {section.section}
                 </h3>
               )}
@@ -62,7 +62,7 @@ const MainSidebar = () => {
                     key={item.name}
                     to={item.href}
                     className={cn(
-                      "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                      "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors", // Increased py to py-2.5
                       isActive
                         ? "bg-primary text-primary-foreground"
                         : "text-foreground hover:bg-muted hover:text-foreground"
