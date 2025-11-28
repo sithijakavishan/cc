@@ -18,57 +18,14 @@ interface GameResult {
   timestamp: string;
 }
 
-const ranks = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
-const suits = ["♠", "♥", "♦", "♣"];
-
-const createDeck = (): GameCard[] => {
-  const deck: GameCard[] = [];
-  for (const suit of suits) {
-    for (const rank of ranks) {
-      let value: number;
-      if (["J", "Q", "K"].includes(rank)) {
-        value = 10;
-      } else if (rank === "A") {
-        value = 11; // Ace initially 11, can be 1 if hand busts
-      } else {
-        value = parseInt(rank);
-      }
-      deck.push({ suit, rank, value });
-    }
-  }
-  return shuffleDeck(deck);
-};
-
-const shuffleDeck = (deck: GameCard[]): GameCard[] => {
-  const array = [...deck]; // Create a copy to avoid mutating the original deck reference directly
-  const randomBytes = new Uint32Array(array.length);
-  window.crypto.getRandomValues(randomBytes); // Fill with cryptographically strong random numbers
-
-  for (let i = array.length - 1; i > 0; i--) {
-    // Use the randomBytes to get a random index
-    const j = randomBytes[i] % (i + 1);
-    [array[i], array[j]] = [array[j], array[i]];
-  }
-  return array;
-};
-
-const calculateHandValue = (hand: GameCard[]): number => {
-  let value = hand.reduce((sum, card) => sum + card.value, 0);
-  let aces = hand.filter(card => card.rank === "A").length;
-
-  while (value > 21 && aces > 0) {
-    value -= 10; // Change Ace from 11 to 1
-    aces--;
-  }
-  return value;
-};
+// Server URL for API calls
+const SERVER_URL = "http://localhost:3001";
 
 const LOCAL_STORAGE_PREFERENCES_KEY = "blackjackGamePreferences";
 const LOCAL_STORAGE_ACTIVE_GAME_KEY = "blackjackActiveGameState";
 
 export const useBlackjackGame = () => {
-  const { user, updateBalance, globalSettings, logBet } = useAuth(); // Added logBet
-  const [deck, setDeck] = useState<GameCard[]>([]);
+  const { user, updateBalance, globalSettings, logBet } = useAuth();
   const [playerHand, setPlayerHand] = useState<GameCard[]>([]);
   const [dealerHand, setDealerHand] = useState<GameCard[]>([]);
   const [betAmount, setBetAmount] = useState<number>(10);
@@ -83,10 +40,22 @@ export const useBlackjackGame = () => {
 
   const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
   const [lastGamePayout, setLastGamePayout] = useState<number>(0);
-  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0); // Track bet for current round
+  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
-  const [lastBetId, setLastBetId] = useState<string | null>(null); // New: Store the betId for reporting
+  const [lastBetId, setLastBetId] = useState<string | null>(null);
+
+  // Helper to calculate hand value (client-side display only, server determines actual)
+  const calculateHandValueClient = useCallback((hand: GameCard[]): number => {
+    let value = hand.reduce((sum, card) => sum + card.value, 0);
+    let aces = hand.filter(card => card.rank === "A").length;
+  
+    while (value > 21 && aces > 0) {
+      value -= 10; // Change Ace from 11 to 1
+      aces--;
+    }
+    return value;
+  }, []);
 
   // Initialize game or load active state
   useEffect(() => {
@@ -94,7 +63,6 @@ export const useBlackjackGame = () => {
       const storedActiveState = localStorage.getItem(LOCAL_STORAGE_ACTIVE_GAME_KEY);
       if (storedActiveState) {
         const parsedActiveState = JSON.parse(storedActiveState);
-        setDeck(parsedActiveState.deck);
         setPlayerHand(parsedActiveState.playerHand);
         setDealerHand(parsedActiveState.dealerHand);
         setBetAmount(parsedActiveState.betAmount);
@@ -102,7 +70,7 @@ export const useBlackjackGame = () => {
         setGameResults(parsedActiveState.gameResults);
         setMessage(parsedActiveState.message);
         setLastGameBetAmount(parsedActiveState.lastGameBetAmount);
-        setLastBetId(parsedActiveState.lastBetId); // Load lastBetId
+        setLastBetId(parsedActiveState.lastBetId);
         toast.info("Blackjack game resumed from previous state.");
       } else {
         const storedPreferences = localStorage.getItem(LOCAL_STORAGE_PREFERENCES_KEY);
@@ -111,11 +79,11 @@ export const useBlackjackGame = () => {
           setBetAmount(parsedPreferences.betAmount || 10);
           setGameResults(parsedPreferences.gameResults || []);
         }
-        initializeGame(); // Initialize a new game if no active state
+        initializeGame();
       }
     } catch (error) {
       console.error("Failed to load Blackjack game state from local storage:", error);
-      initializeGame(); // Fallback to initial state on error
+      initializeGame();
     }
   }, []);
 
@@ -132,25 +100,23 @@ export const useBlackjackGame = () => {
   useEffect(() => {
     if (gameState !== "betting" && gameState !== "gameOver") {
       const activeStateToSave = {
-        deck,
         playerHand,
         dealerHand,
         betAmount,
         gameState,
-        gameResults, // Include gameResults for consistency
+        gameResults,
         message,
         lastGameBetAmount,
-        lastBetId, // Save lastBetId
+        lastBetId,
       };
       localStorage.setItem(LOCAL_STORAGE_ACTIVE_GAME_KEY, JSON.stringify(activeStateToSave));
     } else if (gameState === "gameOver") {
-      localStorage.removeItem(LOCAL_STORAGE_ACTIVE_GAME_KEY); // Clear active state after game over
+      localStorage.removeItem(LOCAL_STORAGE_ACTIVE_GAME_KEY);
     }
-  }, [deck, playerHand, dealerHand, betAmount, gameState, gameResults, message, lastGameBetAmount, lastBetId]);
+  }, [playerHand, dealerHand, betAmount, gameState, gameResults, message, lastGameBetAmount, lastBetId]);
 
 
-  const initializeGame = useCallback(() => {
-    setDeck(createDeck());
+  const initializeGame = useCallback(async () => {
     setPlayerHand([]);
     setDealerHand([]);
     setGameState("betting");
@@ -160,10 +126,22 @@ export const useBlackjackGame = () => {
     setLastGameOutcome(null);
     setLastGameMessage("");
     setShowOutcomeDisplay(false);
-    setLastGameBetAmount(0); // Reset last bet amount
-    setLastBetId(null); // Reset last bet ID
-    toast.info("Using cryptographically stronger randomness for card shuffling (client-side).");
-  }, []);
+    setLastGameBetAmount(0);
+    setLastBetId(null);
+
+    // Reset game state on the server too
+    if (user) {
+      try {
+        await fetch(`${SERVER_URL}/api/blackjack/reset`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: user.id }),
+        });
+      } catch (error) {
+        console.error("Failed to reset server game state:", error);
+      }
+    }
+  }, [user]);
 
   const endGame = useCallback((outcome: "win" | "lose" | "push", basePayout: number, finalMessage: string) => {
     setGameState("gameOver");
@@ -188,16 +166,15 @@ export const useBlackjackGame = () => {
       const betDetails = {
         playerHand: playerHand.map(card => ({ rank: card.rank, suit: card.suit })),
         dealerHand: dealerHand.map(card => ({ rank: card.rank, suit: card.suit })),
-        playerFinalValue: calculateHandValue(playerHand),
-        dealerFinalValue: calculateHandValue(dealerHand),
+        playerFinalValue: calculateHandValueClient(playerHand),
+        dealerFinalValue: calculateHandValueClient(dealerHand),
         houseEdge: globalSettings.globalHouseEdge,
       };
-      // Log the final outcome of the bet
       logBet(user.id, "blackjack", lastGameBetAmount, outcome, balanceChange, betDetails);
     }
 
     const newResult: GameResult = {
-      betId: lastBetId || "unknown", // Use the stored betId
+      betId: lastBetId || "unknown",
       betAmount: lastGameBetAmount,
       outcome,
       payout: balanceChange,
@@ -213,64 +190,40 @@ export const useBlackjackGame = () => {
     setTimeout(() => {
       setShowOutcomeDisplay(true);
     }, 1500);
-  }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount, setGameResults, user, playerHand, dealerHand, logBet, lastBetId]);
+  }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount, setGameResults, user, playerHand, dealerHand, logBet, lastBetId, calculateHandValueClient]);
 
-  const resolveGame = useCallback((finalDealerHand: GameCard[]) => {
-    const playerValue = calculateHandValue(playerHand);
-    const dealerValue = calculateHandValue(finalDealerHand);
-
-    let outcome: "win" | "lose" | "push";
-    let basePayout = 0;
-    let finalMessage = "";
-
-    if (playerValue > 21) {
-      outcome = "lose";
-      finalMessage = "You busted!";
-    } else if (dealerValue > 21) {
-      outcome = "win";
-      basePayout = lastGameBetAmount * 2;
-      finalMessage = "Dealer busted! You win!";
-    } else if (playerValue > dealerValue) {
-      outcome = "win";
-      basePayout = lastGameBetAmount * 2;
-      finalMessage = "You win!";
-    } else if (dealerValue > playerValue) {
-      outcome = "lose";
-      finalMessage = "Dealer wins!";
-    } else {
-      outcome = "push";
-      basePayout = lastGameBetAmount;
-      finalMessage = "It's a push!";
-    }
-    endGame(outcome, basePayout, finalMessage);
-  }, [playerHand, endGame, lastGameBetAmount, dealerHand]); // Added dealerHand to dependencies
-
-  const dealerTurn = useCallback(() => {
+  const dealerTurn = useCallback(async () => {
     setGameState("dealerTurn");
-    let currentDealerHand = [...dealerHand];
-    let currentDeck = [...deck];
+    setMessage("Dealer's turn...");
 
-    const playDealer = () => {
-      let dealerValue = calculateHandValue(currentDealerHand);
-      if (dealerValue < 17) {
-        setMessage("Dealer hits...");
-        setTimeout(() => {
-          const newCard = currentDeck.pop()!;
-          currentDealerHand.push(newCard);
-          setDealerHand([...currentDealerHand]);
-          setDeck([...currentDeck]);
-          setAnimateDealerCardIndex(currentDealerHand.length - 1);
-          setTimeout(() => setAnimateDealerCardIndex(null), 500);
-          playDealer();
-        }, 1500);
+    try {
+      const response = await fetch(`${SERVER_URL}/api/blackjack/dealerTurn`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user?.id }),
+      });
+      const data = await response.json();
+
+      if (response.ok) {
+        setPlayerHand(data.playerHand);
+        setDealerHand(data.dealerHand);
+        setGameState(data.gameState);
+        setMessage(data.message);
+        if (data.outcome !== "none") {
+          endGame(data.outcome, data.payout, data.message);
+        }
       } else {
-        resolveGame(currentDealerHand);
+        toast.error(data.error || "Failed to complete dealer's turn.");
+        setGameState("gameOver"); // Force game over on error
       }
-    };
-    playDealer();
-  }, [dealerHand, deck, resolveGame]);
+    } catch (error) {
+      console.error("Error during dealer's turn:", error);
+      toast.error("Network error during dealer's turn.");
+      setGameState("gameOver"); // Force game over on network error
+    }
+  }, [user, endGame]);
 
-  const dealInitialCards = () => {
+  const dealInitialCards = async () => {
     if (!user) {
       toast.error("You must be logged in to play.");
       return;
@@ -284,108 +237,117 @@ export const useBlackjackGame = () => {
       return;
     }
       
-    if (deck.length < 10) {
-        setDeck(createDeck());
-        toast.info("Shuffling the deck!");
-    }
-
-    // Log the initial bet
-    const betId = logBet(user.id, "blackjack", betAmount, "in_progress", -betAmount, { initialBet: betAmount });
-    setLastBetId(betId); // Store betId for later use
-
-    updateBalance(-betAmount, "game_bet", "Blackjack initial bet", betId);
-    setLastGameBetAmount(betAmount); // Set the bet amount for the current round
-
-    const newDeck = [...deck];
-    const newPlayerHand: GameCard[] = [];
-    const newDealerHand: GameCard[] = [];
-
     setGameState("dealing");
     setMessage("Dealing cards...");
 
-    setTimeout(() => {
-        newPlayerHand.push(newDeck.pop()!);
-        setPlayerHand([...newPlayerHand]);
+    try {
+      const response = await fetch(`${SERVER_URL}/api/blackjack/deal`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user.id, betAmount }),
+      });
+      const data = await response.json();
+
+      if (response.ok) {
+        // Log the initial bet (client-side for now)
+        const betId = logBet(user.id, "blackjack", betAmount, "in_progress", -betAmount, { initialBet: betAmount });
+        setLastBetId(betId);
+        updateBalance(-betAmount, "game_bet", "Blackjack initial bet", betId);
+        setLastGameBetAmount(betAmount);
+
+        setPlayerHand(data.playerHand);
+        setDealerHand(data.dealerHand);
+        setGameState(data.gameState);
+        setMessage(data.message);
+
+        // Animate cards
         setAnimatePlayerCardIndex(0);
-    }, 500);
-
-    setTimeout(() => {
-        newDealerHand.push(newDeck.pop()!);
-        setDealerHand([...newDealerHand]);
-        setAnimateDealerCardIndex(0);
-    }, 1000);
-
-    setTimeout(() => {
-        newPlayerHand.push(newDeck.pop()!);
-        setPlayerHand([...newPlayerHand]);
-        setAnimatePlayerCardIndex(1);
-    }, 1500);
-
-    setTimeout(() => {
-        newDealerHand.push(newDeck.pop()!);
-        setDealerHand([...newDealerHand]);
-        setAnimateDealerCardIndex(1);
-        setDeck(newDeck);
-        
+        setTimeout(() => setAnimateDealerCardIndex(0), 500);
+        setTimeout(() => setAnimatePlayerCardIndex(1), 1000);
+        setTimeout(() => setAnimateDealerCardIndex(1), 1500);
         setTimeout(() => {
-            setAnimatePlayerCardIndex(null);
-            setAnimateDealerCardIndex(null);
-            
-            const playerValue = calculateHandValue(newPlayerHand);
-            const dealerFullValue = calculateHandValue(newDealerHand);
+          setAnimatePlayerCardIndex(null);
+          setAnimateDealerCardIndex(null);
+          if (data.outcome !== "none") {
+            endGame(data.outcome, data.payout, data.message);
+          }
+        }, 2000);
 
-            if (playerValue === 21) {
-                setMessage("Player has Blackjack! Revealing dealer's hand...");
-                setGameState("dealerTurn");
-                
-                setTimeout(() => {
-                    if (dealerFullValue === 21) {
-                        endGame("push", betAmount, "Both have Blackjack! It's a push.");
-                    } else {
-                        endGame("win", betAmount * 2.5, "Blackjack! You win with Blackjack!");
-                    }
-                }, 1500);
-            } else {
-                setGameState("playerTurn");
-                setMessage("Your turn!");
-            }
-        }, 500);
-    }, 2000);
-  };
-
-  const hit = () => {
-    if (gameState !== "playerTurn" || deck.length === 0) return;
-
-    const newDeck = [...deck];
-    const newCard = newDeck.pop()!;
-    const newPlayerHand = [...playerHand, newCard];
-    setPlayerHand(newPlayerHand);
-    setDeck(newDeck);
-    setAnimatePlayerCardIndex(newPlayerHand.length - 1);
-
-    setTimeout(() => setAnimatePlayerCardIndex(null), 500);
-
-    const playerValue = calculateHandValue(newPlayerHand);
-    if (playerValue > 21) {
-      endGame("lose", 0, "Bust! You went over 21.");
-    } else if (playerValue === 21) {
-      setMessage("21! Dealer's turn.");
-      setTimeout(dealerTurn, 1000);
+      } else {
+        toast.error(data.error || "Failed to deal initial cards.");
+        setGameState("betting"); // Return to betting state on error
+      }
+    } catch (error) {
+      console.error("Error dealing initial cards:", error);
+      toast.error("Network error when dealing cards.");
+      setGameState("betting"); // Return to betting state on network error
     }
   };
 
-  const stand = () => {
+  const hit = async () => {
     if (gameState !== "playerTurn") return;
-    setMessage("You stand. Dealer's turn.");
-    setTimeout(dealerTurn, 1000);
+
+    try {
+      const response = await fetch(`${SERVER_URL}/api/blackjack/hit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user?.id }),
+      });
+      const data = await response.json();
+
+      if (response.ok) {
+        setPlayerHand(data.playerHand);
+        setDealerHand(data.dealerHand); // Dealer hand might be updated if player busts
+        setGameState(data.gameState);
+        setMessage(data.message);
+        setAnimatePlayerCardIndex(data.playerHand.length - 1); // Animate new card
+
+        setTimeout(() => setAnimatePlayerCardIndex(null), 500);
+
+        if (data.outcome !== "none") {
+          endGame(data.outcome, data.payout, data.message);
+        } else if (data.gameState === "dealerTurn") {
+          setTimeout(dealerTurn, 1000);
+        }
+      } else {
+        toast.error(data.error || "Failed to hit.");
+      }
+    } catch (error) {
+      console.error("Error during hit action:", error);
+      toast.error("Network error during hit action.");
+    }
   };
 
-  const playerValue = calculateHandValue(playerHand);
-  const dealerVisibleValue = dealerHand.length > 0 ? calculateHandValue([dealerHand[0]]) : 0;
-  const dealerFullValue = calculateHandValue(dealerHand);
+  const stand = async () => {
+    if (gameState !== "playerTurn") return;
+    setMessage("You stand. Dealer's turn.");
+
+    try {
+      const response = await fetch(`${SERVER_URL}/api/blackjack/stand`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user?.id }),
+      });
+      const data = await response.json();
+
+      if (response.ok) {
+        setGameState(data.gameState);
+        setMessage(data.message);
+        setTimeout(dealerTurn, 1000);
+      } else {
+        toast.error(data.error || "Failed to stand.");
+      }
+    } catch (error) {
+      console.error("Error during stand action:", error);
+      toast.error("Network error during stand action.");
+    }
+  };
+
+  const playerValue = calculateHandValueClient(playerHand);
+  const dealerVisibleValue = dealerHand.length > 0 ? calculateHandValueClient([dealerHand[0]]) : 0;
+  const dealerFullValue = calculateHandValueClient(dealerHand);
 
   return {
-    deck,
     playerHand,
     dealerHand,
     betAmount,
@@ -400,7 +362,7 @@ export const useBlackjackGame = () => {
     lastGameBetAmount,
     lastGameMessage,
     showOutcomeDisplay,
-    lastBetId, // Expose lastBetId for GameOutcomeDisplay
+    lastBetId,
     playerValue,
     dealerVisibleValue,
     dealerFullValue,
