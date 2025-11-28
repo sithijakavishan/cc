@@ -1,21 +1,23 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react"; // Import useEffect
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
-import { History, Crown, XCircle, Hand, CheckCircle, Info, RefreshCw } from "lucide-react"; // Added RefreshCw icon
+import { History, Crown, XCircle, Hand, CheckCircle, Info, RefreshCw } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import GameOutcomeDisplay from "@/components/GameOutcomeDisplay";
-import CardDisplay from "@/components/CardDisplay"; // Re-import CardDisplay from components
-import { useBlackjackGame } from "@/hooks/useBlackjackGame"; // Import the new hook
+import CardDisplay from "@/components/CardDisplay";
+import { useBlackjackGame } from "@/hooks/useBlackjackGame";
+import { useGameStatus } from "@/context/GameStatusContext"; // Import useGameStatus
 
 const BlackjackGame = () => {
   const { user, globalSettings } = useAuth();
+  const { setIsGameInPlay } = useGameStatus(); // Use the game status context
   const {
     playerHand,
     dealerHand,
@@ -31,7 +33,7 @@ const BlackjackGame = () => {
     lastGameBetAmount,
     lastGameMessage,
     showOutcomeDisplay,
-    lastBetId, // Destructure lastBetId
+    lastBetId,
     playerValue,
     dealerVisibleValue,
     dealerFullValue,
@@ -40,6 +42,13 @@ const BlackjackGame = () => {
     hit,
     stand,
   } = useBlackjackGame();
+
+  // Update global game status based on Blackjack's gameState
+  useEffect(() => {
+    setIsGameInPlay(gameState !== "betting" && gameState !== "gameOver");
+  }, [gameState, setIsGameInPlay]);
+
+  const isDealButtonDisabled = !user || gameState !== "betting";
 
   return (
     <div className="flex flex-col p-4 bg-gray-900 text-white flex-grow">
@@ -133,11 +142,10 @@ const BlackjackGame = () => {
               </div>
             </div>
             <div className="flex gap-2 w-full md:w-auto mt-4 md:mt-0">
-              {/* Always render the Deal button, but disable it if not in betting state or not logged in */}
               <Button 
                 onClick={() => { dealInitialCards(); }} 
                 className="flex-1 text-lg py-6 bg-primary hover:bg-primary/90 text-primary-foreground" 
-                disabled={!user || gameState !== "betting"} // Explicitly disable if no user or not betting
+                disabled={isDealButtonDisabled}
               >
                 Deal
               </Button>
@@ -156,10 +164,9 @@ const BlackjackGame = () => {
               )}
             </div>
           </div>
-          {/* Move the login message here, directly below the controls, and make it conditional on the Deal button's disabled state */}
-          {(!user || gameState !== "betting") && (
+          {isDealButtonDisabled && (
             <p className="text-center text-sm text-destructive mt-2">
-              {!user ? "Login to play" : gameState !== "betting" ? "Game in progress, please wait or reset." : ""}
+              {!user ? "Login to play" : "Game in progress, please wait or reset."}
             </p>
           )}
           {gameState !== "betting" && (

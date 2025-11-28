@@ -23,12 +23,12 @@ const CardDisplay = ({ card, hidden = false, highlighted = false, className, sty
   return (
     <div
       className={cn(
-        "relative w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-white rounded-lg shadow-md flex flex-col items-center justify-center text-sm md:text-base lg:text-lg font-bold border-2 border-neon-border", // Changed bg-card to bg-white
-        hidden && "card-back-pattern",
+        "relative w-14 h-20 md:w-16 md:h-24 lg:w-18 lg:h-26 bg-white rounded-lg shadow-md flex flex-col items-center justify-center text-sm md:text-base lg:text-lg font-bold",
+        hidden ? "card-back-pattern" : "border border-gray-400", // Default border for face-up, pattern for hidden
         highlighted && "border-neon-border ring-2 ring-neon-border", // Neon border when highlighted
         className
       )}
-      style={style} // Apply passed style, removed color attribute
+      style={style}
     >
       {!hidden ? (
         <>
