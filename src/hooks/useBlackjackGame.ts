@@ -231,6 +231,8 @@ export const useBlackjackGame = () => {
               setLastGamePayout(balanceChange);
               setLastGameMessage(finalMessage);
               setShowOutcomeDisplay(true);
+              // Clear the stored active round to prevent re-triggering
+              localStorage.removeItem(LOCAL_STORAGE_ACTIVE_ROUND_KEY);
             };
             
             setTimeout(autoPlayDealer, 500);
