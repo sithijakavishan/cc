@@ -41,6 +41,7 @@ const MinesGame = () => {
     handleCellClick,
     handleCashOut,
     handlePickRandomTile,
+    lastBetId, // Destructure lastBetId from the hook
   } = useMinesGame();
 
   return (
@@ -230,6 +231,7 @@ const MinesGame = () => {
           payout={lastGamePayout}
           message={lastGameMessage}
           onPlayAgain={initializeGame}
+          betId={lastBetId} {/* Pass lastBetId here */}
         />
       )}
     </div>
