@@ -1,20 +1,20 @@
 import express from 'express';
 import cors from 'cors';
 import { createServer } from 'http';
-import { webcrypto } from 'crypto'; // Use webcrypto for cryptographically secure randomness
+import { randomBytes } from 'crypto'; // Changed from webcrypto to randomBytes
 
-console.log('Blackjack server: Starting up...'); // Added log
+console.log('Blackjack server: Starting up...');
 
 const app = express();
 const httpServer = createServer(app);
-const PORT = 3001; // Server will run on port 3001
+const PORT = 3001;
 
 app.use(cors({
-  origin: 'http://localhost:8080', // Allow requests from your React app
+  origin: 'http://localhost:8080',
   methods: ['GET', 'POST'],
   allowedHeaders: ['Content-Type'],
 }));
-app.use(express.json()); // For parsing application/json
+app.use(express.json());
 
 // --- Blackjack Game Logic (Server-Side) ---
 
@@ -35,7 +35,7 @@ const createDeck = (): GameCard[] => {
       if (["J", "Q", "K"].includes(rank)) {
         value = 10;
       } else if (rank === "A") {
-        value = 11; // Ace initially 11, can be 1 if hand busts
+        value = 11;
       } else {
         value = parseInt(rank);
       }
@@ -47,11 +47,11 @@ const createDeck = (): GameCard[] => {
 
 const shuffleDeck = (deck: GameCard[]): GameCard[] => {
   const array = [...deck];
-  const randomBytes = new Uint32Array(array.length);
-  webcrypto.getRandomValues(randomBytes); // Cryptographically strong random numbers
+  const randomBuffer = randomBytes(array.length * 4); // Generate enough random bytes
+  const randomNumbers = new Uint32Array(randomBuffer.buffer);
 
   for (let i = array.length - 1; i > 0; i--) {
-    const j = randomBytes[i] % (i + 1);
+    const j = randomNumbers[i] % (i + 1); // Use random number for index
     [array[i], array[j]] = [array[j], array[i]];
   }
   return array;
@@ -62,13 +62,12 @@ const calculateHandValue = (hand: GameCard[]): number => {
   let aces = hand.filter(card => card.rank === "A").length;
 
   while (value > 21 && aces > 0) {
-    value -= 10; // Change Ace from 11 to 1
+    value -= 10;
     aces--;
   }
   return value;
 };
 
-// In-memory game states (for demonstration, in production this would be a database)
 interface BlackjackGameState {
   deck: GameCard[];
   playerHand: GameCard[];
@@ -79,7 +78,7 @@ interface BlackjackGameState {
   userId: string;
 }
 
-const activeGames = new Map<string, BlackjackGameState>(); // userId -> game state
+const activeGames = new Map<string, BlackjackGameState>();
 
 // API Endpoints
 app.post('/api/blackjack/deal', (req, res) => {
@@ -93,7 +92,6 @@ app.post('/api/blackjack/deal', (req, res) => {
   const playerHand: GameCard[] = [];
   const dealerHand: GameCard[] = [];
 
-  // Deal initial cards
   playerHand.push(deck.pop()!);
   dealerHand.push(deck.pop()!);
   playerHand.push(deck.pop()!);
@@ -112,12 +110,12 @@ app.post('/api/blackjack/deal', (req, res) => {
       gameState = "gameOver";
       message = "Both have Blackjack! It's a push.";
       outcome = "push";
-      payout = betAmount; // Return bet
+      payout = betAmount;
     } else {
       gameState = "gameOver";
       message = "Blackjack! You win!";
       outcome = "win";
-      payout = betAmount * 2.5; // 1.5x profit + original bet
+      payout = betAmount * 2.5;
     }
   } else {
     gameState = "playerTurn";
@@ -173,9 +171,9 @@ app.post('/api/blackjack/hit', (req, res) => {
     message = "Bust! You went over 21.";
     outcome = "lose";
     payout = 0;
-    activeGames.delete(userId); // Game over, remove from active games
+    activeGames.delete(userId);
   } else if (playerValue === 21) {
-    currentGameState = "dealerTurn"; // Automatically proceed to dealer's turn
+    currentGameState = "dealerTurn";
     message = "21! Dealer's turn.";
   }
 
@@ -183,7 +181,7 @@ app.post('/api/blackjack/hit', (req, res) => {
   gameState.playerHand = playerHand;
   gameState.gameState = currentGameState;
   gameState.message = message;
-  activeGames.set(userId, gameState); // Update game state
+  activeGames.set(userId, gameState);
 
   res.json({
     playerHand,
@@ -208,7 +206,7 @@ app.post('/api/blackjack/stand', (req, res) => {
 
   gameState.gameState = "dealerTurn";
   gameState.message = "You stand. Dealer's turn.";
-  activeGames.set(userId, gameState); // Update game state
+  activeGames.set(userId, gameState);
 
   res.json({
     playerHand: gameState.playerHand,
@@ -233,7 +231,6 @@ app.post('/api/blackjack/dealerTurn', (req, res) => {
 
   let { deck, playerHand, dealerHand, betAmount } = gameState;
 
-  // Dealer plays
   while (calculateHandValue(dealerHand) < 17) {
     dealerHand.push(deck.pop()!);
   }
@@ -245,18 +242,18 @@ app.post('/api/blackjack/dealerTurn', (req, res) => {
   let message: string;
   let payout = 0;
 
-  if (playerValue > 21) { // Should have been caught earlier, but as a safeguard
+  if (playerValue > 21) {
     outcome = "lose";
     message = "You busted!";
     payout = 0;
   } else if (dealerValue > 21) {
     outcome = "win";
     message = "Dealer busted! You win!";
-    payout = betAmount * 2; // 1x profit + original bet
+    payout = betAmount * 2;
   } else if (playerValue > dealerValue) {
     outcome = "win";
     message = "You win!";
-    payout = betAmount * 2; // 1x profit + original bet
+    payout = betAmount * 2;
   } else if (dealerValue > playerValue) {
     outcome = "lose";
     message = "Dealer wins!";
@@ -264,14 +261,14 @@ app.post('/api/blackjack/dealerTurn', (req, res) => {
   } else {
     outcome = "push";
     message = "It's a push!";
-    payout = betAmount; // Return bet
+    payout = betAmount;
   }
 
   gameState.deck = deck;
   gameState.dealerHand = dealerHand;
   gameState.gameState = "gameOver";
   gameState.message = message;
-  activeGames.delete(userId); // Game over, remove from active games
+  activeGames.delete(userId);
 
   res.json({
     playerHand,
@@ -288,13 +285,13 @@ app.post('/api/blackjack/dealerTurn', (req, res) => {
 
 app.post('/api/blackjack/reset', (req, res) => {
   const { userId } = req.body;
-  activeGames.delete(userId); // Clear game state for the user
+  activeGames.delete(userId);
   res.json({ message: 'Game state reset.' });
 });
 
 // Start the server
 httpServer.listen(PORT, () => {
   console.log(`Blackjack server running on http://localhost:${PORT}`);
-}).on('error', (err) => { // Added error handling for listen
+}).on('error', (err) => {
   console.error('Blackjack server failed to start:', err.message);
 });
