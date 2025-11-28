@@ -137,18 +137,16 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
                 
                 if (isAutoComplete) {
                     // Auto-complete: instant resolve without balls stuck mid-grid
-                    // Use binomial distribution to pick slot (respects probability of bounces)
+                    // Always re-simulate with fresh random bounces for fairness
                     let finalSlotIndex = 0;
-                    if (!parsedActiveState.finalMultiplier) {
-                        for (let i = 0; i < parsedActiveState.rows[0]; i++) {
-                            if (Math.random() < 0.5) {
-                                finalSlotIndex++;
-                            }
+                    for (let i = 0; i < parsedActiveState.rows[0]; i++) {
+                        if (Math.random() < 0.5) {
+                            finalSlotIndex++;
                         }
                     }
                     const multipliers = getMultipliers(parsedActiveState.rows[0], parsedActiveState.risk);
-                    const slotIndex = parsedActiveState.finalMultiplier ? multipliers.indexOf(parsedActiveState.finalMultiplier) : finalSlotIndex;
-                    const multiplier = parsedActiveState.finalMultiplier || multipliers[slotIndex];
+                    const slotIndex = finalSlotIndex;
+                    const multiplier = multipliers[slotIndex];
                     const winnings = parsedActiveState.lastGameBetAmount * multiplier;
                     
                     const newResult: GameResult = {
