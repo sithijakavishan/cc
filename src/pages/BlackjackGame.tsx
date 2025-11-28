@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
-import { History, Crown, XCircle, Hand, CheckCircle, Info } from "lucide-react";
+import { History, Crown, XCircle, Hand, CheckCircle, Info, RefreshCw } from "lucide-react"; // Added RefreshCw icon
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -132,14 +132,11 @@ const BlackjackGame = () => {
               </div>
             </div>
             <div className="flex gap-2 w-full md:w-auto mt-4 md:mt-0">
-              {/* Always render the Deal button, but disable it if not in betting state or not logged in */}
-              <Button 
-                onClick={() => { dealInitialCards(); }} 
-                className="flex-1 text-lg py-6 bg-primary hover:bg-primary/90 text-primary-foreground" 
-                disabled={!user || gameState !== "betting"} // Explicitly disable if no user or not betting
-              >
-                Deal
-              </Button>
+              {gameState === "betting" && (
+                <Button onClick={() => { dealInitialCards(); }} className="flex-1 text-lg py-6 bg-primary hover:bg-primary/90 text-primary-foreground" disabled={!user}>
+                  Deal
+                </Button>
+              )}
               {gameState === "playerTurn" && (
                 <>
                   <Button onClick={() => { hit(); }} className="flex-1 text-lg py-6 bg-blue-600 hover:bg-blue-700 text-white">
@@ -160,6 +157,11 @@ const BlackjackGame = () => {
             <p className="text-center text-sm text-destructive mt-2">
               {!user ? "Login to play" : gameState !== "betting" ? "Game in progress, please wait or reset." : ""}
             </p>
+          )}
+          {gameState !== "betting" && (
+            <Button onClick={initializeGame} className="w-full mt-4 text-lg py-4 bg-red-600 hover:bg-red-700 text-white">
+              <RefreshCw className="mr-2 h-5 w-5" /> Reset Game
+            </Button>
           )}
 
           <Separator className="bg-border" />
