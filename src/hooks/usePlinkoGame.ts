@@ -124,11 +124,17 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
             const storedActiveState = localStorage.getItem(LOCAL_STORAGE_ACTIVE_GAME_KEY);
             if (storedActiveState) {
                 const parsedActiveState = JSON.parse(storedActiveState);
+                // Auto-resolve dropping state to gameOver
+                if (parsedActiveState.gameState === 'dropping') {
+                    toast.info("Plinko game auto-resolved - completing chip drop.");
+                    setGameState('gameOver');
+                } else {
+                    setGameState(parsedActiveState.gameState);
+                }
                 setBetAmount(parsedActiveState.betAmount);
                 setRisk(parsedActiveState.risk);
                 setRows(parsedActiveState.rows);
                 setChipsToDropNextClick(parsedActiveState.chipsToDropNextClick);
-                setGameState(parsedActiveState.gameState);
                 setCurrentRunResults(parsedActiveState.currentRunResults);
                 setFinalMultiplier(parsedActiveState.finalMultiplier);
                 setGameResults(parsedActiveState.gameResults);

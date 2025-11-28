@@ -167,6 +167,46 @@ const BaccaratGame = () => {
           </div>
         </div>
 
+        <div className="flex gap-4 mt-6 w-full max-w-5xl">
+          <button onClick={initializeGame} className="flex-1 px-6 py-2 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white font-bold rounded-lg">
+            New Game
+          </button>
+        </div>
+
+        <div className="w-full max-w-5xl mt-6 bg-gray-800 rounded-lg p-4 border border-gray-700">
+          <div className="flex items-center gap-2 mb-4 text-lg font-bold text-primary">
+            <History className="h-5 w-5" /> Recent Games
+          </div>
+          <Separator className="bg-gray-700 mb-4" />
+          <ScrollArea className="h-48 w-full rounded-md border border-gray-700 p-4 bg-gray-900">
+            {gameResults.length === 0 ? (
+              <p className="text-center text-muted-foreground">No recent games.</p>
+            ) : (
+              <div className="space-y-2">
+                {gameResults.map((result, index) => (
+                  <div
+                    key={index}
+                    className={`flex justify-between items-center text-sm ${
+                      result.outcome === "win"
+                        ? "text-primary"
+                        : result.outcome === "lose"
+                        ? "text-destructive"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    <span>
+                      {result.timestamp} - {result.winningHand.toUpperCase()} - Bet: {result.betAmount.toLocaleString()} $USD
+                    </span>
+                    <span className="font-bold flex items-center gap-1">
+                      {result.outcome === "win" ? `+${result.payout.toLocaleString()}` : result.outcome === "lose" ? `-${result.betAmount.toLocaleString()}` : "Push"} $USD
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </ScrollArea>
+        </div>
+
         {showOutcomeDisplay && lastGameOutcome && (
           <GameOutcomeDisplay
             outcome={lastGameOutcome}
@@ -174,6 +214,7 @@ const BaccaratGame = () => {
             payout={lastGamePayout}
             message={lastGameMessage}
             onPlayAgain={initializeGame}
+            betId={null}
           />
         )}
       </div>

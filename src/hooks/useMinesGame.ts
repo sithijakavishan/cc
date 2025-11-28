@@ -51,13 +51,21 @@ export const useMinesGame = () => {
         setBetAmount(parsedActiveState.betAmount);
         setNumberOfMines(parsedActiveState.numberOfMines);
         setGrid(parsedActiveState.grid);
-        setGameState(parsedActiveState.gameState);
+        // Auto-resolve by cashing out when resuming
+        if (parsedActiveState.gameState === 'playing') {
+          setGameState('gameOver');
+          const payout = parsedActiveState.lastGameBetAmount * parsedActiveState.currentMultiplier;
+          setLastGamePayout(payout);
+          setLastGameMessage("Game auto-resolved: You cashed out!");
+          toast.info("Mines game auto-resolved - auto-cashing out.");
+        } else {
+          setGameState(parsedActiveState.gameState);
+        }
         setCurrentMultiplier(parsedActiveState.currentMultiplier);
         setCellsClickedCount(parsedActiveState.cellsClickedCount);
         setGameResults(parsedActiveState.gameResults);
         setLastGameBetAmount(parsedActiveState.lastGameBetAmount);
-        setLastBetId(parsedActiveState.lastBetId); // Load lastBetId
-        toast.info("Mines game resumed from previous state.");
+        setLastBetId(parsedActiveState.lastBetId);
       } else {
         const storedPreferences = localStorage.getItem(LOCAL_STORAGE_PREFERENCES_KEY);
         if (storedPreferences) {

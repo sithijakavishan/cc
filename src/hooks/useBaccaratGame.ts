@@ -55,7 +55,7 @@ export const useBaccaratGame = () => {
         setPlayerHand(parsedActiveState.playerHand);
         setBankerHand(parsedActiveState.bankerHand);
         setBetAmount(parsedActiveState.betAmount);
-        // If caught during dealing, move to game over to show results; otherwise resume the saved state
+        // Auto-resolve if caught mid-dealing, otherwise resume
         setGameState(parsedActiveState.gameState === 'dealing' ? 'gameOver' : parsedActiveState.gameState);
         setGameResults(parsedActiveState.gameResults);
         setMessage(parsedActiveState.message);
@@ -64,10 +64,13 @@ export const useBaccaratGame = () => {
         setTotalBet(parsedActiveState.totalBet);
         setLastGameBetAmount(parsedActiveState.lastGameBetAmount);
         setLastBetId(parsedActiveState.lastBetId);
-        // Clear animation indices when resuming so cards display without animation
         setAnimatePlayerCardIndex(null);
         setAnimateBankerCardIndex(null);
-        toast.info("Baccarat game resumed from previous state.");
+        if (parsedActiveState.gameState === 'dealing') {
+          toast.info("Auto-completing your baccarat hand.");
+        } else {
+          toast.info("Baccarat game resumed from previous state.");
+        }
       } else {
         const storedPreferences = localStorage.getItem(LOCAL_STORAGE_PREFERENCES_KEY);
         if (storedPreferences) {
