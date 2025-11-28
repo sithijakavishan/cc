@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react"; // Import useEffect
+import React, { useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,11 +13,11 @@ import { cn } from "@/lib/utils";
 import GameOutcomeDisplay from "@/components/GameOutcomeDisplay";
 import CardDisplay from "@/components/CardDisplay";
 import { useBlackjackGame } from "@/hooks/useBlackjackGame";
-import { useGameStatus } from "@/context/GameStatusContext"; // Import useGameStatus
+import { useGameStatus } from "@/context/GameStatusContext";
 
 const BlackjackGame = () => {
   const { user, globalSettings } = useAuth();
-  const { setIsGameInPlay } = useGameStatus(); // Use the game status context
+  const { setIsGameInPlay } = useGameStatus();
   const {
     playerHand,
     dealerHand,
@@ -43,7 +43,6 @@ const BlackjackGame = () => {
     stand,
   } = useBlackjackGame();
 
-  // Update global game status based on Blackjack's gameState
   useEffect(() => {
     setIsGameInPlay(gameState !== "betting" && gameState !== "gameOver");
   }, [gameState, setIsGameInPlay]);
@@ -67,7 +66,6 @@ const BlackjackGame = () => {
         <div className="text-center text-2xl font-bold text-primary animate-fade-in z-20 py-4">
           {message}
         </div>
-        {/* Status indicator */}
         <div className="text-center text-sm text-muted-foreground mb-2">
           Status: {user ? `Logged in as ${user.email.split('@')[0]}` : "Not logged in"} | Game State: {gameState}
         </div>

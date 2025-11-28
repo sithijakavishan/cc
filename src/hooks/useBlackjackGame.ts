@@ -11,14 +11,13 @@ interface GameCard {
 }
 
 interface GameResult {
-  betId: string; // New: Unique ID for the bet
+  betId: string;
   betAmount: number;
   outcome: "win" | "lose" | "push";
   payout: number;
   timestamp: string;
 }
 
-// Server URL for API calls
 const SERVER_URL = "http://localhost:3001";
 
 const LOCAL_STORAGE_PREFERENCES_KEY = "blackjackGamePreferences";
@@ -45,19 +44,17 @@ export const useBlackjackGame = () => {
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
   const [lastBetId, setLastBetId] = useState<string | null>(null);
 
-  // Helper to calculate hand value (client-side display only, server determines actual)
   const calculateHandValueClient = useCallback((hand: GameCard[]): number => {
     let value = hand.reduce((sum, card) => sum + card.value, 0);
     let aces = hand.filter(card => card.rank === "A").length;
   
     while (value > 21 && aces > 0) {
-      value -= 10; // Change Ace from 11 to 1
+      value -= 10;
       aces--;
     }
     return value;
   }, []);
 
-  // Initialize game or load active state
   useEffect(() => {
     try {
       const storedActiveState = localStorage.getItem(LOCAL_STORAGE_ACTIVE_GAME_KEY);
@@ -87,7 +84,6 @@ export const useBlackjackGame = () => {
     }
   }, []);
 
-  // Persist preferences (betAmount, gameResults) to local storage
   useEffect(() => {
     const preferencesToSave = {
       betAmount,
@@ -96,7 +92,6 @@ export const useBlackjackGame = () => {
     localStorage.setItem(LOCAL_STORAGE_PREFERENCES_KEY, JSON.stringify(preferencesToSave));
   }, [betAmount, gameResults]);
 
-  // Persist active game state to local storage
   useEffect(() => {
     if (gameState !== "betting" && gameState !== "gameOver") {
       const activeStateToSave = {
@@ -130,7 +125,6 @@ export const useBlackjackGame = () => {
     setLastGameBetAmount(0);
     setLastBetId(null);
 
-    // Reset game state on the server too
     if (user) {
       try {
         console.log("Frontend: Sending reset request to server for userId:", user.id);
@@ -147,7 +141,6 @@ export const useBlackjackGame = () => {
         }
       } catch (error) {
         console.error("Frontend: Error during server reset:", error);
-        // Don't toast here, as it might be expected if server is down
       }
     }
   }, [user]);
@@ -227,12 +220,12 @@ export const useBlackjackGame = () => {
         }
       } else {
         toast.error(data.error || "Failed to complete dealer's turn.");
-        setGameState("gameOver"); // Force game over on error
+        setGameState("gameOver");
       }
     } catch (error) {
       console.error("Frontend: Error during dealer's turn:", error);
       toast.error("Network error: Could not connect to the Blackjack server. Please ensure the server is running.");
-      setGameState("gameOver"); // Force game over on network error
+      setGameState("gameOver");
     }
   }, [user, endGame]);
 
@@ -269,7 +262,6 @@ export const useBlackjackGame = () => {
       console.log("Frontend: Received deal response:", data);
 
       if (response.ok) {
-        // Log the initial bet (client-side for now)
         const betId = logBet(user.id, "blackjack", betAmount, "in_progress", -betAmount, { initialBet: betAmount });
         setLastBetId(betId);
         updateBalance(-betAmount, "game_bet", "Blackjack initial bet", betId);
@@ -282,7 +274,6 @@ export const useBlackjackGame = () => {
         setMessage(data.message);
         console.log("Frontend: Player hand:", data.playerHand, "Dealer hand:", data.dealerHand, "New game state:", data.gameState, "Message:", data.message);
 
-        // Animate cards
         setAnimatePlayerCardIndex(0);
         setTimeout(() => setAnimateDealerCardIndex(0), 500);
         setTimeout(() => setAnimatePlayerCardIndex(1), 1000);
@@ -298,12 +289,12 @@ export const useBlackjackGame = () => {
       } else {
         toast.error(data.error || "Failed to deal initial cards.");
         console.error("Frontend: Server responded with error:", data.error);
-        setGameState("betting"); // Return to betting state on error
+        setGameState("betting");
       }
     } catch (error) {
       console.error("Frontend: Error dealing initial cards:", error);
       toast.error("Network error: Could not connect to the Blackjack server. Please ensure the server is running.");
-      setGameState("betting"); // Return to betting state on network error
+      setGameState("betting");
     }
   };
 
@@ -326,10 +317,10 @@ export const useBlackjackGame = () => {
 
       if (response.ok) {
         setPlayerHand(data.playerHand);
-        setDealerHand(data.dealerHand); // Dealer hand might be updated if player busts
+        setDealerHand(data.dealerHand);
         setGameState(data.gameState);
         setMessage(data.message);
-        setAnimatePlayerCardIndex(data.playerHand.length - 1); // Animate new card
+        setAnimatePlayerCardIndex(data.playerHand.length - 1);
         console.log("Frontend: Player hand updated:", data.playerHand, "New game state:", data.gameState, "Message:", data.message);
 
         setTimeout(() => setAnimatePlayerCardIndex(null), 500);

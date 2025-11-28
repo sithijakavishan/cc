@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import { createServer } from 'http';
-import { randomBytes } from 'crypto'; // Changed from webcrypto to randomBytes
+import { randomBytes } from 'crypto';
 
 console.log('Blackjack server: Starting up...');
 
@@ -47,11 +47,11 @@ const createDeck = (): GameCard[] => {
 
 const shuffleDeck = (deck: GameCard[]): GameCard[] => {
   const array = [...deck];
-  const randomBuffer = randomBytes(array.length * 4); // Generate enough random bytes
+  const randomBuffer = randomBytes(array.length * 4);
   const randomNumbers = new Uint32Array(randomBuffer.buffer);
 
   for (let i = array.length - 1; i > 0; i--) {
-    const j = randomNumbers[i] % (i + 1); // Use random number for index
+    const j = randomNumbers[i] % (i + 1);
     [array[i], array[j]] = [array[j], array[i]];
   }
   return array;
