@@ -2,12 +2,19 @@
 
 import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
-import { Users } from "lucide-react"; // Import Users icon
+import { Users, Trash2 } from "lucide-react"; // Import Users icon
 import GameResetPanel from "@/components/GameResetPanel";
 
 const AdminDashboard = () => {
-  const { users, betsLog } = useAuth();
+  const { users, betsLog, clearBetsLog } = useAuth();
+
+  const handleClearStats = () => {
+    if (window.confirm("Are you sure you want to clear all bet statistics? This action cannot be undone.")) {
+      clearBetsLog();
+    }
+  };
 
   const totalUsers = users.length;
   const totalBalance = users.reduce((sum, user) => sum + user.balance, 0);
@@ -92,6 +99,23 @@ const AdminDashboard = () => {
 
       <div className="grid gap-4 md:grid-cols-2">
         <GameResetPanel />
+        <Card className="bg-red-950 border-red-800">
+          <CardHeader>
+            <CardTitle className="text-red-400">Danger Zone</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Button 
+              onClick={handleClearStats}
+              className="w-full bg-red-600 hover:bg-red-700 text-white"
+              variant="destructive"
+            >
+              <Trash2 className="mr-2 h-4 w-4" /> Clear All Statistics
+            </Button>
+            <p className="text-xs text-red-300 mt-2">
+              Clears all bet logs and resets house profit/loss metrics.
+            </p>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

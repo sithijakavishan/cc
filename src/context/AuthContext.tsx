@@ -79,6 +79,7 @@ interface AuthContextType {
   reportBet: (userId: string, betLogId: string, reason: string) => void;
   updateReportStatus: (reportId: string, newStatus: "pending" | "reviewed" | "resolved") => void;
   resetUserGames: (userIds: string[]) => void; // New: Reset games for selected users
+  clearBetsLog: () => void; // New: Clear all bet logs
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -387,6 +388,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     toast.success(`Game states cleared for all players.`);
   }, []);
 
+  const clearBetsLog = useCallback(() => {
+    setBetsLog([]);
+    toast.success("All bet statistics have been cleared.");
+  }, []);
+
   return (
     <AuthContext.Provider
       value={{
@@ -410,6 +416,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         reportBet,
         updateReportStatus,
         resetUserGames,
+        clearBetsLog,
       }}
     >
       {children}
