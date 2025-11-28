@@ -64,10 +64,9 @@ const calculateHandValue = (hand: GameCard[]): number => {
 };
 
 const LOCAL_STORAGE_PREFERENCES_KEY = "blackjackGamePreferences";
-const LOCAL_STORAGE_ACTIVE_GAME_KEY = "blackjackActiveGameState";
 
 export const useBlackjackGame = () => {
-  const { user, updateBalance, globalSettings, logBet } = useAuth(); // Added logBet
+  const { user, updateBalance, globalSettings, logBet } = useAuth();
   const [deck, setDeck] = useState<GameCard[]>([]);
   const [playerHand, setPlayerHand] = useState<GameCard[]>([]);
   const [dealerHand, setDealerHand] = useState<GameCard[]>([]);
@@ -83,43 +82,28 @@ export const useBlackjackGame = () => {
 
   const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
   const [lastGamePayout, setLastGamePayout] = useState<number>(0);
-  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0); // Track bet for current round
+  const [lastGameBetAmount, setLastGameBetAmount] = useState<number>(0);
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
-  const [lastBetId, setLastBetId] = useState<string | null>(null); // New: Store the betId for reporting
+  const [lastBetId, setLastBetId] = useState<string | null>(null);
 
-  // Initialize game or load active state
+  // Load preferences on mount
   useEffect(() => {
     try {
-      const storedActiveState = localStorage.getItem(LOCAL_STORAGE_ACTIVE_GAME_KEY);
-      if (storedActiveState) {
-        const parsedActiveState = JSON.parse(storedActiveState);
-        setDeck(parsedActiveState.deck);
-        setPlayerHand(parsedActiveState.playerHand);
-        setDealerHand(parsedActiveState.dealerHand);
-        setBetAmount(parsedActiveState.betAmount);
-        setGameState(parsedActiveState.gameState);
-        setGameResults(parsedActiveState.gameResults);
-        setMessage(parsedActiveState.message);
-        setLastGameBetAmount(parsedActiveState.lastGameBetAmount);
-        setLastBetId(parsedActiveState.lastBetId); // Load lastBetId
-        toast.info("Blackjack game resumed from previous state.");
-      } else {
-        const storedPreferences = localStorage.getItem(LOCAL_STORAGE_PREFERENCES_KEY);
-        if (storedPreferences) {
-          const parsedPreferences = JSON.parse(storedPreferences);
-          setBetAmount(parsedPreferences.betAmount || 10);
-          setGameResults(parsedPreferences.gameResults || []);
-        }
-        initializeGame(); // Initialize a new game if no active state
+      const storedPreferences = localStorage.getItem(LOCAL_STORAGE_PREFERENCES_KEY);
+      if (storedPreferences) {
+        const parsedPreferences = JSON.parse(storedPreferences);
+        setBetAmount(parsedPreferences.betAmount || 10);
+        setGameResults(parsedPreferences.gameResults || []);
       }
+      initializeGame();
     } catch (error) {
-      console.error("Failed to load Blackjack game state from local storage:", error);
-      initializeGame(); // Fallback to initial state on error
+      console.error("Failed to load Blackjack preferences:", error);
+      initializeGame();
     }
   }, []);
 
-  // Persist preferences (betAmount, gameResults) to local storage
+  // Persist preferences only (betAmount, gameResults)
   useEffect(() => {
     const preferencesToSave = {
       betAmount,
@@ -127,26 +111,6 @@ export const useBlackjackGame = () => {
     };
     localStorage.setItem(LOCAL_STORAGE_PREFERENCES_KEY, JSON.stringify(preferencesToSave));
   }, [betAmount, gameResults]);
-
-  // Persist active game state to local storage
-  useEffect(() => {
-    if (gameState !== "betting" && gameState !== "gameOver") {
-      const activeStateToSave = {
-        deck,
-        playerHand,
-        dealerHand,
-        betAmount,
-        gameState,
-        gameResults, // Include gameResults for consistency
-        message,
-        lastGameBetAmount,
-        lastBetId, // Save lastBetId
-      };
-      localStorage.setItem(LOCAL_STORAGE_ACTIVE_GAME_KEY, JSON.stringify(activeStateToSave));
-    } else if (gameState === "gameOver") {
-      localStorage.removeItem(LOCAL_STORAGE_ACTIVE_GAME_KEY); // Clear active state after game over
-    }
-  }, [deck, playerHand, dealerHand, betAmount, gameState, gameResults, message, lastGameBetAmount, lastBetId]);
 
 
   const initializeGame = useCallback(() => {
