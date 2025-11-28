@@ -138,17 +138,14 @@ export const useBlackjackGame = () => {
           setAnimatePlayerCardIndex(null);
           setAnimateDealerCardIndex(null);
           
-          // Auto-complete if caught mid-dealing
+          // Handle refresh during different game states
           if (parsedRound.gameState === 'dealing') {
-            setGameState("gameOver");
-            setMessage("Auto-completed: Finishing your hand...");
-            
-            // Ensure both hands have 2 cards for a complete initial hand
+            // Just finish dealing, move to playerTurn and let player decide
             let playerHand = [...parsedRound.playerHand];
             let dealerHand = [...parsedRound.dealerHand];
             let deck = [...parsedRound.deck];
             
-            // Complete initial hand if incomplete
+            // Complete initial hand if incomplete (get to 2 cards each)
             while (playerHand.length < 2 && deck.length > 0) {
               playerHand.push(deck.pop()!);
             }
@@ -159,9 +156,18 @@ export const useBlackjackGame = () => {
             setPlayerHand(playerHand);
             setDealerHand(dealerHand);
             setDeck(deck);
+            setGameState("playerTurn");
+            setMessage("Your turn! Hit or Stand?");
+            toast.info("Finished dealing. Your turn!");
+            setIsInitialized(true);
+            return;
+          } else if (parsedRound.gameState === 'dealerTurn') {
+            // Auto-complete: finish dealer's turn and game
+            let playerHand = [...parsedRound.playerHand];
+            let dealerHand = [...parsedRound.dealerHand];
+            let deck = [...parsedRound.deck];
             
             const playerValue = calculateHandValue(playerHand);
-            const dealerValue = calculateHandValue(dealerHand);
             
             // Auto-play dealer hits
             let finalDealerHand = [...dealerHand];
@@ -235,12 +241,14 @@ export const useBlackjackGame = () => {
               localStorage.removeItem(LOCAL_STORAGE_ACTIVE_ROUND_KEY);
             };
             
+            setGameState("gameOver");
             setTimeout(autoPlayDealer, 500);
-            toast.info("Auto-completed your blackjack hand.");
+            toast.info("Auto-completed dealer's turn.");
             setIsInitialized(true);
             return;
           }
           
+          // Resume normal game state (playerTurn)
           setGameState(parsedRound.gameState);
           setMessage(parsedRound.gameState === 'playerTurn' ? "Your turn! Hit or Stand?" : "Resuming game...");
           toast.info("Resumed your blackjack hand.");
