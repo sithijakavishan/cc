@@ -137,8 +137,109 @@ export const useBlackjackGame = () => {
           setLastBetId(parsedRound.betId);
           setAnimatePlayerCardIndex(null);
           setAnimateDealerCardIndex(null);
-          // If caught during dealing, move to player's turn; otherwise resume the saved state
-          setGameState(parsedRound.gameState === 'dealing' ? 'playerTurn' : parsedRound.gameState);
+          
+          // Auto-complete if caught mid-dealing
+          if (parsedRound.gameState === 'dealing') {
+            setGameState("gameOver");
+            setMessage("Auto-completed: Finishing your hand...");
+            
+            // Ensure both hands have 2 cards for a complete initial hand
+            let playerHand = [...parsedRound.playerHand];
+            let dealerHand = [...parsedRound.dealerHand];
+            let deck = [...parsedRound.deck];
+            
+            // Complete initial hand if incomplete
+            while (playerHand.length < 2 && deck.length > 0) {
+              playerHand.push(deck.pop()!);
+            }
+            while (dealerHand.length < 2 && deck.length > 0) {
+              dealerHand.push(deck.pop()!);
+            }
+            
+            setPlayerHand(playerHand);
+            setDealerHand(dealerHand);
+            setDeck(deck);
+            
+            const playerValue = calculateHandValue(playerHand);
+            const dealerValue = calculateHandValue(dealerHand);
+            
+            // Auto-play dealer hits
+            let finalDealerHand = [...dealerHand];
+            let finalDeck = [...deck];
+            
+            const autoPlayDealer = () => {
+              while (calculateHandValue(finalDealerHand) < 17 && finalDeck.length > 0) {
+                finalDealerHand.push(finalDeck.pop()!);
+              }
+              
+              // Determine outcome
+              const dealerFinalValue = calculateHandValue(finalDealerHand);
+              let outcome: "win" | "lose" | "push";
+              let basePayout = 0;
+              let finalMessage = "";
+              
+              if (playerValue > 21) {
+                outcome = "lose";
+                finalMessage = "Auto-completed: You busted!";
+              } else if (dealerFinalValue > 21) {
+                outcome = "win";
+                basePayout = parsedRound.betAmount * 2;
+                finalMessage = "Auto-completed: Dealer busted! You win!";
+              } else if (playerValue > dealerFinalValue) {
+                outcome = "win";
+                basePayout = parsedRound.betAmount * 2;
+                finalMessage = "Auto-completed: You win!";
+              } else if (dealerFinalValue > playerValue) {
+                outcome = "lose";
+                finalMessage = "Auto-completed: Dealer wins!";
+              } else {
+                outcome = "push";
+                basePayout = parsedRound.betAmount;
+                finalMessage = "Auto-completed: It's a push!";
+              }
+              
+              // End game with outcome
+              const houseEdge = globalSettings.globalHouseEdge;
+              const houseEdgeFactor = 1 - (houseEdge / 100);
+              let balanceChange = 0;
+              
+              if (outcome === "win") {
+                const actualPayout = basePayout * houseEdgeFactor;
+                balanceChange = actualPayout - parsedRound.betAmount;
+                toast.success(`${finalMessage} Gained ${balanceChange.toLocaleString()} $USD.`);
+              } else if (outcome === "lose") {
+                balanceChange = -parsedRound.betAmount;
+                toast.error(`${finalMessage} Lost ${parsedRound.betAmount.toLocaleString()} $USD.`);
+              } else {
+                balanceChange = 0;
+                toast.info(`${finalMessage} Your bet is returned.`);
+              }
+              
+              if (user) {
+                updateBalance(balanceChange, outcome === "win" ? "game_win" : outcome === "lose" ? "game_loss" : "game_push", finalMessage, parsedRound.betId);
+                const newResult: GameResult = {
+                  betId: parsedRound.betId,
+                  betAmount: parsedRound.betAmount,
+                  outcome,
+                  payout: balanceChange,
+                  timestamp: new Date().toLocaleTimeString(),
+                };
+                setGameResults((prev) => [newResult, ...prev].slice(0, 10));
+              }
+              
+              setLastGameOutcome(outcome);
+              setLastGamePayout(balanceChange);
+              setLastGameMessage(finalMessage);
+              setShowOutcomeDisplay(true);
+            };
+            
+            setTimeout(autoPlayDealer, 500);
+            toast.info("Auto-completed your blackjack hand.");
+            setIsInitialized(true);
+            return;
+          }
+          
+          setGameState(parsedRound.gameState);
           setMessage(parsedRound.gameState === 'playerTurn' ? "Your turn! Hit or Stand?" : "Resuming game...");
           toast.info("Resumed your blackjack hand.");
           setIsInitialized(true);
