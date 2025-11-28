@@ -4,6 +4,7 @@ import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/context/AuthContext";
 import { Users } from "lucide-react"; // Import Users icon
+import GameResetPanel from "@/components/GameResetPanel";
 
 const AdminDashboard = () => {
   const { users } = useAuth();
@@ -67,7 +68,10 @@ const AdminDashboard = () => {
           </CardContent>
         </Card>
       </div>
-      {/* More dashboard content can go here */}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <GameResetPanel />
+      </div>
     </div>
   );
 };

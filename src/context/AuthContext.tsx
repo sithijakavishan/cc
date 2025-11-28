@@ -78,6 +78,7 @@ interface AuthContextType {
   logBet: (userId: string, gameType: string, betAmount: number, outcome: string, payout: number, details: any) => string;
   reportBet: (userId: string, betLogId: string, reason: string) => void;
   updateReportStatus: (reportId: string, newStatus: "pending" | "reviewed" | "resolved") => void;
+  resetUserGames: (userIds: string[]) => void; // New: Reset games for selected users
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -367,6 +368,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     toast.success(`Report status updated to ${newStatus}.`);
   }, []);
 
+  const resetUserGames = useCallback((userIds: string[]) => {
+    // Games use localStorage with keys like:
+    // blackjackActiveRound, blackjackGamePreferences
+    // baccaratActiveGame, baccaratGamePreferences
+    // minesActiveGame, minesGamePreferences
+    // plinkoActiveGame, plinkoGamePreferences
+    const gamePrefixes = ["blackjack", "baccarat", "mines", "plinko"];
+    const suffixes = ["ActiveRound", "ActiveGame", "GamePreferences", "Preferences"];
+    
+    gamePrefixes.forEach((prefix) => {
+      suffixes.forEach((suffix) => {
+        const key = `${prefix}${suffix}`;
+        localStorage.removeItem(key);
+      });
+    });
+    
+    toast.success(`Game states cleared for all players.`);
+  }, []);
 
   return (
     <AuthContext.Provider
@@ -390,6 +409,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         logBet,
         reportBet,
         updateReportStatus,
+        resetUserGames,
       }}
     >
       {children}
