@@ -126,13 +126,25 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
             if (storedActiveState) {
                 const parsedActiveState = JSON.parse(storedActiveState);
                 // Auto-resolve dropping state
-                if (parsedActiveState.gameState === 'dropping') {
-                    setGameState('gameOver');
-                    const winnings = parsedActiveState.lastGameBetAmount * parsedActiveState.finalMultiplier;
+                const isAutoComplete = parsedActiveState.gameState === 'dropping';
+                setBetAmount(parsedActiveState.betAmount);
+                setRisk(parsedActiveState.risk);
+                setRows(parsedActiveState.rows);
+                setChipsToDropNextClick(parsedActiveState.chipsToDropNextClick);
+                setGameResults(parsedActiveState.gameResults);
+                setLastGameBetAmount(parsedActiveState.lastGameBetAmount);
+                setLastBetId(parsedActiveState.lastBetId);
+                
+                if (isAutoComplete) {
+                    // Auto-complete: instant resolve without balls stuck mid-grid
+                    const multiplier = parsedActiveState.finalMultiplier || getMultipliers(parsedActiveState.rows[0], parsedActiveState.risk)[Math.floor(Math.random() * getMultipliers(parsedActiveState.rows[0], parsedActiveState.risk).length)];
+                    const winnings = parsedActiveState.lastGameBetAmount * multiplier;
+                    const slotIndex = getMultipliers(parsedActiveState.rows[0], parsedActiveState.risk).indexOf(multiplier);
+                    
                     const newResult: GameResult = {
                         betId: parsedActiveState.lastBetId || 'unknown',
                         betAmount: parsedActiveState.lastGameBetAmount,
-                        multiplier: parsedActiveState.finalMultiplier,
+                        multiplier,
                         winnings,
                         timestamp: new Date().toLocaleTimeString(),
                         risk: parsedActiveState.risk,
@@ -140,26 +152,25 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
                         outcome: winnings > parsedActiveState.lastGameBetAmount ? 'win' : winnings < parsedActiveState.lastGameBetAmount ? 'lose' : 'push',
                         autoCompleted: true,
                     };
+                    
+                    setFinalMultiplier(multiplier);
+                    setFinalMultiplierIndex(slotIndex);
+                    setChipPositions([]); // Clear chip positions - no frozen balls!
+                    setCurrentRunResults([{ multiplier, index: slotIndex, bet: parsedActiveState.lastGameBetAmount }]);
                     setGameResults([newResult, ...parsedActiveState.gameResults].slice(0, 10));
-                    setFinalMultiplier(parsedActiveState.finalMultiplier);
+                    setMessage(`Auto-completed: Hit ${multiplier.toFixed(2)}x!`);
+                    setGameState('gameOver');
                     toast.info("Plinko game auto-completed - chip landed!");
                 } else {
                     setGameState(parsedActiveState.gameState);
+                    setCurrentRunResults(parsedActiveState.currentRunResults);
+                    setFinalMultiplier(parsedActiveState.finalMultiplier);
+                    setChipPositions(parsedActiveState.chipPositions);
+                    setFinalMultiplierIndex(parsedActiveState.finalMultiplierIndex);
+                    setMessage(parsedActiveState.message);
+                    setChipsInPlay(parsedActiveState.chipsInPlay);
+                    toast.info("Plinko game resumed from previous state.");
                 }
-                setBetAmount(parsedActiveState.betAmount);
-                setRisk(parsedActiveState.risk);
-                setRows(parsedActiveState.rows);
-                setChipsToDropNextClick(parsedActiveState.chipsToDropNextClick);
-                setCurrentRunResults(parsedActiveState.currentRunResults);
-                setFinalMultiplier(parsedActiveState.finalMultiplier);
-                setGameResults(parsedActiveState.gameResults);
-                setChipPositions(parsedActiveState.chipPositions);
-                setFinalMultiplierIndex(parsedActiveState.finalMultiplierIndex);
-                setMessage(parsedActiveState.message);
-                setChipsInPlay(parsedActiveState.chipsInPlay);
-                setLastGameBetAmount(parsedActiveState.lastGameBetAmount);
-                setLastBetId(parsedActiveState.lastBetId); // Load lastBetId
-                toast.info("Plinko game resumed from previous state.");
             } else {
                 const storedPreferences = localStorage.getItem(LOCAL_STORAGE_PREFERENCES_KEY);
                 if (storedPreferences) {
