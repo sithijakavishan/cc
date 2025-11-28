@@ -9,7 +9,7 @@
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
-    "start-server": "cd server && npm install && npm start"
+    "start-server": "cd server && npm install && npm run build && npm start"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",

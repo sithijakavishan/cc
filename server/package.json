@@ -2,9 +2,10 @@
   "name": "leo-bets-server",
   "version": "1.0.0",
   "description": "Backend server for Leo Bets game logic",
-  "main": "index.ts",
+  "main": "dist/index.js",
   "scripts": {
-    "start": "ts-node index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
     "dev": "ts-node-dev --respawn --transpile-only index.ts"
   },
   "keywords": [],
