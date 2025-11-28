@@ -139,6 +139,7 @@ export const useBlackjackGame = () => {
         });
       } catch (error) {
         console.error("Failed to reset server game state:", error);
+        // Don't toast here, as it might be expected if server is down
       }
     }
   }, [user]);
@@ -218,7 +219,7 @@ export const useBlackjackGame = () => {
       }
     } catch (error) {
       console.error("Error during dealer's turn:", error);
-      toast.error("Network error during dealer's turn.");
+      toast.error("Network error: Could not connect to the Blackjack server. Please ensure the server is running.");
       setGameState("gameOver"); // Force game over on network error
     }
   }, [user, endGame]);
@@ -279,7 +280,7 @@ export const useBlackjackGame = () => {
       }
     } catch (error) {
       console.error("Error dealing initial cards:", error);
-      toast.error("Network error when dealing cards.");
+      toast.error("Network error: Could not connect to the Blackjack server. Please ensure the server is running.");
       setGameState("betting"); // Return to betting state on network error
     }
   };
@@ -314,7 +315,7 @@ export const useBlackjackGame = () => {
       }
     } catch (error) {
       console.error("Error during hit action:", error);
-      toast.error("Network error during hit action.");
+      toast.error("Network error: Could not connect to the Blackjack server. Please ensure the server is running.");
     }
   };
 
@@ -339,7 +340,7 @@ export const useBlackjackGame = () => {
       }
     } catch (error) {
       console.error("Error during stand action:", error);
-      toast.error("Network error during stand action.");
+      toast.error("Network error: Could not connect to the Blackjack server. Please ensure the server is running.");
     }
   };
 
