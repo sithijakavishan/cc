@@ -48,8 +48,8 @@ const getMultipliers = (rows: number, risk: RiskLevel): number[] => {
     }
     
     let riskFactorMultiplier = 1; 
-    if (risk === "low") riskFactorMultiplier = 0.5; 
-    else if (risk === "medium") riskFactorMultiplier = 1;
+    if (risk === "low") riskFactorMultiplier = 0.8; 
+    else if (risk === "medium") riskFactorMultiplier = 1.15;
     else if (risk === "high") riskFactorMultiplier = 2; 
 
     const targetExpectedValue = 0.99; 
