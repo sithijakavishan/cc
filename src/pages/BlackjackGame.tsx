@@ -57,6 +57,10 @@ const BlackjackGame = () => {
         <div className="text-center text-2xl font-bold text-primary animate-fade-in z-20 py-4">
           {message}
         </div>
+        {/* Status indicator */}
+        <div className="text-center text-sm text-muted-foreground mb-2">
+          Status: {user ? `Logged in as ${user.email.split('@')[0]}` : "Not logged in"} | Game State: {gameState}
+        </div>
         {globalSettings.globalHouseEdge >= 50 && (
             <p className="text-center text-red-500 font-bold mb-4">
                 ⚠️ Warning: Global House Edge is set very high ({globalSettings.globalHouseEdge}%). This will significantly reduce payouts.
