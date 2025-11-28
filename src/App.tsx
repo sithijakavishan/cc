@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
+import { GameProvider } from "./context/GameContext";
 import Layout from "./components/Layout";
 import AdminLayout from "./components/AdminLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -30,6 +31,7 @@ const App = () => {
         <Sonner />
         <BrowserRouter>
           <AuthProvider>
+            <GameProvider>
             <Routes>
               {/* Main site layout for general pages */}
               <Route path="/" element={<Layout />}>
@@ -57,6 +59,7 @@ const App = () => {
                 <Route path="*" element={<NotFound />} />
               </Route>
             </Routes>
+            </GameProvider>
           </AuthProvider>
         </BrowserRouter>
       </TooltipProvider>

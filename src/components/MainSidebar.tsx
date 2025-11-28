@@ -5,6 +5,8 @@ import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Gem, ChevronDown } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useGame } from "@/context/GameContext";
+import { toast } from "sonner";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,10 +21,22 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { sidebarNavItems } from "@/data/games";
 import VipCard from "./VipCard"; // Import the new VipCard component
 
+const gameRoutes = ["/blackjack", "/mines", "/plinko", "/baccarat"];
+
 const MainSidebar = () => {
   const location = useLocation();
   const { user, logout } = useAuth();
+  const { activeBetGame, isBetInProgress } = useGame();
   const [activeTab, setActiveTab] = useState("casino"); // State for Casino/Sports toggle
+
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (isBetInProgress && gameRoutes.includes(href) && href !== location.pathname) {
+      e.preventDefault();
+      toast.error(`Finish your current ${activeBetGame} game before switching!`);
+      return false;
+    }
+    return true;
+  };
 
   return (
     <aside className="w-64 bg-background text-foreground p-4 flex flex-col h-full animate-slide-in-left border-r border-border">
@@ -65,15 +79,18 @@ const MainSidebar = () => {
               )}
               {section.items.map((item) => {
                 const isActive = location.pathname === item.href;
+                const isBlocked = isBetInProgress && gameRoutes.includes(item.href) && item.href !== location.pathname;
                 return (
                   <Link
                     key={item.name}
                     to={item.href}
+                    onClick={(e) => handleNavClick(e, item.href)}
                     className={cn(
                       "flex items-center gap-3 rounded-md px-3 py-3 text-sm font-medium transition-colors",
                       isActive
                         ? "bg-primary text-primary-foreground"
-                        : "text-foreground hover:bg-muted hover:text-foreground"
+                        : "text-foreground hover:bg-muted hover:text-foreground",
+                      isBlocked && "opacity-50 cursor-not-allowed"
                     )}
                   >
                     <item.icon className="h-5 w-5" />

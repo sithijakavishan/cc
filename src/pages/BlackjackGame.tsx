@@ -1,21 +1,23 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
+import { useGame } from "@/context/GameContext";
 import { History, Crown, XCircle, Hand, CheckCircle, Info } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import GameOutcomeDisplay from "@/components/GameOutcomeDisplay";
-import CardDisplay from "@/components/CardDisplay"; // Re-import CardDisplay from components
-import { useBlackjackGame } from "@/hooks/useBlackjackGame"; // Import the new hook
+import CardDisplay from "@/components/CardDisplay";
+import { useBlackjackGame } from "@/hooks/useBlackjackGame";
 
 const BlackjackGame = () => {
   const { user, globalSettings } = useAuth();
+  const { setActiveBetGame } = useGame();
   const {
     deck,
     playerHand,
@@ -40,6 +42,15 @@ const BlackjackGame = () => {
     hit,
     stand,
   } = useBlackjackGame();
+
+  useEffect(() => {
+    if (gameState !== "betting" && gameState !== "gameOver") {
+      setActiveBetGame("Blackjack");
+    } else {
+      setActiveBetGame(null);
+    }
+    return () => setActiveBetGame(null);
+  }, [gameState, setActiveBetGame]);
 
   return (
     <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">

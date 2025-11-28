@@ -1,23 +1,25 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
+import { useGame } from "@/context/GameContext";
 import { Bomb, Gem, Play, DollarSign, History, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import GameOutcomeDisplay from "@/components/GameOutcomeDisplay";
-import { useMinesGame } from "@/hooks/useMinesGame"; // Import the new hook
+import { useMinesGame } from "@/hooks/useMinesGame";
 
 const GRID_SIZE = 25; // 5x5 grid
 
 const MinesGame = () => {
   const { user, globalSettings } = useAuth();
+  const { setActiveBetGame } = useGame();
   const {
     betAmount,
     setBetAmount,
@@ -42,6 +44,15 @@ const MinesGame = () => {
     handleCashOut,
     handlePickRandomTile,
   } = useMinesGame();
+
+  useEffect(() => {
+    if (gameState === "playing") {
+      setActiveBetGame("Mines");
+    } else {
+      setActiveBetGame(null);
+    }
+    return () => setActiveBetGame(null);
+  }, [gameState, setActiveBetGame]);
 
   return (
     <div className="flex flex-col items-center justify-center py-2 bg-gray-900 text-white">

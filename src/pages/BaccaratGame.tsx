@@ -1,8 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
+import { useGame } from "@/context/GameContext";
 import { History } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -11,10 +12,11 @@ import GameOutcomeDisplay from "@/components/GameOutcomeDisplay";
 import CardDisplay from "@/components/CardDisplay";
 import GameControlsSidebar from "@/components/GameControlsSidebar";
 import { useBaccaratGame } from "@/hooks/useBaccaratGame";
-import { calculateBaccaratHandValue } from "@/utils/baccarat"; // Import from utils
+import { calculateBaccaratHandValue } from "@/utils/baccarat";
 
 const BaccaratGame = () => {
   const { user } = useAuth();
+  const { setActiveBetGame } = useGame();
   const {
     deck,
     playerHand,
@@ -43,6 +45,15 @@ const BaccaratGame = () => {
 
   const playerValue = calculateBaccaratHandValue(playerHand);
   const bankerValue = calculateBaccaratHandValue(bankerHand);
+
+  useEffect(() => {
+    if (gameState === "dealing") {
+      setActiveBetGame("Baccarat");
+    } else {
+      setActiveBetGame(null);
+    }
+    return () => setActiveBetGame(null);
+  }, [gameState, setActiveBetGame]);
 
   return (
     <div className="flex flex-grow"> {/* Changed from min-h-[calc(100vh-64px)] to flex-grow */}

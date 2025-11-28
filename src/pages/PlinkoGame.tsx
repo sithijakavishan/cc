@@ -6,16 +6,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
+import { useGame } from "@/context/GameContext";
 import { toast } from "sonner";
 import { History, Play, ChevronUp, ChevronDown, Repeat2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
-import { usePlinkoGame } from "@/hooks/usePlinkoGame"; // Import the new hook
+import { usePlinkoGame } from "@/hooks/usePlinkoGame";
 
 const PlinkoGame = () => {
     const { user } = useAuth();
+    const { setActiveBetGame } = useGame();
     const boardRef = useRef<HTMLDivElement>(null);
 
     const {
@@ -43,6 +45,15 @@ const PlinkoGame = () => {
         handleBetAmountModifier,
         handleDrop,
     } = usePlinkoGame(boardRef);
+
+    useEffect(() => {
+        if (gameState === "dropping" || chipsInPlay > 0) {
+            setActiveBetGame("Plinko");
+        } else {
+            setActiveBetGame(null);
+        }
+        return () => setActiveBetGame(null);
+    }, [gameState, chipsInPlay, setActiveBetGame]);
 
     const getMultiplierColor = (multiplier: number) => {
         if (multiplier < 0.5) return "bg-red-600";
