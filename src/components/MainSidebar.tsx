@@ -5,6 +5,7 @@ import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Gem, ChevronDown } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useGameStatus } from "@/context/GameStatusContext"; // Import useGameStatus
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,6 +23,7 @@ import VipCard from "./VipCard"; // Import the new VipCard component
 const MainSidebar = () => {
   const location = useLocation();
   const { user, logout } = useAuth();
+  const { isGameInPlay } = useGameStatus(); // Get game status
   const [activeTab, setActiveTab] = useState("casino"); // State for Casino/Sports toggle
 
   return (
@@ -41,6 +43,7 @@ const MainSidebar = () => {
             activeTab === "casino" ? "bg-primary text-primary-foreground hover:bg-primary/90" : "text-muted-foreground hover:bg-muted"
           )}
           onClick={() => setActiveTab("casino")}
+          disabled={isGameInPlay} // Disable if game is in play
         >
           CASINO
         </Button>
@@ -73,8 +76,15 @@ const MainSidebar = () => {
                       "flex items-center gap-3 rounded-md px-3 py-3 text-sm font-medium transition-colors",
                       isActive
                         ? "bg-primary text-primary-foreground"
-                        : "text-foreground hover:bg-muted hover:text-foreground"
+                        : "text-foreground hover:bg-muted hover:text-foreground",
+                      isGameInPlay && "pointer-events-none opacity-50" // Disable link if game is in play
                     )}
+                    onClick={(e) => {
+                      if (isGameInPlay) {
+                        e.preventDefault();
+                        alert("Please finish your current game before navigating!"); // Or use a toast
+                      }
+                    }}
                   >
                     <item.icon className="h-5 w-5" />
                     {item.name}
@@ -96,7 +106,7 @@ const MainSidebar = () => {
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="w-full justify-start relative h-1- rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-muted hover:text-foreground">
+              <Button variant="ghost" className="w-full justify-start relative h-1- rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-muted hover:text-foreground" disabled={isGameInPlay}>
                 <Avatar className="h-8 w-8 mr-2">
                   <AvatarFallback className="bg-primary text-primary-foreground">{user.email.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
@@ -128,7 +138,7 @@ const MainSidebar = () => {
       ) : (
         <div className="mt-auto pt-4 border-t border-border">
           <Link to="/login">
-            <Button className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">Login</Button>
+            <Button className="w-full bg-primary hover:bg-primary/90 text-primary-foreground" disabled={isGameInPlay}>Login</Button>
           </Link>
         </div>
       )}

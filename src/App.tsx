@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
+import { GameStatusProvider } from "./context/GameStatusContext"; // Import GameStatusProvider
 import Layout from "./components/Layout";
 import AdminLayout from "./components/AdminLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -30,33 +31,35 @@ const App = () => {
         <Sonner />
         <BrowserRouter>
           <AuthProvider>
-            <Routes>
-              {/* Main site layout for general pages */}
-              <Route path="/" element={<Layout />}>
-                <Route index element={<Index />} />
-                <Route path="login" element={<Login />} />
-                {/* Protected Routes for authenticated users */}
-                <Route element={<ProtectedRoute />}>
-                  <Route path="games" element={<GamesPage />} />
-                  <Route path="blackjack" element={<BlackjackGame />} />
-                  <Route path="mines" element={<MinesGame />} />
-                  <Route path="plinko" element={<PlinkoGame />} />
-                  <Route path="baccarat" element={<BaccaratGame />} />
-                  {/* Add other player games here */}
-                </Route>
-                {/* Admin Protected Routes */}
-                <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
-                  <Route path="admin" element={<AdminLayout />}>
-                    <Route index element={<AdminDashboard />} />
-                    <Route path="users" element={<AdminUsers />} />
-                    <Route path="settings" element={<AdminSettings />} />
-                    {/* Add other admin routes here */}
+            <GameStatusProvider> {/* Wrap AuthProvider with GameStatusProvider */}
+              <Routes>
+                {/* Main site layout for general pages */}
+                <Route path="/" element={<Layout />}>
+                  <Route index element={<Index />} />
+                  <Route path="login" element={<Login />} />
+                  {/* Protected Routes for authenticated users */}
+                  <Route element={<ProtectedRoute />}>
+                    <Route path="games" element={<GamesPage />} />
+                    <Route path="blackjack" element={<BlackjackGame />} />
+                    <Route path="mines" element={<MinesGame />} />
+                    <Route path="plinko" element={<PlinkoGame />} />
+                    <Route path="baccarat" element={<BaccaratGame />} />
+                    {/* Add other player games here */}
                   </Route>
+                  {/* Admin Protected Routes */}
+                  <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+                    <Route path="admin" element={<AdminLayout />}>
+                      <Route index element={<AdminDashboard />} />
+                      <Route path="users" element={<AdminUsers />} />
+                      <Route path="settings" element={<AdminSettings />} />
+                      {/* Add other admin routes here */}
+                    </Route>
+                  </Route>
+                  {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                  <Route path="*" element={<NotFound />} />
                 </Route>
-                {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-                <Route path="*" element={<NotFound />} />
-              </Route>
-            </Routes>
+              </Routes>
+            </GameStatusProvider>
           </AuthProvider>
         </BrowserRouter>
       </TooltipProvider>
