@@ -90,6 +90,7 @@
 
   body {
     @apply bg-background text-foreground dark; /* Apply dark class by default */
+    zoom: 0.8; /* Added for 80% zoom */
   }
 }
 
