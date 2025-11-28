@@ -135,6 +135,10 @@ export const useBlackjackGame = () => {
           setDealerHand(parsedRound.dealerHand);
           setLastGameBetAmount(parsedRound.betAmount);
           setLastBetId(parsedRound.betId);
+          // Clear animation indices when resuming so cards display without animation
+          setAnimatePlayerCardIndex(null);
+          setAnimateDealerCardIndex(null);
+          // If caught during dealing, move to player's turn; otherwise resume the saved state
           setGameState(parsedRound.gameState === 'dealing' ? 'playerTurn' : parsedRound.gameState);
           setMessage(parsedRound.gameState === 'playerTurn' ? "Your turn! Hit or Stand?" : "Resuming game...");
           toast.info("Resumed your blackjack hand.");

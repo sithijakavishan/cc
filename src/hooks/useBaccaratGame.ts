@@ -55,14 +55,18 @@ export const useBaccaratGame = () => {
         setPlayerHand(parsedActiveState.playerHand);
         setBankerHand(parsedActiveState.bankerHand);
         setBetAmount(parsedActiveState.betAmount);
-        setGameState(parsedActiveState.gameState);
+        // If caught during dealing, move to game over to show results; otherwise resume the saved state
+        setGameState(parsedActiveState.gameState === 'dealing' ? 'gameOver' : parsedActiveState.gameState);
         setGameResults(parsedActiveState.gameResults);
         setMessage(parsedActiveState.message);
         setBets(parsedActiveState.bets);
         setCurrentBetOn(parsedActiveState.currentBetOn);
         setTotalBet(parsedActiveState.totalBet);
         setLastGameBetAmount(parsedActiveState.lastGameBetAmount);
-        setLastBetId(parsedActiveState.lastBetId); // Load lastBetId
+        setLastBetId(parsedActiveState.lastBetId);
+        // Clear animation indices when resuming so cards display without animation
+        setAnimatePlayerCardIndex(null);
+        setAnimateBankerCardIndex(null);
         toast.info("Baccarat game resumed from previous state.");
       } else {
         const storedPreferences = localStorage.getItem(LOCAL_STORAGE_PREFERENCES_KEY);
