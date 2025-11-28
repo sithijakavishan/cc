@@ -3,6 +3,8 @@ import cors from 'cors';
 import { createServer } from 'http';
 import { webcrypto } from 'crypto'; // Use webcrypto for cryptographically secure randomness
 
+console.log('Blackjack server: Starting up...'); // Added log
+
 const app = express();
 const httpServer = createServer(app);
 const PORT = 3001; // Server will run on port 3001
@@ -293,4 +295,6 @@ app.post('/api/blackjack/reset', (req, res) => {
 // Start the server
 httpServer.listen(PORT, () => {
   console.log(`Blackjack server running on http://localhost:${PORT}`);
+}).on('error', (err) => { // Added error handling for listen
+  console.error('Blackjack server failed to start:', err.message);
 });
