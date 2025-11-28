@@ -18,7 +18,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext"; // Import useAuth
-import { toast } from "sonner"; // Import toast
 
 interface GameOutcomeDisplayProps {
   outcome: "win" | "lose" | "push" | "cashed_out";

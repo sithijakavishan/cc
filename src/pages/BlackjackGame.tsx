@@ -1,24 +1,23 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
-import { History, Crown, XCircle, Hand, CheckCircle, Info, RefreshCw } from "lucide-react";
+import { History, Crown, XCircle, Hand, CheckCircle, Info } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import GameOutcomeDisplay from "@/components/GameOutcomeDisplay";
-import CardDisplay from "@/components/CardDisplay";
-import { useBlackjackGame } from "@/hooks/useBlackjackGame";
-import { useGameStatus } from "@/context/GameStatusContext";
+import CardDisplay from "@/components/CardDisplay"; // Re-import CardDisplay from components
+import { useBlackjackGame } from "@/hooks/useBlackjackGame"; // Import the new hook
 
 const BlackjackGame = () => {
   const { user, globalSettings } = useAuth();
-  const { setIsGameInPlay } = useGameStatus();
   const {
+    deck,
     playerHand,
     dealerHand,
     betAmount,
@@ -33,7 +32,6 @@ const BlackjackGame = () => {
     lastGameBetAmount,
     lastGameMessage,
     showOutcomeDisplay,
-    lastBetId,
     playerValue,
     dealerVisibleValue,
     dealerFullValue,
@@ -43,15 +41,9 @@ const BlackjackGame = () => {
     stand,
   } = useBlackjackGame();
 
-  useEffect(() => {
-    setIsGameInPlay(gameState !== "betting" && gameState !== "gameOver");
-  }, [gameState, setIsGameInPlay]);
-
-  const isDealButtonDisabled = !user || gameState !== "betting";
-
   return (
-    <div className="flex flex-col p-4 bg-gray-900 text-white flex-grow">
-      <Card className="w-full max-w-5xl bg-gray-800 border-gray-700 shadow-2xl mx-auto">
+    <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
+      <Card className="w-full max-w-5xl bg-gray-800 border-gray-700 shadow-2xl">
         <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4 flex flex-row justify-between items-center">
           <div className="flex items-center gap-2 text-lg text-muted-foreground">
             <Info className="h-5 w-5" /> Blackjack
@@ -66,16 +58,13 @@ const BlackjackGame = () => {
         <div className="text-center text-2xl font-bold text-primary animate-fade-in z-20 py-4">
           {message}
         </div>
-        <div className="text-center text-sm text-muted-foreground mb-2">
-          Status: {user ? `Logged in as ${user.email.split('@')[0]}` : "Not logged in"} | Game State: {gameState}
-        </div>
         {globalSettings.globalHouseEdge >= 50 && (
             <p className="text-center text-red-500 font-bold mb-4">
                 ⚠️ Warning: Global House Edge is set very high ({globalSettings.globalHouseEdge}%). This will significantly reduce payouts.
             </p>
         )}
         <CardContent className="flex flex-col gap-6 p-6 h-full">
-          <div className="relative w-full flex-grow min-h-[300px] bg-gradient-to-br from-green-800 to-green-950 rounded-lg shadow-inner flex flex-col justify-between items-center p-4 border border-green-700">
+          <div className="relative w-full flex-grow max-h-[60vh] min-h-[300px] bg-gradient-to-br from-green-800 to-green-950 rounded-lg shadow-inner flex flex-col justify-between items-center p-4 border border-green-700">
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="w-3/4 h-3/4 border-2 border-green-600 rounded-full opacity-30"></div>
             </div>
@@ -120,7 +109,7 @@ const BlackjackGame = () => {
             </div>
           </div>
 
-          <div className="flex flex-col md:flex-row gap-4 justify-center items-center bg-gray-700 p-4 rounded-lg">
+          <div className="flex flex-col md:flex-row gap-4 justify-center items-center mt-4 bg-gray-700 p-4 rounded-lg">
             <div className="grid gap-2 w-full md:w-auto">
               <Label htmlFor="bet-amount" className="text-muted-foreground">Bet Amount ($USD)</Label>
               <Input
@@ -140,13 +129,11 @@ const BlackjackGame = () => {
               </div>
             </div>
             <div className="flex gap-2 w-full md:w-auto mt-4 md:mt-0">
-              <Button 
-                onClick={() => { dealInitialCards(); }} 
-                className="flex-1 text-lg py-6 bg-primary hover:bg-primary/90 text-primary-foreground" 
-                disabled={isDealButtonDisabled}
-              >
-                Deal
-              </Button>
+              {gameState === "betting" && (
+                <Button onClick={() => { dealInitialCards(); }} className="flex-1 text-lg py-6 bg-primary hover:bg-primary/90 text-primary-foreground" disabled={!user}>
+                  Deal
+                </Button>
+              )}
               {gameState === "playerTurn" && (
                 <>
                   <Button onClick={() => { hit(); }} className="flex-1 text-lg py-6 bg-blue-600 hover:bg-blue-700 text-white">
@@ -162,16 +149,7 @@ const BlackjackGame = () => {
               )}
             </div>
           </div>
-          {isDealButtonDisabled && (
-            <p className="text-center text-sm text-destructive mt-2">
-              {!user ? "Login to play" : "Game in progress, please wait or reset."}
-            </p>
-          )}
-          {gameState !== "betting" && (
-            <Button onClick={initializeGame} className="w-full mt-4 text-lg py-4 bg-red-600 hover:bg-red-700 text-white">
-              <RefreshCw className="mr-2 h-5 w-5" /> Reset Game
-            </Button>
-          )}
+          {!user && <p className="text-center text-sm text-destructive">Login to play</p>}
 
           <Separator className="bg-border" />
 
@@ -215,7 +193,6 @@ const BlackjackGame = () => {
           payout={lastGamePayout}
           message={lastGameMessage}
           onPlayAgain={initializeGame}
-          betId={lastBetId}
         />
       )}
     </div>

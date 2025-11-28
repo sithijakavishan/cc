@@ -33,7 +33,6 @@ const BaccaratGame = () => {
     lastGameBetAmount,
     lastGameMessage,
     showOutcomeDisplay,
-    lastBetId, // Destructure lastBetId
     setBetAmount,
     handlePlaceBetZone,
     handleBetAndDeal,
@@ -164,7 +163,6 @@ const BaccaratGame = () => {
             payout={lastGamePayout}
             message={lastGameMessage}
             onPlayAgain={initializeGame}
-            betId={lastBetId}
           />
         )}
       </div>

@@ -33,7 +33,6 @@ const MinesGame = () => {
     lastGameBetAmount,
     lastGameMessage,
     showOutcomeDisplay,
-    lastBetId, // Destructure lastBetId
     potentialWinnings,
     initializeGame,
     handleBetAmountChange,
@@ -231,7 +230,6 @@ const MinesGame = () => {
           payout={lastGamePayout}
           message={lastGameMessage}
           onPlayAgain={initializeGame}
-          betId={lastBetId}
         />
       )}
     </div>

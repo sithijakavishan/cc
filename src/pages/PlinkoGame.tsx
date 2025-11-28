@@ -13,11 +13,9 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
 import { usePlinkoGame } from "@/hooks/usePlinkoGame"; // Import the new hook
-import { useGameStatus } from "@/context/GameStatusContext"; // Import useGameStatus
 
 const PlinkoGame = () => {
     const { user } = useAuth();
-    const { setIsGameInPlay } = useGameStatus(); // Use the game status context
     const boardRef = useRef<HTMLDivElement>(null);
 
     const {
@@ -45,11 +43,6 @@ const PlinkoGame = () => {
         handleBetAmountModifier,
         handleDrop,
     } = usePlinkoGame(boardRef);
-
-    // Update global game status based on Plinko's gameState and chipsInPlay
-    useEffect(() => {
-        setIsGameInPlay(gameState === "dropping" || (gameState === "gameOver" && chipsInPlay > 0));
-    }, [gameState, chipsInPlay, setIsGameInPlay]);
 
     const getMultiplierColor = (multiplier: number) => {
         if (multiplier < 0.5) return "bg-red-600";
