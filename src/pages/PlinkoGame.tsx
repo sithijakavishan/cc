@@ -157,6 +157,7 @@ const PlinkoGame = () => {
                                     variant={risk === "low" ? "default" : "outline"}
                                     className={cn("flex-1", risk === "low" ? "bg-green-600 hover:bg-green-700" : "bg-gray-600 hover:bg-gray-500 text-white")}
                                     onClick={() => { setRisk("low"); }}
+                                    disabled={gameState !== "betting"}
                                 >
                                     Low
                                 </Button>
@@ -164,6 +165,7 @@ const PlinkoGame = () => {
                                     variant={risk === "medium" ? "default" : "outline"}
                                     className={cn("flex-1", risk === "medium" ? "bg-yellow-600 hover:bg-yellow-700" : "bg-gray-600 hover:bg-gray-500 text-white")}
                                     onClick={() => { setRisk("medium"); }}
+                                    disabled={gameState !== "betting"}
                                 >
                                     Medium
                                 </Button>
@@ -171,6 +173,7 @@ const PlinkoGame = () => {
                                     variant={risk === "high" ? "default" : "outline"}
                                     className={cn("flex-1", risk === "high" ? "bg-red-600 hover:bg-red-700" : "bg-gray-600 hover:bg-gray-500 text-white")}
                                     onClick={() => { setRisk("high"); }}
+                                    disabled={gameState !== "betting"}
                                 >
                                     High
                                 </Button>
@@ -186,6 +189,7 @@ const PlinkoGame = () => {
                                 value={rows}
                                 onValueChange={(value) => { setRows(value); }}
                                 className="w-full"
+                                disabled={gameState !== "betting"}
                             />
                         </div>
 
