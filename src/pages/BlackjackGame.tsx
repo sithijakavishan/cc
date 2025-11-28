@@ -204,6 +204,7 @@ const BlackjackGame = () => {
           payout={lastGamePayout}
           message={lastGameMessage}
           onPlayAgain={initializeGame}
+          betId={null}
         />
       )}
     </div>

@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react"; // Import useState
+import React, { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, XCircle, RefreshCw, Flag } from "lucide-react"; // Added Flag icon
+import { CheckCircle, XCircle, RefreshCw, Flag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   AlertDialog,
@@ -17,7 +17,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { useAuth } from "@/context/AuthContext"; // Import useAuth
+import { useAuth } from "@/context/AuthContext";
+import { toast } from "sonner";
 
 interface GameOutcomeDisplayProps {
   outcome: "win" | "lose" | "push" | "cashed_out";
