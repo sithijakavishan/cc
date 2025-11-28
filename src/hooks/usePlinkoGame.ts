@@ -52,7 +52,7 @@ const getMultipliers = (rows: number, risk: RiskLevel): number[] => {
     else if (risk === "medium") riskFactorMultiplier = 1;
     else if (risk === "high") riskFactorMultiplier = 2; 
 
-    const targetExpectedValue = 0.98; 
+    const targetExpectedValue = 0.99; 
 
     let currentEV = 0;
     const initialMultipliers = probabilities.map((prob, index) => {
