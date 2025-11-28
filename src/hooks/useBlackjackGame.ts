@@ -64,6 +64,33 @@ const calculateHandValue = (hand: GameCard[]): number => {
 };
 
 const LOCAL_STORAGE_PREFERENCES_KEY = "blackjackGamePreferences";
+const LOCAL_STORAGE_ACTIVE_ROUND_KEY = "blackjackActiveRound";
+
+interface ActiveRoundData {
+  deck: GameCard[];
+  playerHand: GameCard[];
+  dealerHand: GameCard[];
+  betAmount: number;
+  betId: string;
+  gameState: "dealing" | "playerTurn" | "dealerTurn";
+  timestamp: number;
+}
+
+const isValidActiveRound = (data: unknown): data is ActiveRoundData => {
+  if (!data || typeof data !== 'object') return false;
+  const round = data as ActiveRoundData;
+  return (
+    Array.isArray(round.deck) &&
+    Array.isArray(round.playerHand) &&
+    Array.isArray(round.dealerHand) &&
+    typeof round.betAmount === 'number' &&
+    round.betAmount > 0 &&
+    typeof round.betId === 'string' &&
+    ['dealing', 'playerTurn', 'dealerTurn'].includes(round.gameState) &&
+    typeof round.timestamp === 'number' &&
+    Date.now() - round.timestamp < 24 * 60 * 60 * 1000
+  );
+};
 
 export const useBlackjackGame = () => {
   const { user, updateBalance, globalSettings, logBet } = useAuth();
@@ -86,8 +113,9 @@ export const useBlackjackGame = () => {
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
   const [lastBetId, setLastBetId] = useState<string | null>(null);
+  const [isInitialized, setIsInitialized] = useState(false);
 
-  // Load preferences on mount
+  // Load preferences and check for active round on mount
   useEffect(() => {
     try {
       const storedPreferences = localStorage.getItem(LOCAL_STORAGE_PREFERENCES_KEY);
@@ -96,21 +124,70 @@ export const useBlackjackGame = () => {
         setBetAmount(parsedPreferences.betAmount || 10);
         setGameResults(parsedPreferences.gameResults || []);
       }
-      initializeGame();
+
+      const storedActiveRound = localStorage.getItem(LOCAL_STORAGE_ACTIVE_ROUND_KEY);
+      if (storedActiveRound) {
+        const parsedRound = JSON.parse(storedActiveRound);
+        
+        if (isValidActiveRound(parsedRound)) {
+          setDeck(parsedRound.deck);
+          setPlayerHand(parsedRound.playerHand);
+          setDealerHand(parsedRound.dealerHand);
+          setLastGameBetAmount(parsedRound.betAmount);
+          setLastBetId(parsedRound.betId);
+          setGameState(parsedRound.gameState === 'dealing' ? 'playerTurn' : parsedRound.gameState);
+          setMessage(parsedRound.gameState === 'playerTurn' ? "Your turn! Hit or Stand?" : "Resuming game...");
+          toast.info("Resumed your blackjack hand.");
+          setIsInitialized(true);
+          return;
+        } else {
+          if (parsedRound && typeof parsedRound.betAmount === 'number' && parsedRound.betAmount > 0) {
+            updateBalance(parsedRound.betAmount, "refund", "Refunded interrupted blackjack round", parsedRound.betId);
+            toast.info(`Refunded ${parsedRound.betAmount} $USD from interrupted game.`);
+          }
+          localStorage.removeItem(LOCAL_STORAGE_ACTIVE_ROUND_KEY);
+        }
+      }
+      
+      setDeck(createDeck());
+      setIsInitialized(true);
     } catch (error) {
-      console.error("Failed to load Blackjack preferences:", error);
-      initializeGame();
+      console.error("Failed to load Blackjack state:", error);
+      localStorage.removeItem(LOCAL_STORAGE_ACTIVE_ROUND_KEY);
+      setDeck(createDeck());
+      setIsInitialized(true);
     }
   }, []);
 
-  // Persist preferences only (betAmount, gameResults)
+  // Persist preferences (betAmount, gameResults)
   useEffect(() => {
+    if (!isInitialized) return;
     const preferencesToSave = {
       betAmount,
       gameResults,
     };
     localStorage.setItem(LOCAL_STORAGE_PREFERENCES_KEY, JSON.stringify(preferencesToSave));
-  }, [betAmount, gameResults]);
+  }, [betAmount, gameResults, isInitialized]);
+
+  // Persist active round during gameplay
+  useEffect(() => {
+    if (!isInitialized) return;
+    
+    if (gameState === 'dealing' || gameState === 'playerTurn' || gameState === 'dealerTurn') {
+      const activeRound: ActiveRoundData = {
+        deck,
+        playerHand,
+        dealerHand,
+        betAmount: lastGameBetAmount,
+        betId: lastBetId || '',
+        gameState: gameState as "dealing" | "playerTurn" | "dealerTurn",
+        timestamp: Date.now(),
+      };
+      localStorage.setItem(LOCAL_STORAGE_ACTIVE_ROUND_KEY, JSON.stringify(activeRound));
+    } else {
+      localStorage.removeItem(LOCAL_STORAGE_ACTIVE_ROUND_KEY);
+    }
+  }, [deck, playerHand, dealerHand, lastGameBetAmount, lastBetId, gameState, isInitialized]);
 
 
   const initializeGame = useCallback(() => {
