@@ -13,6 +13,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import GameOutcomeDisplay from "@/components/GameOutcomeDisplay";
 import { useMinesGame } from "@/hooks/useMinesGame"; // Import the new hook
+import { useGameBlocker } from "@/hooks/useGameBlocker"; // Import useGameBlocker
 
 const GRID_SIZE = 25; // 5x5 grid
 
@@ -42,6 +43,9 @@ const MinesGame = () => {
     handleCashOut,
     handlePickRandomTile,
   } = useMinesGame();
+
+  const isGameInProgress = gameState === "playing";
+  const { BlockerDialog } = useGameBlocker({ isBlocking: isGameInProgress });
 
   return (
     <div className="flex flex-col items-center justify-center py-2 bg-gray-900 text-white">
@@ -232,6 +236,7 @@ const MinesGame = () => {
           onPlayAgain={initializeGame}
         />
       )}
+      <BlockerDialog />
     </div>
   );
 };

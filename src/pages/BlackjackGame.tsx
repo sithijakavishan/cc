@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import GameOutcomeDisplay from "@/components/GameOutcomeDisplay";
 import CardDisplay from "@/components/CardDisplay"; // Re-import CardDisplay from components
 import { useBlackjackGame } from "@/hooks/useBlackjackGame"; // Import the new hook
+import { useGameBlocker } from "@/hooks/useGameBlocker"; // Import useGameBlocker
 
 const BlackjackGame = () => {
   const { user, globalSettings } = useAuth();
@@ -41,7 +42,10 @@ const BlackjackGame = () => {
     dealInitialCards,
     hit,
     stand,
+    isGameInProgress, // New prop from hook
   } = useBlackjackGame();
+
+  const { BlockerDialog } = useGameBlocker({ isBlocking: isGameInProgress });
 
   return (
     <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
@@ -199,6 +203,7 @@ const BlackjackGame = () => {
           betId={lastBetId}
         />
       )}
+      <BlockerDialog />
     </div>
   );
 };

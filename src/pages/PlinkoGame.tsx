@@ -13,6 +13,7 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
 import { usePlinkoGame } from "@/hooks/usePlinkoGame"; // Import the new hook
+import { useGameBlocker } from "@/hooks/useGameBlocker"; // Import useGameBlocker
 
 const PlinkoGame = () => {
     const { user } = useAuth();
@@ -42,7 +43,10 @@ const PlinkoGame = () => {
         handleQuickBet,
         handleBetAmountModifier,
         handleDrop,
+        isGameInProgress, // New prop from hook
     } = usePlinkoGame(boardRef);
+
+    const { BlockerDialog } = useGameBlocker({ isBlocking: isGameInProgress });
 
     const getMultiplierColor = (multiplier: number) => {
         if (multiplier < 0.5) return "bg-red-600";
@@ -272,6 +276,7 @@ const PlinkoGame = () => {
                     </div>
                 </CardContent>
             </Card>
+            <BlockerDialog />
         </div>
     );
 };

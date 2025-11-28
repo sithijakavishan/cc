@@ -12,6 +12,7 @@ import CardDisplay from "@/components/CardDisplay";
 import GameControlsSidebar from "@/components/GameControlsSidebar";
 import { useBaccaratGame } from "@/hooks/useBaccaratGame";
 import { calculateBaccaratHandValue } from "@/utils/baccarat"; // Import from utils
+import { useGameBlocker } from "@/hooks/useGameBlocker"; // Import useGameBlocker
 
 const BaccaratGame = () => {
   const { user } = useAuth();
@@ -39,7 +40,10 @@ const BaccaratGame = () => {
     onUndoBet,
     onClearBets,
     initializeGame,
+    isGameInProgress, // New prop from hook
   } = useBaccaratGame();
+
+  const { BlockerDialog } = useGameBlocker({ isBlocking: isGameInProgress });
 
   const playerValue = calculateBaccaratHandValue(playerHand);
   const bankerValue = calculateBaccaratHandValue(bankerHand);
@@ -166,6 +170,7 @@ const BaccaratGame = () => {
           />
         )}
       </div>
+      <BlockerDialog />
     </div>
   );
 };
