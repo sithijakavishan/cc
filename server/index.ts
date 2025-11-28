@@ -82,9 +82,12 @@ const activeGames = new Map<string, BlackjackGameState>();
 
 // API Endpoints
 app.post('/api/blackjack/deal', (req, res) => {
+  console.log('Server: /api/blackjack/deal endpoint hit.');
   const { userId, betAmount } = req.body;
+  console.log('Server: Received request body:', { userId, betAmount });
 
   if (!userId || !betAmount || betAmount <= 0) {
+    console.error('Server: Invalid request - userId or betAmount missing/invalid.');
     return res.status(400).json({ error: 'Invalid request: userId and positive betAmount are required.' });
   }
 
@@ -96,6 +99,7 @@ app.post('/api/blackjack/deal', (req, res) => {
   dealerHand.push(deck.pop()!);
   playerHand.push(deck.pop()!);
   dealerHand.push(deck.pop()!);
+  console.log('Server: Cards dealt - Player:', playerHand, 'Dealer:', dealerHand);
 
   const playerValue = calculateHandValue(playerHand);
   const dealerFullValue = calculateHandValue(dealerHand);
@@ -121,6 +125,7 @@ app.post('/api/blackjack/deal', (req, res) => {
     gameState = "playerTurn";
     message = "Your turn!";
   }
+  console.log('Server: Determined initial game state:', gameState, 'message:', message, 'outcome:', outcome);
 
   const newGameState: BlackjackGameState = {
     deck,
@@ -132,6 +137,7 @@ app.post('/api/blackjack/deal', (req, res) => {
     userId,
   };
   activeGames.set(userId, newGameState);
+  console.log('Server: Game state stored for userId:', userId);
 
   res.json({
     playerHand,
@@ -144,13 +150,17 @@ app.post('/api/blackjack/deal', (req, res) => {
     dealerVisibleValue: calculateHandValue([dealerHand[0]]),
     dealerFullValue: calculateHandValue(dealerHand),
   });
+  console.log('Server: Response sent for /api/blackjack/deal.');
 });
 
 app.post('/api/blackjack/hit', (req, res) => {
+  console.log('Server: /api/blackjack/hit endpoint hit.');
   const { userId } = req.body;
   const gameState = activeGames.get(userId);
+  console.log('Server: Received request for userId:', userId, 'Current game state:', gameState?.gameState);
 
   if (!gameState || gameState.gameState !== "playerTurn") {
+    console.error('Server: Invalid game state or no active game for hit.');
     return res.status(400).json({ error: 'Invalid game state or no active game.' });
   }
 
@@ -158,6 +168,7 @@ app.post('/api/blackjack/hit', (req, res) => {
 
   const newCard = deck.pop()!;
   playerHand.push(newCard);
+  console.log('Server: Player hit, new card:', newCard, 'Player hand now:', playerHand);
 
   const playerValue = calculateHandValue(playerHand);
 
@@ -172,9 +183,11 @@ app.post('/api/blackjack/hit', (req, res) => {
     outcome = "lose";
     payout = 0;
     activeGames.delete(userId);
+    console.log('Server: Player busted. Game over.');
   } else if (playerValue === 21) {
     currentGameState = "dealerTurn";
     message = "21! Dealer's turn.";
+    console.log('Server: Player got 21. Dealer turn.');
   }
 
   gameState.deck = deck;
@@ -182,6 +195,7 @@ app.post('/api/blackjack/hit', (req, res) => {
   gameState.gameState = currentGameState;
   gameState.message = message;
   activeGames.set(userId, gameState);
+  console.log('Server: Game state updated for hit.');
 
   res.json({
     playerHand,
@@ -194,19 +208,24 @@ app.post('/api/blackjack/hit', (req, res) => {
     dealerVisibleValue: calculateHandValue([dealerHand[0]]),
     dealerFullValue: calculateHandValue(dealerHand),
   });
+  console.log('Server: Response sent for /api/blackjack/hit.');
 });
 
 app.post('/api/blackjack/stand', (req, res) => {
+  console.log('Server: /api/blackjack/stand endpoint hit.');
   const { userId } = req.body;
   const gameState = activeGames.get(userId);
+  console.log('Server: Received request for userId:', userId, 'Current game state:', gameState?.gameState);
 
   if (!gameState || gameState.gameState !== "playerTurn") {
+    console.error('Server: Invalid game state or no active game for stand.');
     return res.status(400).json({ error: 'Invalid game state or no active game.' });
   }
 
   gameState.gameState = "dealerTurn";
   gameState.message = "You stand. Dealer's turn.";
   activeGames.set(userId, gameState);
+  console.log('Server: Player stood. Game state updated to dealerTurn.');
 
   res.json({
     playerHand: gameState.playerHand,
@@ -219,24 +238,32 @@ app.post('/api/blackjack/stand', (req, res) => {
     dealerVisibleValue: calculateHandValue([gameState.dealerHand[0]]),
     dealerFullValue: calculateHandValue(gameState.dealerHand),
   });
+  console.log('Server: Response sent for /api/blackjack/stand.');
 });
 
 app.post('/api/blackjack/dealerTurn', (req, res) => {
+  console.log('Server: /api/blackjack/dealerTurn endpoint hit.');
   const { userId } = req.body;
   const gameState = activeGames.get(userId);
+  console.log('Server: Received request for userId:', userId, 'Current game state:', gameState?.gameState);
 
   if (!gameState || gameState.gameState !== "dealerTurn") {
+    console.error('Server: Invalid game state or no active game for dealerTurn.');
     return res.status(400).json({ error: 'Invalid game state or no active game.' });
   }
 
   let { deck, playerHand, dealerHand, betAmount } = gameState;
 
+  console.log('Server: Dealer hand before playing:', dealerHand, 'value:', calculateHandValue(dealerHand));
   while (calculateHandValue(dealerHand) < 17) {
-    dealerHand.push(deck.pop()!);
+    const newCard = deck.pop()!;
+    dealerHand.push(newCard);
+    console.log('Server: Dealer hit, new card:', newCard, 'Dealer hand now:', dealerHand, 'value:', calculateHandValue(dealerHand));
   }
 
   const playerValue = calculateHandValue(playerHand);
   const dealerValue = calculateHandValue(dealerHand);
+  console.log('Server: Final player value:', playerValue, 'Final dealer value:', dealerValue);
 
   let outcome: "win" | "lose" | "push";
   let message: string;
@@ -263,12 +290,14 @@ app.post('/api/blackjack/dealerTurn', (req, res) => {
     message = "It's a push!";
     payout = betAmount;
   }
+  console.log('Server: Determined final outcome:', outcome, 'message:', message, 'payout:', payout);
 
   gameState.deck = deck;
   gameState.dealerHand = dealerHand;
   gameState.gameState = "gameOver";
   gameState.message = message;
   activeGames.delete(userId);
+  console.log('Server: Game over. State removed for userId:', userId);
 
   res.json({
     playerHand,
@@ -281,11 +310,14 @@ app.post('/api/blackjack/dealerTurn', (req, res) => {
     dealerVisibleValue: calculateHandValue([dealerHand[0]]),
     dealerFullValue: calculateHandValue(dealerHand),
   });
+  console.log('Server: Response sent for /api/blackjack/dealerTurn.');
 });
 
 app.post('/api/blackjack/reset', (req, res) => {
+  console.log('Server: /api/blackjack/reset endpoint hit.');
   const { userId } = req.body;
   activeGames.delete(userId);
+  console.log('Server: Game state reset for userId:', userId);
   res.json({ message: 'Game state reset.' });
 });
 

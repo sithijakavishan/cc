@@ -117,6 +117,7 @@ export const useBlackjackGame = () => {
 
 
   const initializeGame = useCallback(async () => {
+    console.log("Frontend: Initializing new game state.");
     setPlayerHand([]);
     setDealerHand([]);
     setGameState("betting");
@@ -132,19 +133,27 @@ export const useBlackjackGame = () => {
     // Reset game state on the server too
     if (user) {
       try {
-        await fetch(`${SERVER_URL}/api/blackjack/reset`, {
+        console.log("Frontend: Sending reset request to server for userId:", user.id);
+        const response = await fetch(`${SERVER_URL}/api/blackjack/reset`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ userId: user.id }),
         });
+        if (!response.ok) {
+          const errorData = await response.json();
+          console.error("Frontend: Server reset failed:", errorData.error);
+        } else {
+          console.log("Frontend: Server reset successful.");
+        }
       } catch (error) {
-        console.error("Failed to reset server game state:", error);
+        console.error("Frontend: Error during server reset:", error);
         // Don't toast here, as it might be expected if server is down
       }
     }
   }, [user]);
 
   const endGame = useCallback((outcome: "win" | "lose" | "push", basePayout: number, finalMessage: string) => {
+    console.log("Frontend: Ending game with outcome:", outcome, "payout:", basePayout, "message:", finalMessage);
     setGameState("gameOver");
     let balanceChange = 0;
     const houseEdge = globalSettings.globalHouseEdge;
@@ -194,16 +203,19 @@ export const useBlackjackGame = () => {
   }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount, setGameResults, user, playerHand, dealerHand, logBet, lastBetId, calculateHandValueClient]);
 
   const dealerTurn = useCallback(async () => {
+    console.log("Frontend: Starting dealer's turn.");
     setGameState("dealerTurn");
     setMessage("Dealer's turn...");
 
     try {
+      console.log("Frontend: Sending dealerTurn request to server for userId:", user?.id);
       const response = await fetch(`${SERVER_URL}/api/blackjack/dealerTurn`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId: user?.id }),
       });
       const data = await response.json();
+      console.log("Frontend: Received dealerTurn response:", data);
 
       if (response.ok) {
         setPlayerHand(data.playerHand);
@@ -218,36 +230,43 @@ export const useBlackjackGame = () => {
         setGameState("gameOver"); // Force game over on error
       }
     } catch (error) {
-      console.error("Error during dealer's turn:", error);
+      console.error("Frontend: Error during dealer's turn:", error);
       toast.error("Network error: Could not connect to the Blackjack server. Please ensure the server is running.");
       setGameState("gameOver"); // Force game over on network error
     }
   }, [user, endGame]);
 
   const dealInitialCards = async () => {
+    console.log("Frontend: Attempting to deal initial cards.");
     if (!user) {
       toast.error("You must be logged in to play.");
+      console.log("Frontend: User not logged in.");
       return;
     }
     if (betAmount <= 0 || isNaN(betAmount)) {
       toast.error("Bet amount must be positive.");
+      console.log("Frontend: Invalid bet amount:", betAmount);
       return;
     }
     if (user.balance < betAmount) {
       toast.error("Insufficient funds.");
+      console.log("Frontend: Insufficient funds. User balance:", user.balance, "Bet amount:", betAmount);
       return;
     }
       
     setGameState("dealing");
     setMessage("Dealing cards...");
+    console.log("Frontend: Game state set to 'dealing', message updated.");
 
     try {
+      console.log("Frontend: Sending deal request to server for userId:", user.id, "betAmount:", betAmount);
       const response = await fetch(`${SERVER_URL}/api/blackjack/deal`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId: user.id, betAmount }),
       });
       const data = await response.json();
+      console.log("Frontend: Received deal response:", data);
 
       if (response.ok) {
         // Log the initial bet (client-side for now)
@@ -255,11 +274,13 @@ export const useBlackjackGame = () => {
         setLastBetId(betId);
         updateBalance(-betAmount, "game_bet", "Blackjack initial bet", betId);
         setLastGameBetAmount(betAmount);
+        console.log("Frontend: Bet logged and balance updated.");
 
         setPlayerHand(data.playerHand);
         setDealerHand(data.dealerHand);
         setGameState(data.gameState);
         setMessage(data.message);
+        console.log("Frontend: Player hand:", data.playerHand, "Dealer hand:", data.dealerHand, "New game state:", data.gameState, "Message:", data.message);
 
         // Animate cards
         setAnimatePlayerCardIndex(0);
@@ -276,25 +297,32 @@ export const useBlackjackGame = () => {
 
       } else {
         toast.error(data.error || "Failed to deal initial cards.");
+        console.error("Frontend: Server responded with error:", data.error);
         setGameState("betting"); // Return to betting state on error
       }
     } catch (error) {
-      console.error("Error dealing initial cards:", error);
+      console.error("Frontend: Error dealing initial cards:", error);
       toast.error("Network error: Could not connect to the Blackjack server. Please ensure the server is running.");
       setGameState("betting"); // Return to betting state on network error
     }
   };
 
   const hit = async () => {
-    if (gameState !== "playerTurn") return;
+    console.log("Frontend: Player attempting to hit.");
+    if (gameState !== "playerTurn") {
+      console.log("Frontend: Not player's turn to hit. Current state:", gameState);
+      return;
+    }
 
     try {
+      console.log("Frontend: Sending hit request to server for userId:", user?.id);
       const response = await fetch(`${SERVER_URL}/api/blackjack/hit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId: user?.id }),
       });
       const data = await response.json();
+      console.log("Frontend: Received hit response:", data);
 
       if (response.ok) {
         setPlayerHand(data.playerHand);
@@ -302,6 +330,7 @@ export const useBlackjackGame = () => {
         setGameState(data.gameState);
         setMessage(data.message);
         setAnimatePlayerCardIndex(data.playerHand.length - 1); // Animate new card
+        console.log("Frontend: Player hand updated:", data.playerHand, "New game state:", data.gameState, "Message:", data.message);
 
         setTimeout(() => setAnimatePlayerCardIndex(null), 500);
 
@@ -312,34 +341,44 @@ export const useBlackjackGame = () => {
         }
       } else {
         toast.error(data.error || "Failed to hit.");
+        console.error("Frontend: Server responded with error on hit:", data.error);
       }
     } catch (error) {
-      console.error("Error during hit action:", error);
+      console.error("Frontend: Error during hit action:", error);
       toast.error("Network error: Could not connect to the Blackjack server. Please ensure the server is running.");
     }
   };
 
   const stand = async () => {
-    if (gameState !== "playerTurn") return;
+    console.log("Frontend: Player attempting to stand.");
+    if (gameState !== "playerTurn") {
+      console.log("Frontend: Not player's turn to stand. Current state:", gameState);
+      return;
+    }
     setMessage("You stand. Dealer's turn.");
+    console.log("Frontend: Message updated to 'You stand. Dealer's turn.'");
 
     try {
+      console.log("Frontend: Sending stand request to server for userId:", user?.id);
       const response = await fetch(`${SERVER_URL}/api/blackjack/stand`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId: user?.id }),
       });
       const data = await response.json();
+      console.log("Frontend: Received stand response:", data);
 
       if (response.ok) {
         setGameState(data.gameState);
         setMessage(data.message);
+        console.log("Frontend: New game state:", data.gameState, "Message:", data.message);
         setTimeout(dealerTurn, 1000);
       } else {
         toast.error(data.error || "Failed to stand.");
+        console.error("Frontend: Server responded with error on stand:", data.error);
       }
     } catch (error) {
-      console.error("Error during stand action:", error);
+      console.error("Frontend: Error during stand action:", error);
       toast.error("Network error: Could not connect to the Blackjack server. Please ensure the server is running.");
     }
   };
