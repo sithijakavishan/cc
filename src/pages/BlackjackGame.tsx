@@ -184,7 +184,7 @@ const BlackjackGame = () => {
                     }`}
                   >
                     <span>
-                      {result.timestamp} - Bet: {result.betAmount.toLocaleString()} $USD
+                      {result.timestamp} {result.autoCompleted && <span className="text-xs text-yellow-400">(Auto-completed)</span>} - Bet: {result.betAmount.toLocaleString()} $USD
                     </span>
                     <span className="font-bold flex items-center gap-1">
                       {result.outcome === "win" ? `+${result.payout.toLocaleString()}` : result.outcome === "lose" ? `-${result.betAmount.toLocaleString()}` : "Push"} $USD
