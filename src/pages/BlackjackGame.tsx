@@ -41,8 +41,8 @@ const BlackjackGame = () => {
   } = useBlackjackGame();
 
   return (
-    <div className="flex flex-col p-4 bg-gray-900 text-white flex-grow"> {/* Removed min-h-[calc(100vh-64px)] and items-center justify-center, added flex-grow */}
-      <Card className="w-full max-w-5xl bg-gray-800 border-gray-700 shadow-2xl mx-auto"> {/* Added mx-auto */}
+    <div className="flex flex-col p-4 bg-gray-900 text-white flex-grow">
+      <Card className="w-full max-w-5xl bg-gray-800 border-gray-700 shadow-2xl mx-auto">
         <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4 flex flex-row justify-between items-center">
           <div className="flex items-center gap-2 text-lg text-muted-foreground">
             <Info className="h-5 w-5" /> Blackjack
@@ -67,7 +67,7 @@ const BlackjackGame = () => {
             </p>
         )}
         <CardContent className="flex flex-col gap-6 p-6 h-full">
-          <div className="relative w-full flex-grow max-h-[60vh] min-h-[300px] bg-gradient-to-br from-green-800 to-green-950 rounded-lg shadow-inner flex flex-col justify-between items-center p-4 border border-green-700">
+          <div className="relative w-full flex-grow min-h-[300px] bg-gradient-to-br from-green-800 to-green-950 rounded-lg shadow-inner flex flex-col justify-between items-center p-4 border border-green-700">
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="w-3/4 h-3/4 border-2 border-green-600 rounded-full opacity-30"></div>
             </div>
@@ -112,7 +112,7 @@ const BlackjackGame = () => {
             </div>
           </div>
 
-          <div className="flex flex-col md:flex-row gap-4 justify-center items-center mt-4 bg-gray-700 p-4 rounded-lg">
+          <div className="flex flex-col md:flex-row gap-4 justify-center items-center bg-gray-700 p-4 rounded-lg">
             <div className="grid gap-2 w-full md:w-auto">
               <Label htmlFor="bet-amount" className="text-muted-foreground">Bet Amount ($USD)</Label>
               <Input
@@ -132,11 +132,14 @@ const BlackjackGame = () => {
               </div>
             </div>
             <div className="flex gap-2 w-full md:w-auto mt-4 md:mt-0">
-              {gameState === "betting" && (
-                <Button onClick={() => { dealInitialCards(); }} className="flex-1 text-lg py-6 bg-primary hover:bg-primary/90 text-primary-foreground" disabled={!user}>
-                  Deal
-                </Button>
-              )}
+              {/* Always render the Deal button, but disable it if not in betting state or not logged in */}
+              <Button 
+                onClick={() => { dealInitialCards(); }} 
+                className="flex-1 text-lg py-6 bg-primary hover:bg-primary/90 text-primary-foreground" 
+                disabled={!user || gameState !== "betting"} // Explicitly disable if no user or not betting
+              >
+                Deal
+              </Button>
               {gameState === "playerTurn" && (
                 <>
                   <Button onClick={() => { hit(); }} className="flex-1 text-lg py-6 bg-blue-600 hover:bg-blue-700 text-white">
@@ -152,7 +155,12 @@ const BlackjackGame = () => {
               )}
             </div>
           </div>
-          {!user && <p className="text-center text-sm text-destructive">Login to play</p>}
+          {/* Move the login message here, directly below the controls, and make it conditional on the Deal button's disabled state */}
+          {(!user || gameState !== "betting") && (
+            <p className="text-center text-sm text-destructive mt-2">
+              {!user ? "Login to play" : gameState !== "betting" ? "Game in progress, please wait or reset." : ""}
+            </p>
+          )}
 
           <Separator className="bg-border" />
 
