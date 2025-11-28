@@ -17,7 +17,6 @@ import { useBlackjackGame } from "@/hooks/useBlackjackGame"; // Import the new h
 const BlackjackGame = () => {
   const { user, globalSettings } = useAuth();
   const {
-    deck,
     playerHand,
     dealerHand,
     betAmount,
@@ -42,8 +41,8 @@ const BlackjackGame = () => {
   } = useBlackjackGame();
 
   return (
-    <div className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center p-4 bg-gray-900 text-white">
-      <Card className="w-full max-w-5xl bg-gray-800 border-gray-700 shadow-2xl">
+    <div className="flex flex-col p-4 bg-gray-900 text-white flex-grow"> {/* Removed min-h-[calc(100vh-64px)] and items-center justify-center, added flex-grow */}
+      <Card className="w-full max-w-5xl bg-gray-800 border-gray-700 shadow-2xl mx-auto"> {/* Added mx-auto */}
         <CardHeader className="text-center bg-gray-700 rounded-t-lg p-4 flex flex-row justify-between items-center">
           <div className="flex items-center gap-2 text-lg text-muted-foreground">
             <Info className="h-5 w-5" /> Blackjack
