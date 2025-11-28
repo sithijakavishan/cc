@@ -8,7 +8,7 @@ import { Users, Trash2 } from "lucide-react"; // Import Users icon
 import GameResetPanel from "@/components/GameResetPanel";
 
 const AdminDashboard = () => {
-  const { users, betsLog, clearBetsLog } = useAuth();
+  const { users, betsLog, clearBetsLog, globalSettings } = useAuth();
 
   const handleClearStats = () => {
     if (window.confirm("Are you sure you want to clear all bet statistics? This action cannot be undone.")) {
@@ -26,6 +26,9 @@ const AdminDashboard = () => {
   const totalPayouts = betsLog.reduce((sum, bet) => sum + bet.payout, 0);
   const houseProfit = totalBetsPlaced - totalPayouts;
   const houseRatio = totalBetsPlaced > 0 ? ((houseProfit / totalBetsPlaced) * 100).toFixed(2) : "0.00";
+  
+  // Calculate global house edge earnings
+  const globalHouseEdgeEarnings = totalBetsPlaced * (globalSettings.globalHouseEdge / 100);
 
   return (
     <div className="space-y-6">
@@ -92,6 +95,20 @@ const AdminDashboard = () => {
             </div>
             <p className="text-xs text-muted-foreground">
               {houseRatio}% margin
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Global House Edge Earnings</CardTitle>
+            <span className="text-blue-400">🏛️</span>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-blue-400">
+              ${globalHouseEdgeEarnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {globalSettings.globalHouseEdge}% of ${totalBetsPlaced.toLocaleString()}
             </p>
           </CardContent>
         </Card>
