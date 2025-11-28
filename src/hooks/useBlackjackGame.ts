@@ -249,8 +249,23 @@ export const useBlackjackGame = () => {
     setGameState("dealerTurn");
     let currentDealerHand = [...dealerHand];
     let currentDeck = [...deck];
+    let iterations = 0;
+    const maxIterations = 20;
 
     const playDealer = () => {
+      iterations++;
+      if (iterations > maxIterations) {
+        console.warn("Dealer turn exceeded max iterations, resolving game");
+        resolveGame(currentDealerHand);
+        return;
+      }
+
+      if (currentDeck.length === 0) {
+        setDeck(createDeck());
+        currentDeck = createDeck();
+        toast.info("Shuffling the deck!");
+      }
+
       let dealerValue = calculateHandValue(currentDealerHand);
       if (dealerValue < 17) {
         setMessage("Dealer hits...");
