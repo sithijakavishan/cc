@@ -194,6 +194,16 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
         }
     }, [betAmount, risk, rows, chipsToDropNextClick, gameState, currentRunResults, finalMultiplier, gameResults, chipPositions, finalMultiplierIndex, message, chipsInPlay, lastGameBetAmount, lastBetId]);
 
+    // Cleanup effect for animations when component unmounts
+    useEffect(() => {
+        return () => {
+            animationFrameIds.current.forEach(id => cancelAnimationFrame(id));
+            animationFrameIds.current.clear();
+            setChipsInPlay(0);
+            setChipPositions([]);
+            localStorage.removeItem(LOCAL_STORAGE_ACTIVE_GAME_KEY); // Ensure active state is cleared on unmount
+        };
+    }, []);
 
     const calculatePegPositions = useCallback(() => {
         const numRows = rows[0];
