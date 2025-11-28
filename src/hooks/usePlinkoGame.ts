@@ -49,8 +49,8 @@ const getMultipliers = (rows: number, risk: RiskLevel): number[] => {
     
     let riskFactorMultiplier = 1; 
     if (risk === "low") riskFactorMultiplier = 0.8; 
-    else if (risk === "medium") riskFactorMultiplier = 1.15;
-    else if (risk === "high") riskFactorMultiplier = 2; 
+    else if (risk === "medium") riskFactorMultiplier = 1.08;
+    else if (risk === "high") riskFactorMultiplier = 1.2; 
 
     const targetExpectedValue = 0.99; 
 
@@ -67,6 +67,8 @@ const getMultipliers = (rows: number, risk: RiskLevel): number[] => {
             if (isCenter && mult < 0.5) mult = 0.5;
         } else if (risk === "medium") {
             mult = Math.min(mult, 100);
+        } else if (risk === "high") {
+            mult = Math.min(mult, 200);
         }
 
         mult = Math.max(0.0, mult);
