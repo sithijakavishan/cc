@@ -1,0 +1,74 @@
+## 1. CORE PROBABILITY CALCULATION (BINOMIAL DISTRIBUTION)
+
+# This formula calculates the exact probability P(k) of the ball landing
+# in a specific slot 'k' after passing through 'N' rows.
+
+# VARIABLES:
+# N: Number of Rows (e.g., 8 to 16)
+# k: Landing Slot Index (0 is far left, N is far right). Total slots = N + 1
+# p: Probability of a Right move (Constant for a fair game: 0.5)
+# q: Probability of a Left move (Constant: 1 - p = 0.5)
+
+# 1.1. Binomial Coefficient (N choose k)
+# Represents the number of unique paths to slot k.
+# FORMULA:
+# C(N, k) = N! / (k! * (N - k)!)
+
+# 1.2. Binomial Probability Mass Function
+# FORMULA:
+# P(k) = C(N, k) * (p^k) * (q^(N - k))
+
+# EXAMPLE (N=8 Rows, k=4 (Center Slot)):
+# N=8, k=4
+# C(8, 4) = 8! / (4! * 4!) = 70
+# P(4) = 70 * (0.5^4) * (0.5^4) = 70 * (0.5^8)
+# P(4) = 70 * 0.00390625 = 0.2734375 (or 27.34%)
+
+
+## 2. GAME SIMULATION PSEUDOCODE
+
+# This function simulates the actual path of the ball using N coin flips.
+
+function CalculatePlinkoOutcome(rows, risk_level):
+    N = rows
+    p = 0.5  # Fixed probability of bouncing right
+
+    # SIMULATION: Tally the number of Right moves (k)
+    right_moves = 0
+    for i in 1 to N:
+        # Simulate a 50/50 bounce
+        if Random.value() < p:
+            right_moves += 1
+    
+    k = right_moves  # The landing slot index
+
+    # PAYOUT RETRIEVAL:
+    # This must be an array/dictionary predefined by the game designer
+    # to meet the 99% Return to Player (RTP) target.
+    # The payout table is symmetric: Multiplier[k] = Multiplier[N-k]
+    
+    multipliers_table = GetPayoutTable(N, risk_level)
+    multiplier = multipliers_table[k]
+
+    return {
+        "landing_slot": k,
+        "multiplier": multiplier
+    }
+
+
+## 3. RETURN TO PLAYER (RTP) CONSTRAINT
+# The sum of (Probability * Multiplier) for all slots must equal the desired RTP (e.g., 0.99).
+
+# FORMULA:
+# RTP = Sum[k=0 to N] (Multiplier_k * P(k))
+# The multiplier table must be designed so this sum is 0.99.
+
+
+## 4. EXAMPLE PAYOUT STRUCTURE (For N=12, Hard/High Risk)
+
+# Note: These are example multipliers designed to be symmetric and meet a target RTP.
+# Index (k): 0    1    2    3    4    5    6   (Center)
+# Multiplier: 1000 130  26   8    3.2  1.6  0.2 (Loss)
+# (Slots 7-12 are the mirror image of 5-0)
+
+# The P(k) from Section 1 MUST be used to verify these multipliers.
