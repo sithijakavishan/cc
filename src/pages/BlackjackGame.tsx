@@ -31,6 +31,7 @@ const BlackjackGame = () => {
     lastGameBetAmount,
     lastGameMessage,
     showOutcomeDisplay,
+    lastBetId, // Destructure lastBetId
     playerValue,
     dealerVisibleValue,
     dealerFullValue,
@@ -132,11 +133,14 @@ const BlackjackGame = () => {
               </div>
             </div>
             <div className="flex gap-2 w-full md:w-auto mt-4 md:mt-0">
-              {gameState === "betting" && (
-                <Button onClick={() => { dealInitialCards(); }} className="flex-1 text-lg py-6 bg-primary hover:bg-primary/90 text-primary-foreground" disabled={!user}>
-                  Deal
-                </Button>
-              )}
+              {/* Always render the Deal button, but disable it if not in betting state or not logged in */}
+              <Button 
+                onClick={() => { dealInitialCards(); }} 
+                className="flex-1 text-lg py-6 bg-primary hover:bg-primary/90 text-primary-foreground" 
+                disabled={!user || gameState !== "betting"} // Explicitly disable if no user or not betting
+              >
+                Deal
+              </Button>
               {gameState === "playerTurn" && (
                 <>
                   <Button onClick={() => { hit(); }} className="flex-1 text-lg py-6 bg-blue-600 hover:bg-blue-700 text-white">
@@ -206,6 +210,7 @@ const BlackjackGame = () => {
           payout={lastGamePayout}
           message={lastGameMessage}
           onPlayAgain={initializeGame}
+          betId={lastBetId}
         />
       )}
     </div>
