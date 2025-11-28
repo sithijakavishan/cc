@@ -198,28 +198,3 @@
 .animate-pulse-fast {
   animation: twinkle 20s infinite alternate;
 }
-
-/* New: Card flip animation */
-@keyframes flipInY {
-  0% {
-    transform: perspective(400px) rotateY(90deg);
-    opacity: 0;
-  }
-  40% {
-    transform: perspective(400px) rotateY(-20deg);
-    opacity: 1;
-  }
-  60% {
-    transform: perspective(400px) rotateY(10deg);
-  }
-  80% {
-    transform: perspective(400px) rotateY(-5deg);
-  }
-  100% {
-    transform: perspective(400px) rotateY(0deg);
-  }
-}
-
-.animate-flip-in-y {
-  animation: flipInY 0.6s ease-out forwards;
-}

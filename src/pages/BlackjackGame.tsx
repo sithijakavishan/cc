@@ -27,13 +27,11 @@ const BlackjackGame = () => {
     message,
     animatePlayerCardIndex,
     animateDealerCardIndex,
-    isDealerCardRevealing, // New prop from hook
     lastGameOutcome,
     lastGamePayout,
     lastGameBetAmount,
     lastGameMessage,
     showOutcomeDisplay,
-    lastBetId, // Pass betId to GameOutcomeDisplay
     playerValue,
     dealerVisibleValue,
     dealerFullValue,
@@ -80,8 +78,7 @@ const BlackjackGame = () => {
                   <CardDisplay
                     key={index}
                     card={card}
-                    hidden={gameState !== "gameOver" && index === 1 && !isDealerCardRevealing} // Only hide if not game over AND not revealing
-                    isRevealing={index === 1 && isDealerCardRevealing} // Apply animation only to the second card when revealing
+                    hidden={gameState !== "gameOver" && index === 1}
                     className={cn(
                       "w-10 h-16 md:w-12 md:h-18 lg:w-14 lg:h-20 text-xs md:text-sm lg:text-base",
                       animateDealerCardIndex === index && "animate-deal-dealer-card"
@@ -196,7 +193,6 @@ const BlackjackGame = () => {
           payout={lastGamePayout}
           message={lastGameMessage}
           onPlayAgain={initializeGame}
-          betId={lastBetId}
         />
       )}
     </div>

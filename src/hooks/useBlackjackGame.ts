@@ -80,7 +80,6 @@ export const useBlackjackGame = () => {
 
   const [animatePlayerCardIndex, setAnimatePlayerCardIndex] = useState<number | null>(null);
   const [animateDealerCardIndex, setAnimateDealerCardIndex] = useState<number | null>(null);
-  const [isDealerCardRevealing, setIsDealerCardRevealing] = useState(false); // New state for reveal animation
 
   const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
   const [lastGamePayout, setLastGamePayout] = useState<number>(0);
@@ -158,7 +157,6 @@ export const useBlackjackGame = () => {
     setMessage("Place your bet!");
     setAnimatePlayerCardIndex(null);
     setAnimateDealerCardIndex(null);
-    setIsDealerCardRevealing(false); // Reset reveal state
     setLastGameOutcome(null);
     setLastGameMessage("");
     setShowOutcomeDisplay(false);
@@ -249,34 +247,27 @@ export const useBlackjackGame = () => {
 
   const dealerTurn = useCallback(() => {
     setGameState("dealerTurn");
-    setMessage("Dealer's turn. Revealing hidden card...");
+    let currentDealerHand = [...dealerHand];
+    let currentDeck = [...deck];
 
-    // Trigger reveal animation for dealer's second card
-    setIsDealerCardRevealing(true);
-    setTimeout(() => {
-        setIsDealerCardRevealing(false); // End animation
-        let currentDealerHand = [...dealerHand];
-        let currentDeck = [...deck];
-
-        const playDealer = () => {
-            let dealerValue = calculateHandValue(currentDealerHand);
-            if (dealerValue < 17) {
-                setMessage("Dealer hits...");
-                setTimeout(() => {
-                    const newCard = currentDeck.pop()!;
-                    currentDealerHand.push(newCard);
-                    setDealerHand([...currentDealerHand]);
-                    setDeck([...currentDeck]);
-                    setAnimateDealerCardIndex(currentDealerHand.length - 1);
-                    setTimeout(() => setAnimateDealerCardIndex(null), 500);
-                    playDealer();
-                }, 1500);
-            } else {
-                resolveGame(currentDealerHand);
-            }
-        };
-        playDealer();
-    }, 600); // Wait for flip animation to complete before dealer starts hitting
+    const playDealer = () => {
+      let dealerValue = calculateHandValue(currentDealerHand);
+      if (dealerValue < 17) {
+        setMessage("Dealer hits...");
+        setTimeout(() => {
+          const newCard = currentDeck.pop()!;
+          currentDealerHand.push(newCard);
+          setDealerHand([...currentDealerHand]);
+          setDeck([...currentDeck]);
+          setAnimateDealerCardIndex(currentDealerHand.length - 1);
+          setTimeout(() => setAnimateDealerCardIndex(null), 500);
+          playDealer();
+        }, 1500);
+      } else {
+        resolveGame(currentDealerHand);
+      }
+    };
+    playDealer();
   }, [dealerHand, deck, resolveGame]);
 
   const dealInitialCards = () => {
@@ -345,18 +336,15 @@ export const useBlackjackGame = () => {
 
             if (playerValue === 21) {
                 setMessage("Player has Blackjack! Revealing dealer's hand...");
-                setGameState("dealerTurn"); // Temporarily set to dealerTurn to allow reveal
+                setGameState("dealerTurn");
                 
-                // Trigger reveal animation for dealer's second card
-                setIsDealerCardRevealing(true);
                 setTimeout(() => {
-                    setIsDealerCardRevealing(false); // End animation
                     if (dealerFullValue === 21) {
                         endGame("push", betAmount, "Both have Blackjack! It's a push.");
                     } else {
                         endGame("win", betAmount * 2.5, "Blackjack! You win with Blackjack!");
                     }
-                }, 600); // Match animation duration
+                }, 1500);
             } else {
                 setGameState("playerTurn");
                 setMessage("Your turn!");
@@ -407,7 +395,6 @@ export const useBlackjackGame = () => {
     message,
     animatePlayerCardIndex,
     animateDealerCardIndex,
-    isDealerCardRevealing, // Expose new state
     lastGameOutcome,
     lastGamePayout,
     lastGameBetAmount,
