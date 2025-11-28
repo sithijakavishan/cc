@@ -7,12 +7,18 @@ import { Users } from "lucide-react"; // Import Users icon
 import GameResetPanel from "@/components/GameResetPanel";
 
 const AdminDashboard = () => {
-  const { users } = useAuth();
+  const { users, betsLog } = useAuth();
 
   const totalUsers = users.length;
   const totalBalance = users.reduce((sum, user) => sum + user.balance, 0);
   const adminUsers = users.filter(user => user.role === "admin").length;
   const playerUsers = users.filter(user => user.role === "player").length;
+
+  // Calculate house metrics
+  const totalBetsPlaced = betsLog.reduce((sum, bet) => sum + bet.betAmount, 0);
+  const totalPayouts = betsLog.reduce((sum, bet) => sum + bet.payout, 0);
+  const houseProfit = totalBetsPlaced - totalPayouts;
+  const houseRatio = totalBetsPlaced > 0 ? ((houseProfit / totalBetsPlaced) * 100).toFixed(2) : "0.00";
 
   return (
     <div className="space-y-6">
@@ -32,38 +38,53 @@ const AdminDashboard = () => {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total USD Value</CardTitle>
-            <span className="text-muted-foreground">$USD</span>
+            <CardTitle className="text-sm font-medium">Funds in Circulation</CardTitle>
+            <span className="text-muted-foreground">💰</span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalBalance.toLocaleString()}</div>
+            <div className="text-2xl font-bold">${totalBalance.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">
               Across all user accounts
             </p>
           </CardContent>
         </Card>
-        {/* Add more cards for simulated metrics like active sessions, daily volume, profit margin */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Sessions (Simulated)</CardTitle>
-            <span className="text-muted-foreground">⚡</span>
+            <CardTitle className="text-sm font-medium">Total Bets Placed</CardTitle>
+            <span className="text-muted-foreground">🎲</span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">5</div>
+            <div className="text-2xl font-bold">${totalBetsPlaced.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">
-              Currently logged in
+              {betsLog.length} total bets
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Simulated Profit Margin</CardTitle>
-            <span className="text-muted-foreground">📈</span>
+            <CardTitle className="text-sm font-medium">Total Payouts</CardTitle>
+            <span className="text-muted-foreground">🏆</span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+1.5%</div>
+            <div className="text-2xl font-bold">${totalPayouts.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">
-              Based on last 100 rounds
+              Distributed to players
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">House Profit/Loss</CardTitle>
+            <span className={houseProfit >= 0 ? "text-green-500" : "text-red-500"}>
+              {houseProfit >= 0 ? "📈" : "📉"}
+            </span>
+          </CardHeader>
+          <CardContent>
+            <div className={`text-2xl font-bold ${houseProfit >= 0 ? "text-green-500" : "text-red-500"}`}>
+              ${houseProfit.toLocaleString()}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {houseRatio}% margin
             </p>
           </CardContent>
         </Card>
