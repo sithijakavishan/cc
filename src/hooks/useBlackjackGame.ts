@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react"; // Import useRef
+import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 
@@ -80,7 +80,6 @@ export const useBlackjackGame = () => {
 
   const [animatePlayerCardIndex, setAnimatePlayerCardIndex] = useState<number | null>(null);
   const [animateDealerCardIndex, setAnimateDealerCardIndex] = useState<number | null>(null);
-  const [isDealerCardRevealing, setIsDealerCardRevealing] = useState(false); // New state for reveal animation
 
   const [lastGameOutcome, setLastGameOutcome] = useState<"win" | "lose" | "push" | "cashed_out" | null>(null);
   const [lastGamePayout, setLastGamePayout] = useState<number>(0);
@@ -88,15 +87,6 @@ export const useBlackjackGame = () => {
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
   const [lastBetId, setLastBetId] = useState<string | null>(null); // New: Store the betId for reporting
-
-  const isMounted = useRef(true); // Ref to track if component is mounted
-
-  useEffect(() => {
-    isMounted.current = true;
-    return () => {
-      isMounted.current = false;
-    };
-  }, []);
 
   // Initialize game or load active state
   useEffect(() => {
@@ -167,7 +157,6 @@ export const useBlackjackGame = () => {
     setMessage("Place your bet!");
     setAnimatePlayerCardIndex(null);
     setAnimateDealerCardIndex(null);
-    setIsDealerCardRevealing(false); // Reset reveal state
     setLastGameOutcome(null);
     setLastGameMessage("");
     setShowOutcomeDisplay(false);
@@ -177,8 +166,6 @@ export const useBlackjackGame = () => {
   }, []);
 
   const endGame = useCallback((outcome: "win" | "lose" | "push", basePayout: number, finalMessage: string) => {
-    if (!isMounted.current) return; // Prevent state update if unmounted
-
     setGameState("gameOver");
     let balanceChange = 0;
     const houseEdge = globalSettings.globalHouseEdge;
@@ -224,13 +211,11 @@ export const useBlackjackGame = () => {
     setLastGameMessage(finalMessage);
     
     setTimeout(() => {
-      if (isMounted.current) setShowOutcomeDisplay(true);
+      setShowOutcomeDisplay(true);
     }, 1500);
   }, [globalSettings.globalHouseEdge, updateBalance, lastGameBetAmount, setGameResults, user, playerHand, dealerHand, logBet, lastBetId]);
 
   const resolveGame = useCallback((finalDealerHand: GameCard[]) => {
-    if (!isMounted.current) return; // Prevent state update if unmounted
-
     const playerValue = calculateHandValue(playerHand);
     const dealerValue = calculateHandValue(finalDealerHand);
 
@@ -261,40 +246,28 @@ export const useBlackjackGame = () => {
   }, [playerHand, endGame, lastGameBetAmount, dealerHand]); // Added dealerHand to dependencies
 
   const dealerTurn = useCallback(() => {
-    if (!isMounted.current) return; // Prevent state update if unmounted
-
     setGameState("dealerTurn");
-    setMessage("Dealer's turn. Revealing hidden card...");
+    let currentDealerHand = [...dealerHand];
+    let currentDeck = [...deck];
 
-    // Trigger reveal animation for dealer's second card
-    setIsDealerCardRevealing(true);
-    setTimeout(() => {
-        if (!isMounted.current) return; // Check again after delay
-        setIsDealerCardRevealing(false); // End animation
-        let currentDealerHand = [...dealerHand];
-        let currentDeck = [...deck];
-
-        const playDealer = () => {
-            if (!isMounted.current) return; // Check again before playing dealer
-            let dealerValue = calculateHandValue(currentDealerHand);
-            if (dealerValue < 17) {
-                setMessage("Dealer hits...");
-                setTimeout(() => {
-                    if (!isMounted.current) return; // Check again before state update
-                    const newCard = currentDeck.pop()!;
-                    currentDealerHand.push(newCard);
-                    setDealerHand([...currentDealerHand]);
-                    setDeck([...currentDeck]);
-                    setAnimateDealerCardIndex(currentDealerHand.length - 1);
-                    setTimeout(() => { if (isMounted.current) setAnimateDealerCardIndex(null); }, 500);
-                    playDealer();
-                }, 1500);
-            } else {
-                resolveGame(currentDealerHand);
-            }
-        };
-        playDealer();
-    }, 600); // Wait for flip animation to complete before dealer starts hitting
+    const playDealer = () => {
+      let dealerValue = calculateHandValue(currentDealerHand);
+      if (dealerValue < 17) {
+        setMessage("Dealer hits...");
+        setTimeout(() => {
+          const newCard = currentDeck.pop()!;
+          currentDealerHand.push(newCard);
+          setDealerHand([...currentDealerHand]);
+          setDeck([...currentDeck]);
+          setAnimateDealerCardIndex(currentDealerHand.length - 1);
+          setTimeout(() => setAnimateDealerCardIndex(null), 500);
+          playDealer();
+        }, 1500);
+      } else {
+        resolveGame(currentDealerHand);
+      }
+    };
+    playDealer();
   }, [dealerHand, deck, resolveGame]);
 
   const dealInitialCards = () => {
@@ -331,35 +304,30 @@ export const useBlackjackGame = () => {
     setMessage("Dealing cards...");
 
     setTimeout(() => {
-        if (!isMounted.current) return;
         newPlayerHand.push(newDeck.pop()!);
         setPlayerHand([...newPlayerHand]);
         setAnimatePlayerCardIndex(0);
     }, 500);
 
     setTimeout(() => {
-        if (!isMounted.current) return;
         newDealerHand.push(newDeck.pop()!);
         setDealerHand([...newDealerHand]);
         setAnimateDealerCardIndex(0);
     }, 1000);
 
     setTimeout(() => {
-        if (!isMounted.current) return;
         newPlayerHand.push(newDeck.pop()!);
         setPlayerHand([...newPlayerHand]);
         setAnimatePlayerCardIndex(1);
     }, 1500);
 
     setTimeout(() => {
-        if (!isMounted.current) return;
         newDealerHand.push(newDeck.pop()!);
         setDealerHand([...newDealerHand]);
         setAnimateDealerCardIndex(1);
         setDeck(newDeck);
         
         setTimeout(() => {
-            if (!isMounted.current) return;
             setAnimatePlayerCardIndex(null);
             setAnimateDealerCardIndex(null);
             
@@ -368,19 +336,15 @@ export const useBlackjackGame = () => {
 
             if (playerValue === 21) {
                 setMessage("Player has Blackjack! Revealing dealer's hand...");
-                setGameState("dealerTurn"); // Temporarily set to dealerTurn to allow reveal
+                setGameState("dealerTurn");
                 
-                // Trigger reveal animation for dealer's second card
-                setIsDealerCardRevealing(true);
                 setTimeout(() => {
-                    if (!isMounted.current) return;
-                    setIsDealerCardRevealing(false); // End animation
                     if (dealerFullValue === 21) {
                         endGame("push", betAmount, "Both have Blackjack! It's a push.");
                     } else {
                         endGame("win", betAmount * 2.5, "Blackjack! You win with Blackjack!");
                     }
-                }, 600); // Match animation duration
+                }, 1500);
             } else {
                 setGameState("playerTurn");
                 setMessage("Your turn!");
@@ -399,28 +363,26 @@ export const useBlackjackGame = () => {
     setDeck(newDeck);
     setAnimatePlayerCardIndex(newPlayerHand.length - 1);
 
-    setTimeout(() => { if (isMounted.current) setAnimatePlayerCardIndex(null); }, 500);
+    setTimeout(() => setAnimatePlayerCardIndex(null), 500);
 
     const playerValue = calculateHandValue(newPlayerHand);
     if (playerValue > 21) {
       endGame("lose", 0, "Bust! You went over 21.");
     } else if (playerValue === 21) {
       setMessage("21! Dealer's turn.");
-      setTimeout(() => { if (isMounted.current) dealerTurn(); }, 1000);
+      setTimeout(dealerTurn, 1000);
     }
   };
 
   const stand = () => {
     if (gameState !== "playerTurn") return;
     setMessage("You stand. Dealer's turn.");
-    setTimeout(() => { if (isMounted.current) dealerTurn(); }, 1000);
+    setTimeout(dealerTurn, 1000);
   };
 
   const playerValue = calculateHandValue(playerHand);
   const dealerVisibleValue = dealerHand.length > 0 ? calculateHandValue([dealerHand[0]]) : 0;
   const dealerFullValue = calculateHandValue(dealerHand);
-
-  const isGameInProgress = gameState !== "betting" && gameState !== "gameOver";
 
   return {
     deck,
@@ -433,7 +395,6 @@ export const useBlackjackGame = () => {
     message,
     animatePlayerCardIndex,
     animateDealerCardIndex,
-    isDealerCardRevealing, // Expose new state
     lastGameOutcome,
     lastGamePayout,
     lastGameBetAmount,
@@ -447,6 +408,5 @@ export const useBlackjackGame = () => {
     dealInitialCards,
     hit,
     stand,
-    isGameInProgress, // Expose this for navigation blocking
   };
 };

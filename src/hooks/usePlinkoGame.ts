@@ -194,14 +194,6 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
         }
     }, [betAmount, risk, rows, chipsToDropNextClick, gameState, currentRunResults, finalMultiplier, gameResults, chipPositions, finalMultiplierIndex, message, chipsInPlay, lastGameBetAmount, lastBetId]);
 
-    // Cleanup animation frames on unmount
-    useEffect(() => {
-        return () => {
-            animationFrameIds.current.forEach(id => cancelAnimationFrame(id));
-            animationFrameIds.current.clear();
-        };
-    }, []);
-
 
     const calculatePegPositions = useCallback(() => {
         const numRows = rows[0];
@@ -523,8 +515,6 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
         }
     }, [chipsInPlay, currentRunResults, betAmount, updateBalance, chipsToDropNextClick, user, risk, rows, globalSettings.globalHouseEdge, logBet, lastBetId, addGameResult]);
 
-    const isGameInProgress = gameState === "dropping";
-
     return {
         betAmount,
         setBetAmount,
@@ -549,6 +539,5 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
         handleQuickBet,
         handleBetAmountModifier,
         handleDrop,
-        isGameInProgress, // Expose this for navigation blocking
     };
 };

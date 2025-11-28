@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react"; // Import useRef
+import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { GameCard, createDeck, shuffleDeck, calculateBaccaratHandValue } from "@/utils/baccarat";
@@ -44,15 +44,6 @@ export const useBaccaratGame = () => {
   const [lastGameMessage, setLastGameMessage] = useState<string>("");
   const [showOutcomeDisplay, setShowOutcomeDisplay] = useState(false);
   const [lastBetId, setLastBetId] = useState<string | null>(null); // New: Store the betId for reporting
-
-  const isMounted = useRef(true); // Ref to track if component is mounted
-
-  useEffect(() => {
-    isMounted.current = true;
-    return () => {
-      isMounted.current = false;
-    };
-  }, []);
 
   // Initialize game or load active state
   useEffect(() => {
@@ -163,8 +154,6 @@ export const useBaccaratGame = () => {
   }, [setGameResults, lastBetId]);
 
   const determineWinner = useCallback((pHand: GameCard[], bHand: GameCard[], currentRoundBets: Bets) => {
-    if (!isMounted.current) return; // Prevent state update if unmounted
-
     const playerFinalValue = calculateBaccaratHandValue(pHand);
     const bankerFinalValue = calculateBaccaratHandValue(bHand);
 
@@ -234,7 +223,7 @@ export const useBaccaratGame = () => {
     setLastGameMessage(messageText);
 
     setTimeout(() => {
-      if (isMounted.current) setShowOutcomeDisplay(true);
+      setShowOutcomeDisplay(true);
     }, 1500);
   }, [updateBalance, globalSettings.globalHouseEdge, setGameState, addGameResult, user, logBet, lastBetId]);
 
@@ -254,22 +243,19 @@ export const useBaccaratGame = () => {
       index: number,
       msg: string
     ) => {
-      if (!isMounted.current) return; // Prevent state update if unmounted
       setMessage(msg);
       await new Promise(resolve => setTimeout(resolve, 1000));
-      if (!isMounted.current) return; // Check again after delay
       const newCard = deck.pop()!;
       hand.push(newCard);
       handSetter([...hand]);
       animateIndexSetter(index);
       await new Promise(resolve => setTimeout(resolve, 500));
-      if (!isMounted.current) return; // Check again after delay
       animateIndexSetter(null);
       return newCard;
     };
 
     if (playerInitialValue >= 8 || bankerInitialValue >= 8) {
-        if (isMounted.current) setMessage("Checking for Naturals...");
+        setMessage("Checking for Naturals...");
         await new Promise(resolve => setTimeout(resolve, 1000));
     } else {
         if (playerInitialValue <= 5) {
@@ -290,21 +276,20 @@ export const useBaccaratGame = () => {
         }
     }
 
-    if (isMounted.current) setDeck(tempDeck);
+    setDeck(tempDeck);
 
     await new Promise(resolve => setTimeout(resolve, 1000));
-    if (isMounted.current) determineWinner(tempPlayerHand, tempBankerHand, currentRoundBets);
+    determineWinner(tempPlayerHand, tempBankerHand, currentRoundBets);
   }, [setPlayerHand, setAnimatePlayerCardIndex, setBankerHand, setAnimateBankerCardIndex, setDeck, setMessage, determineWinner]);
 
 
   const dealCards = useCallback(async (currentRoundBets: Bets) => {
     if (deck.length < 10) {
-      if (isMounted.current) setDeck(createDeck());
+      setDeck(createDeck());
       toast.info("Shuffling the deck!");
       await new Promise(resolve => setTimeout(resolve, 500));
     }
 
-    if (!isMounted.current) return; // Prevent state update if unmounted
     setGameState("dealing");
     setMessage("Dealing cards...");
 
@@ -313,32 +298,27 @@ export const useBaccaratGame = () => {
     let newBankerHand: GameCard[] = [];
 
     await new Promise(resolve => setTimeout(resolve, 500));
-    if (!isMounted.current) return;
     newPlayerHand.push(newDeck.pop()!);
     setPlayerHand([...newPlayerHand]);
     setAnimatePlayerCardIndex(0);
 
     await new Promise(resolve => setTimeout(resolve, 500));
-    if (!isMounted.current) return;
     newBankerHand.push(newDeck.pop()!);
     setBankerHand([...newBankerHand]);
     setAnimateBankerCardIndex(0);
 
     await new Promise(resolve => setTimeout(resolve, 500));
-    if (!isMounted.current) return;
     newPlayerHand.push(newDeck.pop()!);
     setPlayerHand([...newPlayerHand]);
     setAnimatePlayerCardIndex(1);
 
     await new Promise(resolve => setTimeout(resolve, 500));
-    if (!isMounted.current) return;
     newBankerHand.push(newDeck.pop()!);
     setBankerHand([...newBankerHand]);
     setAnimateBankerCardIndex(1);
     setDeck(newDeck);
 
     await new Promise(resolve => setTimeout(resolve, 500));
-    if (!isMounted.current) return;
     setAnimatePlayerCardIndex(null);
     setAnimateBankerCardIndex(null);
     
@@ -411,8 +391,6 @@ export const useBaccaratGame = () => {
   const playerValue = calculateBaccaratHandValue(playerHand);
   const bankerValue = calculateBaccaratHandValue(bankerHand);
 
-  const isGameInProgress = gameState === "dealing";
-
   return {
     deck,
     playerHand,
@@ -440,6 +418,5 @@ export const useBaccaratGame = () => {
     onUndoBet,
     onClearBets,
     initializeGame,
-    isGameInProgress, // Expose this for navigation blocking
   };
 };
