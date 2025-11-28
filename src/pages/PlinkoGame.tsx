@@ -218,7 +218,7 @@ const PlinkoGame = () => {
                                                 }`}
                                             >
                                                 <span>
-                                                    {result.timestamp} - Bet: {result.betAmount.toLocaleString()} $USD, {result.risk.toUpperCase()} ({result.rows}R)
+                                                    {result.timestamp} {result.autoCompleted && <span className="text-xs text-yellow-400">(Auto-completed)</span>} - Bet: {result.betAmount.toLocaleString()} $USD, {result.risk.toUpperCase()} ({result.rows}R)
                                                 </span>
                                                 <span className="font-bold">
                                                     {result.winnings >= 0 ? `+${result.winnings.toLocaleString()}` : result.winnings.toLocaleString()} $USD ({result.multiplier.toFixed(2)}x)

@@ -137,16 +137,9 @@ export const useBlackjackGame = () => {
           setLastBetId(parsedRound.betId);
           setAnimatePlayerCardIndex(null);
           setAnimateDealerCardIndex(null);
-          // Auto-resolve: if dealer's turn, auto-play it; otherwise resume
-          if (parsedRound.gameState === 'dealerTurn' || parsedRound.gameState === 'dealing') {
-            setGameState('dealerTurn');
-            setMessage("Auto-resolving your hand...");
-            toast.info("Auto-completing your blackjack hand.");
-            setIsInitialized(true);
-            return;
-          }
-          setGameState(parsedRound.gameState);
-          setMessage("Your turn! Hit or Stand?");
+          // If caught during dealing, move to player's turn; otherwise resume the saved state
+          setGameState(parsedRound.gameState === 'dealing' ? 'playerTurn' : parsedRound.gameState);
+          setMessage(parsedRound.gameState === 'playerTurn' ? "Your turn! Hit or Stand?" : "Resuming game...");
           toast.info("Resumed your blackjack hand.");
           setIsInitialized(true);
           return;

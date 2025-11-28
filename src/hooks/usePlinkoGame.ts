@@ -22,7 +22,7 @@ const nCk = (n: number, k: number): number => {
 };
 
 interface GameResult {
-    betId: string; // New: Unique ID for the bet
+    betId: string;
     betAmount: number;
     multiplier: number;
     winnings: number;
@@ -30,6 +30,7 @@ interface GameResult {
     risk: "low" | "medium" | "high";
     rows: number;
     outcome: "win" | "lose" | "push";
+    autoCompleted?: boolean;
 }
 
 type RiskLevel = "low" | "medium" | "high";
@@ -124,10 +125,24 @@ export const usePlinkoGame = (boardRef: React.RefObject<HTMLDivElement>) => {
             const storedActiveState = localStorage.getItem(LOCAL_STORAGE_ACTIVE_GAME_KEY);
             if (storedActiveState) {
                 const parsedActiveState = JSON.parse(storedActiveState);
-                // Auto-resolve dropping state to gameOver
+                // Auto-resolve dropping state
                 if (parsedActiveState.gameState === 'dropping') {
-                    toast.info("Plinko game auto-resolved - completing chip drop.");
                     setGameState('gameOver');
+                    const winnings = parsedActiveState.lastGameBetAmount * parsedActiveState.finalMultiplier;
+                    const newResult: GameResult = {
+                        betId: parsedActiveState.lastBetId || 'unknown',
+                        betAmount: parsedActiveState.lastGameBetAmount,
+                        multiplier: parsedActiveState.finalMultiplier,
+                        winnings,
+                        timestamp: new Date().toLocaleTimeString(),
+                        risk: parsedActiveState.risk,
+                        rows: parsedActiveState.rows[0],
+                        outcome: winnings > parsedActiveState.lastGameBetAmount ? 'win' : winnings < parsedActiveState.lastGameBetAmount ? 'lose' : 'push',
+                        autoCompleted: true,
+                    };
+                    setGameResults([newResult, ...parsedActiveState.gameResults].slice(0, 10));
+                    setFinalMultiplier(parsedActiveState.finalMultiplier);
+                    toast.info("Plinko game auto-completed - chip landed!");
                 } else {
                     setGameState(parsedActiveState.gameState);
                 }

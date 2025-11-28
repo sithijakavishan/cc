@@ -195,7 +195,7 @@ const BaccaratGame = () => {
                     }`}
                   >
                     <span>
-                      {result.timestamp} - {result.winningHand.toUpperCase()} - Bet: {result.betAmount.toLocaleString()} $USD
+                      {result.timestamp} - {result.winningHand.toUpperCase()} {result.autoCompleted && <span className="text-xs text-yellow-500 ml-1">(Auto-completed)</span>} - Bet: {result.betAmount.toLocaleString()} $USD
                     </span>
                     <span className="font-bold flex items-center gap-1">
                       {result.outcome === "win" ? `+${result.payout.toLocaleString()}` : result.outcome === "lose" ? `-${result.betAmount.toLocaleString()}` : "Push"} $USD

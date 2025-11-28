@@ -6,12 +6,13 @@ import { useAuth } from "@/context/AuthContext";
 import { GameCard, createDeck, shuffleDeck, calculateBaccaratHandValue } from "@/utils/baccarat";
 
 export interface GameResult {
-  betId: string; // New: Unique ID for the bet
+  betId: string;
   betAmount: number;
   winningHand: "player" | "banker" | "tie";
   outcome: "win" | "lose" | "push";
   payout: number;
   timestamp: string;
+  autoCompleted?: boolean;
 }
 
 export type GameState = "betting" | "dealing" | "gameOver";
@@ -55,22 +56,51 @@ export const useBaccaratGame = () => {
         setPlayerHand(parsedActiveState.playerHand);
         setBankerHand(parsedActiveState.bankerHand);
         setBetAmount(parsedActiveState.betAmount);
-        // Auto-resolve if caught mid-dealing, otherwise resume
-        setGameState(parsedActiveState.gameState === 'dealing' ? 'gameOver' : parsedActiveState.gameState);
-        setGameResults(parsedActiveState.gameResults);
-        setMessage(parsedActiveState.message);
-        setBets(parsedActiveState.bets);
-        setCurrentBetOn(parsedActiveState.currentBetOn);
-        setTotalBet(parsedActiveState.totalBet);
-        setLastGameBetAmount(parsedActiveState.lastGameBetAmount);
-        setLastBetId(parsedActiveState.lastBetId);
         setAnimatePlayerCardIndex(null);
         setAnimateBankerCardIndex(null);
+        // Auto-complete if caught mid-dealing
         if (parsedActiveState.gameState === 'dealing') {
+          const pValue = calculateBaccaratHandValue(parsedActiveState.playerHand);
+          const bValue = calculateBaccaratHandValue(parsedActiveState.bankerHand);
+          const winningHand: BetType = pValue > bValue ? 'player' : bValue > pValue ? 'banker' : 'tie';
+          const total = parsedActiveState.bets.player + parsedActiveState.bets.banker + parsedActiveState.bets.tie;
+          let grossWinnings = 0;
+          if (winningHand === 'player' && parsedActiveState.bets.player > 0) grossWinnings += parsedActiveState.bets.player * 2;
+          else if (winningHand === 'banker' && parsedActiveState.bets.banker > 0) grossWinnings += parsedActiveState.bets.banker * 1.95;
+          else if (winningHand === 'tie') {
+            if (parsedActiveState.bets.player > 0) grossWinnings += parsedActiveState.bets.player;
+            if (parsedActiveState.bets.banker > 0) grossWinnings += parsedActiveState.bets.banker;
+            if (parsedActiveState.bets.tie > 0) grossWinnings += parsedActiveState.bets.tie * 9;
+          }
+          const netPayout = grossWinnings - total;
+          const outcome = netPayout > 0 ? 'win' : netPayout < 0 ? 'lose' : 'push';
+          const newResult: GameResult = {
+            betId: parsedActiveState.lastBetId || 'unknown',
+            betAmount: total,
+            winningHand,
+            outcome,
+            payout: netPayout,
+            timestamp: new Date().toLocaleTimeString(),
+            autoCompleted: true,
+          };
+          setGameResults([newResult, ...parsedActiveState.gameResults].slice(0, 10));
+          setLastGameOutcome(outcome);
+          setLastGamePayout(netPayout);
+          setLastGameBetAmount(total);
+          setLastGameMessage(`Auto-completed: ${winningHand.toUpperCase()} wins!`);
+          setShowOutcomeDisplay(true);
           toast.info("Auto-completing your baccarat hand.");
         } else {
+          setGameResults(parsedActiveState.gameResults);
+          setMessage(parsedActiveState.message);
+          setBets(parsedActiveState.bets);
+          setCurrentBetOn(parsedActiveState.currentBetOn);
+          setTotalBet(parsedActiveState.totalBet);
+          setLastGameBetAmount(parsedActiveState.lastGameBetAmount);
+          setLastBetId(parsedActiveState.lastBetId);
           toast.info("Baccarat game resumed from previous state.");
         }
+        setGameState(parsedActiveState.gameState === 'dealing' ? 'gameOver' : parsedActiveState.gameState);
       } else {
         const storedPreferences = localStorage.getItem(LOCAL_STORAGE_PREFERENCES_KEY);
         if (storedPreferences) {
@@ -148,14 +178,15 @@ export const useBaccaratGame = () => {
     setTotalBet(currentTotalBet);
   }, [bets]);
 
-  const addGameResult = useCallback((outcome: "win" | "lose" | "push", netPayout: number, winningHand: BetType, totalBetMade: number) => {
+  const addGameResult = useCallback((outcome: "win" | "lose" | "push", netPayout: number, winningHand: BetType, totalBetMade: number, autoCompleted: boolean = false) => {
     const newResult: GameResult = {
-      betId: lastBetId || "unknown", // Use the stored betId
+      betId: lastBetId || "unknown",
       betAmount: totalBetMade,
       winningHand: winningHand,
       outcome,
       payout: netPayout,
       timestamp: new Date().toLocaleTimeString(),
+      autoCompleted,
     };
     setGameResults((prevResults) => [newResult, ...prevResults].slice(0, 10));
   }, [setGameResults, lastBetId]);
